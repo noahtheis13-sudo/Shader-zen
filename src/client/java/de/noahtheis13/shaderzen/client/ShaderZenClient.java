@@ -20,7 +20,7 @@ public class ShaderZenClient implements ClientModInitializer {
 	private final CheatHud hud = new CheatHud(controller, config);
 	private final EspHud espHud = new EspHud(controller, config);
 	private KeyMapping menuKey;
-	private KeyMapping panicKey;
+	private KeyMapping masterKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -31,7 +31,7 @@ public class ShaderZenClient implements ClientModInitializer {
 				InputConstants.KEY_F6,
 				CATEGORY
 		));
-		panicKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+		masterKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.shaderzen.panic",
 				InputConstants.Type.KEYBOARD,
 				InputConstants.KEY_M,
@@ -52,9 +52,9 @@ public class ShaderZenClient implements ClientModInitializer {
 				minecraft.gui.setScreen(new ShaderZenMenuScreen(minecraft, controller, config));
 			}
 		}
-		while (panicKey.consumeClick()) {
+		while (masterKey.consumeClick()) {
 			if (!(minecraft.gui.screen() instanceof ShaderZenMenuScreen) && !isTextInputFocused(minecraft)) {
-				controller.panic(minecraft);
+				controller.toggleMaster(minecraft);
 			}
 		}
 		controller.tick(minecraft);

@@ -7,7 +7,7 @@ Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x6
 Es gibt nur noch zwei registrierte Tasten:
 
 - **`F6`** öffnet und schließt das zentrale **Shader-Zen-Menü**.
-- **`M`** deaktiviert sofort alle Cheats (**Panik**) und stellt die ursprünglichen Spielwerte wieder her. Im Menü gibt es zusätzlich einen dauerhaften **Panik-Button**. Während eines der Textfelder fokussiert ist, kann `M` normal als Buchstabe eingegeben werden.
+- **`M`** schaltet die aktiven Cheats aus und speichert genau diese Auswahl. Ein erneutes Drücken in derselben Welt stellt nur die zuvor mit `M` deaktivierten Funktionen wieder her, nicht pauschal alle verfügbaren Cheats. Im Menü gibt es zusätzlich einen **Panik-Button**, der alles ausschaltet und die gespeicherte Auswahl verwirft. Während eines der Textfelder fokussiert ist, kann `M` normal als Buchstabe eingegeben werden.
 
 Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 
@@ -18,6 +18,8 @@ Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
 Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
+
+Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integrierte Server. Ein Welt- oder Spielerwechsel, der Menü-Panik-Button und das Schließen der Mod verwerfen die gespeicherte Auswahl. Sind beim nächsten `M` manuell andere Funktionen aktiv, wird stattdessen diese neue aktuelle Auswahl gespeichert und deaktiviert. Ohne gespeicherte Auswahl zeigt `M` nur einen Hinweis an.
 
 ## Funktionen und einstellbare Werte
 
@@ -108,7 +110,7 @@ FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-
 
 Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
 
-Panik deaktiviert alle nativen Flags einschließlich Anti Hunger und No Fog, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen.
+Der Reset für `M` und den Menü-Panik-Button deaktiviert alle nativen Flags einschließlich Anti Hunger und No Fog, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen. `M` speichert die vorherige Auswahl erst nach diesem Reset für die spätere Wiederherstellung; der Menü-Panik-Button verwirft sie stattdessen.
 
 ## Java-/Rust-Aufteilung
 
@@ -124,7 +126,7 @@ sudo apt-get install gcc-mingw-w64-x86-64
 ./gradlew build
 ```
 
-Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Aim-Assist-Mathematik-, FakeLag-, ESP-Mathematik- und Inventory-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
+Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Aim-Assist-Mathematik-, FakeLag-, ESP-Mathematik- und Inventory-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
 
 ## Lizenz
 

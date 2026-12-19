@@ -54,6 +54,10 @@ public final class CheatController {
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
 	private final ServerAutomation automation;
+	private final MasterToggleState masterToggle = new MasterToggleState();
+	private UUID masterPlayerId;
+	private IntegratedServer masterServer;
+	private boolean suppressStatusMessages;
 	private MobEffectInstance previousNightVision;
 	private Float previousClientHitboxScale;
 	private boolean previousAttackKeyDown;
@@ -603,6 +607,80 @@ public final class CheatController {
 		}
 	}
 
+	public void toggleMaster(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		clearMasterIfContextChanged(player.getUUID(), minecraft.getSingleplayerServer());
+		ensureTracking(minecraft, player);
+		long activeFlags = nativeState.flags() & ENABLED_FEATURES;
+		if (activeFlags != 0) {
+			suppressStatusMessages = true;
+			try {
+				reset(true);
+			} finally {
+				suppressStatusMessages = false;
+			}
+			masterToggle.save(activeFlags);
+			masterPlayerId = player.getUUID();
+			masterServer = minecraft.getSingleplayerServer();
+			showMessage(player, Component.translatable("message.shaderzen.master.disabled"));
+			return;
+		}
+
+		Long savedFlags = masterToggle.restore();
+		clearMasterToggle();
+		if (savedFlags == null) {
+			showMessage(player, Component.translatable("message.shaderzen.master.empty"));
+			return;
+		}
+		suppressStatusMessages = true;
+		try {
+			restoreMasterFeatures(minecraft, savedFlags);
+		} finally {
+			suppressStatusMessages = false;
+		}
+		showMessage(player, Component.translatable("message.shaderzen.master.enabled"));
+	}
+
+	private void restoreMasterFeatures(Minecraft minecraft, long savedFlags) {
+		restoreFeature(minecraft, savedFlags, NativeCheatState.FLY_ENABLED, this::toggleFly);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.SPEED_ENABLED, this::toggleSpeed);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.FULLBRIGHT_ENABLED, this::toggleFullbright);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.NOCLIP_ENABLED, this::toggleNoclip);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.XRAY_ENABLED, this::toggleXray);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_CLICK_ENABLED, this::toggleAutoClick);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.REACH_ENABLED, this::toggleReach);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.NO_FALL_ENABLED, this::toggleNoFall);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.FAST_BREAK_ENABLED, this::toggleFastBreak);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_SPRINT_ENABLED, this::toggleAutoSprint);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.HIGH_JUMP_ENABLED, this::toggleHighJump);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.STEP_ENABLED, this::toggleStep);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.FAKE_LAG_ENABLED, this::toggleFakeLag);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.ENTITY_ESP_ENABLED, this::toggleEntityEsp);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.BLOCK_ESP_ENABLED, this::toggleBlockEsp);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_CRIT_ENABLED, this::toggleAutoCrit);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_BREACH_SWAP_ENABLED, this::toggleAutoBreachSwap);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_MACE_ENABLED, this::toggleAutoMace);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_EAT_ENABLED, this::toggleAutoEat);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_TOTEM_ENABLED, this::toggleAutoTotem);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.INV_MOVE_ENABLED, this::toggleInvMove);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.HITBOX_SIZE_ENABLED, this::toggleHitboxSize);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_ATTACK_ENABLED, this::toggleAutoAttack);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_CRAFT_ENABLED, this::toggleAutoCraft);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_STUN_SLAM_ENABLED, this::toggleAutoStunSlam);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AIM_ASSIST_ENABLED, this::toggleAimAssist);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.ANTI_HUNGER_ENABLED, this::toggleAntiHunger);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.NO_FOG_ENABLED, this::toggleNoFog);
+	}
+
+	private void restoreFeature(Minecraft minecraft, long savedFlags, long flag, Consumer<Minecraft> toggle) {
+		if ((savedFlags & flag) != 0 && (nativeState.flags() & flag) == 0) {
+			toggle.accept(minecraft);
+		}
+	}
+
 	public void tick(Minecraft minecraft) {
 		if (closed) {
 			return;
@@ -611,6 +689,7 @@ public final class CheatController {
 		UUID currentPlayerId = player == null ? null : player.getUUID();
 		IntegratedServer currentServer = minecraft.getSingleplayerServer();
 
+		clearMasterIfContextChanged(currentPlayerId, currentServer);
 		if (trackedPlayerId != null
 				&& (!Objects.equals(trackedPlayerId, currentPlayerId) || trackedServer != currentServer)) {
 			reset();
@@ -971,6 +1050,19 @@ public final class CheatController {
 		}
 	}
 
+	private void clearMasterToggle() {
+		masterToggle.clear();
+		masterPlayerId = null;
+		masterServer = null;
+	}
+
+	private void clearMasterIfContextChanged(UUID playerId, IntegratedServer server) {
+		if (masterToggle.hasSavedFlags()
+				&& (!Objects.equals(masterPlayerId, playerId) || masterServer != server)) {
+			clearMasterToggle();
+		}
+	}
+
 	private void reset() {
 		reset(false);
 	}
@@ -979,6 +1071,7 @@ public final class CheatController {
 		if (closed) {
 			return;
 		}
+		clearMasterToggle();
 		Minecraft minecraft = Minecraft.getInstance();
 		long flags = nativeState.flags();
 		NativeCheatState.FlySnapshot fly = nativeState.flySnapshot();
@@ -1124,12 +1217,14 @@ public final class CheatController {
 		return String.format(Locale.ROOT, "%.2f", multiplier);
 	}
 
-	private static void showStatus(LocalPlayer player, String feature, boolean enabled) {
+	private void showStatus(LocalPlayer player, String feature, boolean enabled) {
 		String state = enabled ? "enabled" : "disabled";
 		showMessage(player, Component.translatable("message.shaderzen." + feature + "." + state));
 	}
 
-	private static void showMessage(LocalPlayer player, Component message) {
-		player.sendOverlayMessage(message);
+	private void showMessage(LocalPlayer player, Component message) {
+		if (!suppressStatusMessages) {
+			player.sendOverlayMessage(message);
+		}
 	}
 }

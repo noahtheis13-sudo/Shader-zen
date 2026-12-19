@@ -104,7 +104,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		boolean editing = (blockListEditor != null && blockListEditor.isFocused())
 				|| (recipeEditor != null && recipeEditor.isFocused());
 		if (!editing && event.shortcutKey() == InputConstants.KEY_M) {
-			controller.panic(minecraft);
+			controller.toggleMaster(minecraft);
 			rebuildWidgets();
 			return true;
 		}
