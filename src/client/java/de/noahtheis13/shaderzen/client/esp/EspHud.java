@@ -70,7 +70,7 @@ public final class EspHud implements HudElement {
 				continue;
 			}
 			double distanceSq = entity.distanceToSqr(player);
-			if (distanceSq > range * range) {
+			if (!EspMath.isWithinRange(distanceSq, range)) {
 				continue;
 			}
 			drawTarget(
@@ -134,6 +134,9 @@ public final class EspHud implements HudElement {
 			}
 			BlockPos immutable = pos.immutable();
 			double distanceSq = player.distanceToSqr(Vec3.atCenterOf(immutable));
+			if (!EspMath.isWithinRange(distanceSq, range)) {
+				continue;
+			}
 			targets.add(new BlockEspTarget(immutable, state.getBlock().getName(), distanceSq));
 		}
 		targets.sort(Comparator.comparingDouble(BlockEspTarget::distanceSq));

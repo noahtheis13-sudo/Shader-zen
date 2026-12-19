@@ -16,6 +16,10 @@ public final class EspMathSmoke {
 		require(EspMath.project(new Vec3(1.01, 0.0, 0.0), 100, 100) == null, "Reject target outside screen");
 		require(EspMath.project(new Vec3(Double.NaN, 0.0, 0.0), 100, 100) == null, "Reject non-finite projection");
 		require(EspMath.project(new Vec3(0.0, 0.0, 0.0), 0, 100) == null, "Reject invalid viewport");
+		require(EspMath.isWithinRange(25.0, 5.0), "Accept target at range boundary");
+		require(!EspMath.isWithinRange(25.01, 5.0), "Reject target outside range");
+		require(!EspMath.isWithinRange(Double.NaN, 5.0), "Reject non-finite target distance");
+		require(!EspMath.isWithinRange(1.0, Double.NaN), "Reject non-finite range");
 		System.out.println("ESP math smoke test passed.");
 	}
 

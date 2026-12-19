@@ -112,13 +112,14 @@ public final class CheatController {
 		boolean enabled = nativeState.toggleSpeed(abilities.getWalkingSpeed(), abilities.getFlyingSpeed());
 
 		if (enabled) {
-			applySpeed();
+			applySpeed(player);
 			showMessage(player, Component.translatable(
 					"message.shaderzen.speed.enabled",
 					formatMultiplier(nativeState.speedMultiplier())
 			));
 		} else {
 			if (snapshot != null) {
+				restoreSpeed(player, snapshot);
 				runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
 					restoreSpeed(serverPlayer, snapshot);
 					serverPlayer.onUpdateAbilities();
@@ -529,7 +530,7 @@ public final class CheatController {
 		}
 		long flags = nativeState.flags();
 		if ((flags & NativeCheatState.SPEED_ENABLED) != 0) {
-			applySpeed();
+			applySpeed(player);
 		}
 		if ((flags & NativeCheatState.REACH_ENABLED) != 0) {
 			applyReach(player);
@@ -650,7 +651,7 @@ public final class CheatController {
 			});
 		}
 		if ((actions & NativeCheatState.REAPPLY_SPEED) != 0) {
-			applySpeed();
+			applySpeed(player);
 		}
 		if ((actions & NativeCheatState.REAPPLY_FULLBRIGHT) != 0) {
 			applyNightVision();
@@ -820,7 +821,7 @@ public final class CheatController {
 		previousClientHitboxScale = null;
 	}
 
-	private void applySpeed() {
+	private void applySpeed(LocalPlayer player) {
 		NativeCheatState.SpeedSnapshot snapshot = nativeState.speedSnapshot();
 		if (snapshot == null) {
 			return;
@@ -828,10 +829,13 @@ public final class CheatController {
 		float multiplier = nativeState.speedMultiplier();
 		float walkingSpeed = snapshot.walkingSpeed() * multiplier;
 		float flyingSpeed = snapshot.flyingSpeed() * multiplier;
+		Abilities abilities = player.getAbilities();
+		abilities.setWalkingSpeed(walkingSpeed);
+		abilities.setFlyingSpeed(flyingSpeed);
 		runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
-			Abilities abilities = serverPlayer.getAbilities();
-			abilities.setWalkingSpeed(walkingSpeed);
-			abilities.setFlyingSpeed(flyingSpeed);
+			Abilities serverAbilities = serverPlayer.getAbilities();
+			serverAbilities.setWalkingSpeed(walkingSpeed);
+			serverAbilities.setFlyingSpeed(flyingSpeed);
 			serverPlayer.onUpdateAbilities();
 		});
 	}
@@ -893,7 +897,7 @@ public final class CheatController {
 		abilities.flying = snapshot.flying();
 	}
 
-	private static void restoreSpeed(ServerPlayer player, NativeCheatState.SpeedSnapshot snapshot) {
+	private static void restoreSpeed(Player player, NativeCheatState.SpeedSnapshot snapshot) {
 		Abilities abilities = player.getAbilities();
 		abilities.setWalkingSpeed(snapshot.walkingSpeed());
 		abilities.setFlyingSpeed(snapshot.flyingSpeed());
@@ -972,6 +976,9 @@ public final class CheatController {
 		}
 		FakeLagState.reset(releaseFakeLag);
 		nativeState.reset();
+		if (sameClient && fly != null) {
+			restoreFly(clientPlayer, fly);
+		}
 		if (sameClient && noclip != null) {
 			restoreNoclip(clientPlayer, noclip);
 		}
@@ -989,6 +996,9 @@ public final class CheatController {
 		}
 		if (sameClient && step != null) {
 			restoreStep(clientPlayer, step);
+		}
+		if (sameClient && speed != null) {
+			restoreSpeed(clientPlayer, speed);
 		}
 		if (restoreAutoClick) {
 			minecraft.options.keyAttack.setDown(previousAttackKeyDown);

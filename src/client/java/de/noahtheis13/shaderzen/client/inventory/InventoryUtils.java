@@ -51,16 +51,19 @@ public final class InventoryUtils {
 	}
 
 	public static Swap swap(Player player, int sourceSlot, int targetSlot) {
+		return swap(player.getInventory(), sourceSlot, targetSlot);
+	}
+
+	static Swap swap(Inventory inventory, int sourceSlot, int targetSlot) {
 		if (sourceSlot == targetSlot) {
 			return null;
 		}
-		Inventory inventory = player.getInventory();
 		ItemStack source = inventory.getItem(sourceSlot);
 		ItemStack target = inventory.getItem(targetSlot);
 		inventory.setItem(targetSlot, source);
 		inventory.setItem(sourceSlot, target);
 		inventory.setChanged();
-		return new Swap(sourceSlot, targetSlot, source, target);
+		return new Swap(sourceSlot, targetSlot);
 	}
 
 	public static void sync(ServerPlayer player) {
@@ -81,11 +84,16 @@ public final class InventoryUtils {
 		return 0;
 	}
 
-	public record Swap(int sourceSlot, int targetSlot, ItemStack sourceStack, ItemStack targetStack) {
+	public record Swap(int sourceSlot, int targetSlot) {
 		public void restore(Player player) {
-			Inventory inventory = player.getInventory();
-			inventory.setItem(targetSlot, targetStack);
-			inventory.setItem(sourceSlot, sourceStack);
+			restore(player.getInventory());
+		}
+
+		void restore(Inventory inventory) {
+			ItemStack source = inventory.getItem(sourceSlot);
+			ItemStack target = inventory.getItem(targetSlot);
+			inventory.setItem(sourceSlot, target);
+			inventory.setItem(targetSlot, source);
 			inventory.setChanged();
 		}
 	}

@@ -6,6 +6,14 @@ public final class EspMath {
 	private EspMath() {
 	}
 
+	public static boolean isWithinRange(double distanceSq, double range) {
+		return Double.isFinite(distanceSq)
+				&& Double.isFinite(range)
+				&& distanceSq >= 0.0
+				&& range >= 0.0
+				&& distanceSq <= range * range;
+	}
+
 	public static ScreenPoint project(Vec3 projected, int width, int height) {
 		if (width <= 0 || height <= 0
 				|| !Double.isFinite(projected.x)

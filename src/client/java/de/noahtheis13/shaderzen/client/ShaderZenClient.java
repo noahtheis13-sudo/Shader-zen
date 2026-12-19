@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 
 public class ShaderZenClient implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(ShaderZen.id("cheats"));
@@ -52,10 +53,14 @@ public class ShaderZenClient implements ClientModInitializer {
 			}
 		}
 		while (panicKey.consumeClick()) {
-			if (!(minecraft.gui.screen() instanceof ShaderZenMenuScreen)) {
+			if (!(minecraft.gui.screen() instanceof ShaderZenMenuScreen) && !isTextInputFocused(minecraft)) {
 				controller.panic(minecraft);
 			}
 		}
 		controller.tick(minecraft);
+	}
+
+	private static boolean isTextInputFocused(Minecraft minecraft) {
+		return minecraft.gui.screen() != null && minecraft.gui.screen().getFocused() instanceof EditBox;
 	}
 }
