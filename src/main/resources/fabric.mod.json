@@ -3,7 +3,7 @@
 	"id": "shaderzen",
 	"version": "${version}",
 	"name": "Shader Zen",
-	"description": "Singleplayer cheats: fly, speed and fullbright.",
+	"description": "Singleplayer cheats with Rust/JNI: fly, speed and fullbright (Windows x64).",
 	"authors": [
 		"noahtheis13-sudo"
 	],

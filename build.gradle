@@ -31,7 +31,61 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+def rustTarget = providers.gradleProperty('rustTarget').orElse(
+		System.getProperty('os.name').toLowerCase().contains('windows')
+				? 'x86_64-pc-windows-msvc'
+				: 'x86_64-pc-windows-gnu'
+).get()
+def cargoTargetDir = layout.buildDirectory.dir('cargo').get().asFile
+def nativeResourcesDir = layout.buildDirectory.dir('generated/nativeResources').get().asFile
+def nativeLibrary = new File(cargoTargetDir, "${rustTarget}/release/shaderzen_native.dll")
+def nativeInputs = fileTree('native') {
+	include 'Cargo.toml'
+	include 'Cargo.lock'
+	include '.cargo/**'
+	include 'src/**'
+}
+
+tasks.register('cargoTest', Exec) {
+	group = 'verification'
+	inputs.files(nativeInputs)
+	workingDir file('native')
+	commandLine 'cargo', 'test', '--target-dir', cargoTargetDir.absolutePath
+}
+
+tasks.register('cargoBuild', Exec) {
+	dependsOn tasks.named('cargoTest')
+	inputs.files(nativeInputs)
+	outputs.file(nativeLibrary)
+	workingDir file('native')
+	commandLine 'cargo', 'build', '--release', '--target', rustTarget, '--target-dir', cargoTargetDir.absolutePath
+}
+
+tasks.register('copyNativeLibrary', Copy) {
+	dependsOn tasks.named('cargoBuild')
+	from(nativeLibrary)
+	into(new File(nativeResourcesDir, 'natives/windows-x86_64'))
+}
+
+tasks.register('jniSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses'), tasks.named('processResources')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.rust.NativeCheatStateSmoke'
+	onlyIf { System.getProperty('os.name').toLowerCase().contains('windows') }
+}
+
+tasks.named('check') {
+	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest')
+}
+
+tasks.named('test') {
+	failOnNoDiscoveredTests = false
+}
+
 processResources {
+	dependsOn tasks.named('copyNativeLibrary')
+	from(nativeResourcesDir)
 	def version = project.version
 	inputs.property "version", version
 

@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client;
 
+import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -13,19 +14,15 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Abilities;
 
 public final class CheatController {
-	private static final float SPEED_MULTIPLIER = 2.5F;
-	private static final int NIGHT_VISION_DURATION = 240;
-	private static final int REAPPLY_INTERVAL = 20;
+	private static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
+			| NativeCheatState.SPEED_ENABLED
+			| NativeCheatState.FULLBRIGHT_ENABLED;
 
-	private boolean flyEnabled;
-	private boolean speedEnabled;
-	private boolean fullbrightEnabled;
-	private FlySnapshot flySnapshot;
-	private SpeedSnapshot speedSnapshot;
+	private final NativeCheatState nativeState = new NativeCheatState();
 	private MobEffectInstance previousNightVision;
 	private UUID trackedPlayerId;
 	private IntegratedServer trackedServer;
-	private int ticksUntilReapply;
+	private boolean closed;
 
 	public void toggleFly(Minecraft minecraft) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
@@ -33,29 +30,25 @@ public final class CheatController {
 			return;
 		}
 		ensureTracking(minecraft, player);
-		flyEnabled = !flyEnabled;
+		NativeCheatState.FlySnapshot snapshot = nativeState.flySnapshot();
+		Abilities abilities = player.getAbilities();
+		boolean enabled = nativeState.toggleFly(abilities.mayfly, abilities.flying);
 
-		if (flyEnabled) {
-			flySnapshot = new FlySnapshot(player.getAbilities());
+		if (enabled) {
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
-				Abilities abilities = serverPlayer.getAbilities();
-				abilities.mayfly = true;
-				abilities.flying = true;
+				Abilities serverAbilities = serverPlayer.getAbilities();
+				serverAbilities.mayfly = true;
+				serverAbilities.flying = true;
 				serverPlayer.onUpdateAbilities();
 			});
-		} else {
-			FlySnapshot snapshot = flySnapshot;
-			flySnapshot = null;
-			if (snapshot != null) {
-				runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
-					snapshot.restore(serverPlayer);
-					serverPlayer.onUpdateAbilities();
-				});
-			}
+		} else if (snapshot != null) {
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
+				restoreFly(serverPlayer, snapshot);
+				serverPlayer.onUpdateAbilities();
+			});
 		}
 
-		showStatus(player, "fly", flyEnabled);
-		ticksUntilReapply = REAPPLY_INTERVAL;
+		showStatus(player, "fly", enabled);
 	}
 
 	public void toggleSpeed(Minecraft minecraft) {
@@ -64,24 +57,20 @@ public final class CheatController {
 			return;
 		}
 		ensureTracking(minecraft, player);
-		speedEnabled = !speedEnabled;
+		NativeCheatState.SpeedSnapshot snapshot = nativeState.speedSnapshot();
+		Abilities abilities = player.getAbilities();
+		boolean enabled = nativeState.toggleSpeed(abilities.getWalkingSpeed(), abilities.getFlyingSpeed());
 
-		if (speedEnabled) {
-			speedSnapshot = new SpeedSnapshot(player.getAbilities());
+		if (enabled) {
 			applySpeed();
-		} else {
-			SpeedSnapshot snapshot = speedSnapshot;
-			speedSnapshot = null;
-			if (snapshot != null) {
-				runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
-					snapshot.restore(serverPlayer);
-					serverPlayer.onUpdateAbilities();
-				});
-			}
+		} else if (snapshot != null) {
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
+				restoreSpeed(serverPlayer, snapshot);
+				serverPlayer.onUpdateAbilities();
+			});
 		}
 
-		showStatus(player, "speed", speedEnabled);
-		ticksUntilReapply = REAPPLY_INTERVAL;
+		showStatus(player, "speed", enabled);
 	}
 
 	public void toggleFullbright(Minecraft minecraft) {
@@ -90,9 +79,9 @@ public final class CheatController {
 			return;
 		}
 		ensureTracking(minecraft, player);
-		fullbrightEnabled = !fullbrightEnabled;
+		boolean enabled = nativeState.toggleFullbright();
 
-		if (fullbrightEnabled) {
+		if (enabled) {
 			MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
 			previousNightVision = current == null ? null : new MobEffectInstance(current);
 			applyNightVision();
@@ -103,11 +92,13 @@ public final class CheatController {
 					serverPlayer -> restoreNightVision(serverPlayer, previous));
 		}
 
-		showStatus(player, "fullbright", fullbrightEnabled);
-		ticksUntilReapply = REAPPLY_INTERVAL;
+		showStatus(player, "fullbright", enabled);
 	}
 
 	public void tick(Minecraft minecraft) {
+		if (closed) {
+			return;
+		}
 		LocalPlayer player = minecraft.player;
 		UUID currentPlayerId = player == null ? null : player.getUUID();
 		IntegratedServer currentServer = minecraft.getSingleplayerServer();
@@ -116,7 +107,7 @@ public final class CheatController {
 				&& (!Objects.equals(trackedPlayerId, currentPlayerId) || trackedServer != currentServer)) {
 			reset();
 		}
-		if (!isAnyEnabled()) {
+		if ((nativeState.flags() & ENABLED_FEATURES) == 0) {
 			return;
 		}
 		if (player == null || currentServer == null || !minecraft.hasSingleplayerServer()) {
@@ -127,41 +118,49 @@ public final class CheatController {
 			trackedPlayerId = currentPlayerId;
 			trackedServer = currentServer;
 		}
-		if (--ticksUntilReapply > 0) {
-			return;
-		}
-		ticksUntilReapply = REAPPLY_INTERVAL;
 
 		Abilities abilities = player.getAbilities();
-		if (flyEnabled && !abilities.mayfly) {
+		MobEffectInstance nightVision = player.getEffect(MobEffects.NIGHT_VISION);
+		int nightVisionDuration = nightVision == null ? -1 : nightVision.getDuration();
+		int actions = nativeState.tick(
+				abilities.mayfly,
+				abilities.getWalkingSpeed(),
+				abilities.getFlyingSpeed(),
+				nightVisionDuration
+		);
+
+		if ((actions & NativeCheatState.REAPPLY_FLY) != 0) {
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
-				serverPlayer.getAbilities().mayfly = true;
+				Abilities serverAbilities = serverPlayer.getAbilities();
+				serverAbilities.mayfly = true;
+				serverAbilities.flying = true;
 				serverPlayer.onUpdateAbilities();
 			});
 		}
-		if (speedEnabled && speedSnapshot != null) {
-			float walkingSpeed = speedSnapshot.walkingSpeed() * SPEED_MULTIPLIER;
-			float flyingSpeed = speedSnapshot.flyingSpeed() * SPEED_MULTIPLIER;
-			if (Float.compare(abilities.getWalkingSpeed(), walkingSpeed) != 0
-					|| Float.compare(abilities.getFlyingSpeed(), flyingSpeed) != 0) {
-				applySpeed();
-			}
+		if ((actions & NativeCheatState.REAPPLY_SPEED) != 0) {
+			applySpeed();
 		}
-		if (fullbrightEnabled) {
-			MobEffectInstance nightVision = player.getEffect(MobEffects.NIGHT_VISION);
-			if (nightVision == null || nightVision.getDuration() <= REAPPLY_INTERVAL * 2) {
-				applyNightVision();
-			}
+		if ((actions & NativeCheatState.REAPPLY_FULLBRIGHT) != 0) {
+			applyNightVision();
 		}
 	}
 
+	public void close() {
+		if (closed) {
+			return;
+		}
+		reset();
+		closed = true;
+		nativeState.close();
+	}
+
 	private void applySpeed() {
-		SpeedSnapshot snapshot = speedSnapshot;
+		NativeCheatState.SpeedSnapshot snapshot = nativeState.speedSnapshot();
 		if (snapshot == null) {
 			return;
 		}
-		float walkingSpeed = snapshot.walkingSpeed() * SPEED_MULTIPLIER;
-		float flyingSpeed = snapshot.flyingSpeed() * SPEED_MULTIPLIER;
+		float walkingSpeed = snapshot.walkingSpeed() * NativeCheatState.SPEED_MULTIPLIER;
+		float flyingSpeed = snapshot.flyingSpeed() * NativeCheatState.SPEED_MULTIPLIER;
 		runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
 			Abilities abilities = serverPlayer.getAbilities();
 			abilities.setWalkingSpeed(walkingSpeed);
@@ -176,7 +175,26 @@ public final class CheatController {
 	}
 
 	private static MobEffectInstance createNightVision() {
-		return new MobEffectInstance(MobEffects.NIGHT_VISION, NIGHT_VISION_DURATION, 0, true, false, false);
+		return new MobEffectInstance(
+				MobEffects.NIGHT_VISION,
+				NativeCheatState.NIGHT_VISION_DURATION,
+				0,
+				true,
+				false,
+				false
+		);
+	}
+
+	private static void restoreFly(ServerPlayer player, NativeCheatState.FlySnapshot snapshot) {
+		Abilities abilities = player.getAbilities();
+		abilities.mayfly = snapshot.mayfly();
+		abilities.flying = snapshot.flying();
+	}
+
+	private static void restoreSpeed(ServerPlayer player, NativeCheatState.SpeedSnapshot snapshot) {
+		Abilities abilities = player.getAbilities();
+		abilities.setWalkingSpeed(snapshot.walkingSpeed());
+		abilities.setFlyingSpeed(snapshot.flyingSpeed());
 	}
 
 	private static void restoreNightVision(ServerPlayer player, MobEffectInstance previous) {
@@ -211,42 +229,39 @@ public final class CheatController {
 	}
 
 	private void reset() {
-		if (isAnyEnabled()) {
-			IntegratedServer server = trackedServer;
-			UUID playerId = trackedPlayerId;
-			FlySnapshot fly = flySnapshot;
-			SpeedSnapshot speed = speedSnapshot;
-			MobEffectInstance previous = previousNightVision;
-			boolean restoreFullbright = fullbrightEnabled;
-			runOnServer(server, playerId, serverPlayer -> {
-				if (fly != null) {
-					fly.restore(serverPlayer);
-				}
-				if (speed != null) {
-					speed.restore(serverPlayer);
-				}
-				if (fly != null || speed != null) {
-					serverPlayer.onUpdateAbilities();
-				}
-				if (restoreFullbright) {
-					restoreNightVision(serverPlayer, previous);
-				}
-			});
+		if (closed) {
+			return;
 		}
+		int flags = nativeState.flags();
+		NativeCheatState.FlySnapshot fly = nativeState.flySnapshot();
+		NativeCheatState.SpeedSnapshot speed = nativeState.speedSnapshot();
+		MobEffectInstance previous = previousNightVision;
+		boolean restoreFullbright = (flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0;
+		IntegratedServer server = trackedServer;
+		UUID playerId = trackedPlayerId;
 
-		flyEnabled = false;
-		speedEnabled = false;
-		fullbrightEnabled = false;
-		flySnapshot = null;
-		speedSnapshot = null;
+		nativeState.reset();
 		previousNightVision = null;
 		trackedPlayerId = null;
 		trackedServer = null;
-		ticksUntilReapply = 0;
-	}
 
-	private boolean isAnyEnabled() {
-		return flyEnabled || speedEnabled || fullbrightEnabled;
+		if ((flags & ENABLED_FEATURES) == 0) {
+			return;
+		}
+		runOnServer(server, playerId, serverPlayer -> {
+			if (fly != null) {
+				restoreFly(serverPlayer, fly);
+			}
+			if (speed != null) {
+				restoreSpeed(serverPlayer, speed);
+			}
+			if (fly != null || speed != null) {
+				serverPlayer.onUpdateAbilities();
+			}
+			if (restoreFullbright) {
+				restoreNightVision(serverPlayer, previous);
+			}
+		});
 	}
 
 	private static void runOnServer(IntegratedServer server, UUID playerId, Consumer<ServerPlayer> action) {
@@ -264,29 +279,5 @@ public final class CheatController {
 	private static void showStatus(LocalPlayer player, String feature, boolean enabled) {
 		String state = enabled ? "enabled" : "disabled";
 		player.sendOverlayMessage(Component.translatable("message.shaderzen." + feature + "." + state));
-	}
-
-	private record FlySnapshot(boolean mayfly, boolean flying) {
-		private FlySnapshot(Abilities abilities) {
-			this(abilities.mayfly, abilities.flying);
-		}
-
-		private void restore(ServerPlayer player) {
-			Abilities abilities = player.getAbilities();
-			abilities.mayfly = mayfly;
-			abilities.flying = flying;
-		}
-	}
-
-	private record SpeedSnapshot(float walkingSpeed, float flyingSpeed) {
-		private SpeedSnapshot(Abilities abilities) {
-			this(abilities.getWalkingSpeed(), abilities.getFlyingSpeed());
-		}
-
-		private void restore(ServerPlayer player) {
-			Abilities abilities = player.getAbilities();
-			abilities.setWalkingSpeed(walkingSpeed);
-			abilities.setFlyingSpeed(flyingSpeed);
-		}
 	}
 }

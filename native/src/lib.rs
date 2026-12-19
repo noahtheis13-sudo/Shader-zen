@@ -1,0 +1,389 @@
+#![allow(non_camel_case_types, non_snake_case)]
+
+use std::ffi::c_void;
+
+pub type jboolean = u8;
+pub type jint = i32;
+pub type jlong = i64;
+pub type jfloat = f32;
+
+const FLY_ENABLED: jint = 1;
+const SPEED_ENABLED: jint = 2;
+const FULLBRIGHT_ENABLED: jint = 4;
+const FLY_SNAPSHOT: jint = 8;
+const SPEED_SNAPSHOT: jint = 16;
+const REAPPLY_FLY: jint = 32;
+const REAPPLY_SPEED: jint = 64;
+const REAPPLY_FULLBRIGHT: jint = 128;
+const SPEED_MULTIPLIER: jfloat = 2.5;
+const NIGHT_VISION_DURATION: jint = 240;
+const REAPPLY_INTERVAL: jint = 20;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct FlySnapshot {
+    mayfly: bool,
+    flying: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SpeedSnapshot {
+    walking_speed: jfloat,
+    flying_speed: jfloat,
+}
+
+struct CheatState {
+    fly_enabled: bool,
+    speed_enabled: bool,
+    fullbright_enabled: bool,
+    fly_snapshot: Option<FlySnapshot>,
+    speed_snapshot: Option<SpeedSnapshot>,
+    ticks_until_reapply: jint,
+}
+
+impl CheatState {
+    fn new() -> Self {
+        Self {
+            fly_enabled: false,
+            speed_enabled: false,
+            fullbright_enabled: false,
+            fly_snapshot: None,
+            speed_snapshot: None,
+            ticks_until_reapply: 0,
+        }
+    }
+
+    fn flag_bits(&self) -> jint {
+        let mut flags = 0;
+        if self.fly_enabled {
+            flags |= FLY_ENABLED;
+        }
+        if self.speed_enabled {
+            flags |= SPEED_ENABLED;
+        }
+        if self.fullbright_enabled {
+            flags |= FULLBRIGHT_ENABLED;
+        }
+        if self.fly_snapshot.is_some() {
+            flags |= FLY_SNAPSHOT;
+        }
+        if self.speed_snapshot.is_some() {
+            flags |= SPEED_SNAPSHOT;
+        }
+        flags
+    }
+
+    fn any_enabled(&self) -> bool {
+        self.fly_enabled || self.speed_enabled || self.fullbright_enabled
+    }
+
+    fn toggle_fly(&mut self, mayfly: bool, flying: bool) -> bool {
+        self.fly_enabled = !self.fly_enabled;
+        self.fly_snapshot = if self.fly_enabled {
+            Some(FlySnapshot { mayfly, flying })
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.fly_enabled
+    }
+
+    fn toggle_speed(&mut self, walking_speed: jfloat, flying_speed: jfloat) -> bool {
+        self.speed_enabled = !self.speed_enabled;
+        self.speed_snapshot = if self.speed_enabled {
+            Some(SpeedSnapshot {
+                walking_speed,
+                flying_speed,
+            })
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.speed_enabled
+    }
+
+    fn toggle_fullbright(&mut self) -> bool {
+        self.fullbright_enabled = !self.fullbright_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.fullbright_enabled
+    }
+
+    fn tick(
+        &mut self,
+        mayfly: bool,
+        walking_speed: jfloat,
+        flying_speed: jfloat,
+        night_vision_duration: jint,
+    ) -> jint {
+        if !self.any_enabled() {
+            self.ticks_until_reapply = 0;
+            return 0;
+        }
+        self.ticks_until_reapply -= 1;
+        if self.ticks_until_reapply > 0 {
+            return 0;
+        }
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+
+        let mut actions = 0;
+        if self.fly_enabled && !mayfly {
+            actions |= REAPPLY_FLY;
+        }
+        if self.speed_enabled {
+            if let Some(snapshot) = self.speed_snapshot {
+                let expected_walking = snapshot.walking_speed * SPEED_MULTIPLIER;
+                let expected_flying = snapshot.flying_speed * SPEED_MULTIPLIER;
+                if walking_speed.to_bits() != expected_walking.to_bits()
+                    || flying_speed.to_bits() != expected_flying.to_bits()
+                {
+                    actions |= REAPPLY_SPEED;
+                }
+            }
+        }
+        if self.fullbright_enabled && night_vision_duration <= REAPPLY_INTERVAL * 2 {
+            actions |= REAPPLY_FULLBRIGHT;
+        }
+        actions
+    }
+
+    fn reset(&mut self) {
+        *self = Self::new();
+    }
+}
+
+unsafe fn state_from_handle<'a>(handle: jlong) -> Option<&'a mut CheatState> {
+    if handle == 0 {
+        None
+    } else {
+        unsafe { (handle as *mut CheatState).as_mut() }
+    }
+}
+
+fn pack_speed_snapshot(snapshot: SpeedSnapshot) -> jlong {
+    let walking = snapshot.walking_speed.to_bits() as u64;
+    let flying = snapshot.flying_speed.to_bits() as u64;
+    ((walking << 32) | flying) as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeCreate(
+    _env: *mut c_void,
+    _class: *mut c_void,
+) -> jlong {
+    Box::into_raw(Box::new(CheatState::new())) as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeDestroy(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) {
+    if handle != 0 {
+        unsafe { drop(Box::from_raw(handle as *mut CheatState)) };
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeFlags(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jint {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.flag_bits())
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleFly(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    mayfly: jboolean,
+    flying: jboolean,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_fly(mayfly != 0, flying != 0) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleSpeed(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    walking_speed: jfloat,
+    flying_speed: jfloat,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_speed(walking_speed, flying_speed) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleFullbright(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_fullbright() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeFlySnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jint {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.fly_snapshot)
+        .map(|snapshot| (snapshot.mayfly as jint) | ((snapshot.flying as jint) << 1))
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeSpeedSnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jlong {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.speed_snapshot)
+        .map(pack_speed_snapshot)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeTick(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    mayfly: jboolean,
+    walking_speed: jfloat,
+    flying_speed: jfloat,
+    night_vision_duration: jint,
+) -> jint {
+    unsafe { state_from_handle(handle) }
+        .map(|state| {
+            state.tick(
+                mayfly != 0,
+                walking_speed,
+                flying_speed,
+                night_vision_duration,
+            )
+        })
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeReset(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) {
+    if let Some(state) = unsafe { state_from_handle(handle) } {
+        state.reset();
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeSpeedMultiplier(
+    _env: *mut c_void,
+    _class: *mut c_void,
+) -> jfloat {
+    SPEED_MULTIPLIER
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNightVisionDuration(
+    _env: *mut c_void,
+    _class: *mut c_void,
+) -> jint {
+    NIGHT_VISION_DURATION
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fly_toggle_stores_and_clears_snapshot() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_fly(false, false));
+        assert_eq!(
+            state.fly_snapshot,
+            Some(FlySnapshot {
+                mayfly: false,
+                flying: false
+            })
+        );
+        assert_ne!(state.flag_bits() & FLY_SNAPSHOT, 0);
+        assert!(!state.toggle_fly(true, true));
+        assert_eq!(state.fly_snapshot, None);
+        assert_eq!(state.flag_bits() & (FLY_ENABLED | FLY_SNAPSHOT), 0);
+    }
+
+    #[test]
+    fn speed_toggle_stores_and_clears_snapshot() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_speed(0.1, 0.05));
+        assert_eq!(
+            state.speed_snapshot,
+            Some(SpeedSnapshot {
+                walking_speed: 0.1,
+                flying_speed: 0.05
+            })
+        );
+        assert!(!state.toggle_speed(0.25, 0.125));
+        assert_eq!(state.speed_snapshot, None);
+        assert_eq!(state.flag_bits() & (SPEED_ENABLED | SPEED_SNAPSHOT), 0);
+    }
+
+    #[test]
+    fn tick_waits_for_reapply_interval() {
+        let mut state = CheatState::new();
+        state.toggle_fullbright();
+        assert_eq!(state.tick(true, 0.1, 0.05, -1), 0);
+        assert_eq!(state.ticks_until_reapply, REAPPLY_INTERVAL - 1);
+    }
+
+    #[test]
+    fn tick_reports_all_required_reapplies() {
+        let mut state = CheatState::new();
+        state.toggle_fly(false, false);
+        state.toggle_speed(0.1, 0.05);
+        state.toggle_fullbright();
+        state.ticks_until_reapply = 1;
+        let actions = state.tick(false, 0.1, 0.05, REAPPLY_INTERVAL * 2);
+        assert_eq!(
+            actions & (REAPPLY_FLY | REAPPLY_SPEED | REAPPLY_FULLBRIGHT),
+            REAPPLY_FLY | REAPPLY_SPEED | REAPPLY_FULLBRIGHT
+        );
+        assert_eq!(state.ticks_until_reapply, REAPPLY_INTERVAL);
+    }
+
+    #[test]
+    fn speed_snapshot_packing_preserves_float_bits() {
+        let snapshot = SpeedSnapshot {
+            walking_speed: 0.1,
+            flying_speed: 0.05,
+        };
+        let packed = pack_speed_snapshot(snapshot) as u64;
+        assert_eq!((packed >> 32) as u32, snapshot.walking_speed.to_bits());
+        assert_eq!(packed as u32, snapshot.flying_speed.to_bits());
+    }
+
+    #[test]
+    fn reset_clears_all_state() {
+        let mut state = CheatState::new();
+        state.toggle_fly(false, false);
+        state.toggle_speed(0.1, 0.05);
+        state.toggle_fullbright();
+        state.reset();
+        assert_eq!(state.flag_bits(), 0);
+        assert_eq!(state.ticks_until_reapply, 0);
+        assert!(!state.any_enabled());
+    }
+}

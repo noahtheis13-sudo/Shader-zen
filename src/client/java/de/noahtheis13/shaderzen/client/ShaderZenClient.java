@@ -3,6 +3,7 @@ package de.noahtheis13.shaderzen.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import de.noahtheis13.shaderzen.ShaderZen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
@@ -38,6 +39,7 @@ public class ShaderZenClient implements ClientModInitializer {
 		));
 
 		ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> controller.close());
 	}
 
 	private void onEndTick(Minecraft minecraft) {
