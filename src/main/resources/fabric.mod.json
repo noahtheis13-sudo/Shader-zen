@@ -3,7 +3,7 @@
 	"id": "shaderzen",
 	"version": "${version}",
 	"name": "Shader Zen",
-	"description": "Singleplayer cheats with Rust/JNI: fly, speed and fullbright (Windows x64).",
+	"description": "Singleplayer cheats with Rust/JNI: fly, speed, fullbright, noclip and xray (Windows x64).",
 	"authors": [
 		"noahtheis13-sudo"
 	],
@@ -19,6 +19,12 @@
 			"de.noahtheis13.shaderzen.client.ShaderZenClient"
 		]
 	},
+	"mixins": [
+		{
+			"config": "shaderzen.client.mixins.json",
+			"environment": "client"
+		}
+	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",

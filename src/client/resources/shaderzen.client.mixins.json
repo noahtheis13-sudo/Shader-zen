@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "de.noahtheis13.shaderzen.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"XrayBlockStateMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

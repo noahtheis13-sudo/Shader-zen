@@ -15,6 +15,10 @@ const SPEED_SNAPSHOT: jint = 16;
 const REAPPLY_FLY: jint = 32;
 const REAPPLY_SPEED: jint = 64;
 const REAPPLY_FULLBRIGHT: jint = 128;
+const NOCLIP_ENABLED: jint = 256;
+const XRAY_ENABLED: jint = 512;
+const NOCLIP_SNAPSHOT: jint = 1024;
+const REAPPLY_NOCLIP: jint = 2048;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -22,6 +26,13 @@ const REAPPLY_INTERVAL: jint = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct FlySnapshot {
+    mayfly: bool,
+    flying: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct NoclipSnapshot {
+    no_physics: bool,
     mayfly: bool,
     flying: bool,
 }
@@ -36,7 +47,10 @@ struct CheatState {
     fly_enabled: bool,
     speed_enabled: bool,
     fullbright_enabled: bool,
+    noclip_enabled: bool,
+    xray_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
+    noclip_snapshot: Option<NoclipSnapshot>,
     speed_snapshot: Option<SpeedSnapshot>,
     speed_level_index: usize,
     ticks_until_reapply: jint,
@@ -48,7 +62,10 @@ impl CheatState {
             fly_enabled: false,
             speed_enabled: false,
             fullbright_enabled: false,
+            noclip_enabled: false,
+            xray_enabled: false,
             fly_snapshot: None,
+            noclip_snapshot: None,
             speed_snapshot: None,
             speed_level_index: DEFAULT_SPEED_LEVEL_INDEX,
             ticks_until_reapply: 0,
@@ -66,17 +83,30 @@ impl CheatState {
         if self.fullbright_enabled {
             flags |= FULLBRIGHT_ENABLED;
         }
+        if self.noclip_enabled {
+            flags |= NOCLIP_ENABLED;
+        }
+        if self.xray_enabled {
+            flags |= XRAY_ENABLED;
+        }
         if self.fly_snapshot.is_some() {
             flags |= FLY_SNAPSHOT;
         }
         if self.speed_snapshot.is_some() {
             flags |= SPEED_SNAPSHOT;
         }
+        if self.noclip_snapshot.is_some() {
+            flags |= NOCLIP_SNAPSHOT;
+        }
         flags
     }
 
     fn any_enabled(&self) -> bool {
-        self.fly_enabled || self.speed_enabled || self.fullbright_enabled
+        self.fly_enabled
+            || self.speed_enabled
+            || self.fullbright_enabled
+            || self.noclip_enabled
+            || self.xray_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -120,8 +150,30 @@ impl CheatState {
         self.fullbright_enabled
     }
 
+    fn toggle_noclip(&mut self, no_physics: bool, mayfly: bool, flying: bool) -> bool {
+        self.noclip_enabled = !self.noclip_enabled;
+        self.noclip_snapshot = if self.noclip_enabled {
+            Some(NoclipSnapshot {
+                no_physics,
+                mayfly,
+                flying,
+            })
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.noclip_enabled
+    }
+
+    fn toggle_xray(&mut self) -> bool {
+        self.xray_enabled = !self.xray_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.xray_enabled
+    }
+
     fn tick(
         &mut self,
+        no_physics: bool,
         mayfly: bool,
         walking_speed: jfloat,
         flying_speed: jfloat,
@@ -138,6 +190,9 @@ impl CheatState {
         self.ticks_until_reapply = REAPPLY_INTERVAL;
 
         let mut actions = 0;
+        if self.noclip_enabled && (!no_physics || !mayfly) {
+            actions |= REAPPLY_NOCLIP;
+        }
         if self.fly_enabled && !mayfly {
             actions |= REAPPLY_FLY;
         }
@@ -248,6 +303,47 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 }
 
 #[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleNoclip(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    no_physics: jboolean,
+    mayfly: jboolean,
+    flying: jboolean,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_noclip(no_physics != 0, mayfly != 0, flying != 0) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleXray(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_xray() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNoclipSnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jint {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.noclip_snapshot)
+        .map(|snapshot| {
+            (snapshot.no_physics as jint)
+                | ((snapshot.mayfly as jint) << 1)
+                | ((snapshot.flying as jint) << 2)
+        })
+        .unwrap_or(0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeFlySnapshot(
     _env: *mut c_void,
     _class: *mut c_void,
@@ -276,6 +372,7 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
     _env: *mut c_void,
     _class: *mut c_void,
     handle: jlong,
+    no_physics: jboolean,
     mayfly: jboolean,
     walking_speed: jfloat,
     flying_speed: jfloat,
@@ -284,6 +381,7 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
     unsafe { state_from_handle(handle) }
         .map(|state| {
             state.tick(
+                no_physics != 0,
                 mayfly != 0,
                 walking_speed,
                 flying_speed,
@@ -392,7 +490,7 @@ mod tests {
     fn tick_waits_for_reapply_interval() {
         let mut state = CheatState::new();
         state.toggle_fullbright();
-        assert_eq!(state.tick(true, 0.1, 0.05, -1), 0);
+        assert_eq!(state.tick(false, true, 0.1, 0.05, -1), 0);
         assert_eq!(state.ticks_until_reapply, REAPPLY_INTERVAL - 1);
     }
 
@@ -403,12 +501,48 @@ mod tests {
         state.toggle_speed(0.1, 0.05);
         state.toggle_fullbright();
         state.ticks_until_reapply = 1;
-        let actions = state.tick(false, 0.1, 0.05, REAPPLY_INTERVAL * 2);
+        let actions = state.tick(false, false, 0.1, 0.05, REAPPLY_INTERVAL * 2);
         assert_eq!(
             actions & (REAPPLY_FLY | REAPPLY_SPEED | REAPPLY_FULLBRIGHT),
             REAPPLY_FLY | REAPPLY_SPEED | REAPPLY_FULLBRIGHT
         );
         assert_eq!(state.ticks_until_reapply, REAPPLY_INTERVAL);
+    }
+
+    #[test]
+    fn noclip_toggle_stores_and_clears_snapshot() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_noclip(false, false, false));
+        assert_eq!(
+            state.noclip_snapshot,
+            Some(NoclipSnapshot {
+                no_physics: false,
+                mayfly: false,
+                flying: false
+            })
+        );
+        assert_ne!(state.flag_bits() & NOCLIP_SNAPSHOT, 0);
+        assert!(!state.toggle_noclip(true, true, true));
+        assert_eq!(state.noclip_snapshot, None);
+        assert_eq!(state.flag_bits() & (NOCLIP_ENABLED | NOCLIP_SNAPSHOT), 0);
+    }
+
+    #[test]
+    fn xray_toggle_updates_flags() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_xray());
+        assert_ne!(state.flag_bits() & XRAY_ENABLED, 0);
+        assert!(!state.toggle_xray());
+        assert_eq!(state.flag_bits() & XRAY_ENABLED, 0);
+    }
+
+    #[test]
+    fn tick_reapplies_noclip() {
+        let mut state = CheatState::new();
+        state.toggle_noclip(false, false, false);
+        state.ticks_until_reapply = 1;
+        let actions = state.tick(false, false, 0.1, 0.05, -1);
+        assert_ne!(actions & REAPPLY_NOCLIP, 0);
     }
 
     #[test]
@@ -450,6 +584,8 @@ mod tests {
         state.toggle_fly(false, false);
         state.toggle_speed(0.1, 0.05);
         state.toggle_fullbright();
+        state.toggle_noclip(false, false, false);
+        state.toggle_xray();
         state.reset();
         assert_eq!(state.flag_bits(), 0);
         assert_eq!(state.ticks_until_reapply, 0);

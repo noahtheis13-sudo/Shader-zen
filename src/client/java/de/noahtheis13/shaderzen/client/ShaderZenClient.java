@@ -19,6 +19,8 @@ public class ShaderZenClient implements ClientModInitializer {
 	private KeyMapping flyKey;
 	private KeyMapping speedKey;
 	private KeyMapping fullbrightKey;
+	private KeyMapping noclipKey;
+	private KeyMapping xrayKey;
 	private KeyMapping speedLevelKey;
 	private KeyMapping hudKey;
 	private KeyMapping panicKey;
@@ -41,6 +43,18 @@ public class ShaderZenClient implements ClientModInitializer {
 				"key.shaderzen.fullbright",
 				InputConstants.Type.KEYBOARD,
 				InputConstants.KEY_B,
+				CATEGORY
+		));
+		noclipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.noclip",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_G,
+				CATEGORY
+		));
+		xrayKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.xray",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_X,
 				CATEGORY
 		));
 		speedLevelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -76,6 +90,12 @@ public class ShaderZenClient implements ClientModInitializer {
 		}
 		while (fullbrightKey.consumeClick()) {
 			controller.toggleFullbright(minecraft);
+		}
+		while (noclipKey.consumeClick()) {
+			controller.toggleNoclip(minecraft);
+		}
+		while (xrayKey.consumeClick()) {
+			controller.toggleXray(minecraft);
 		}
 		while (speedLevelKey.consumeClick()) {
 			controller.cycleSpeedLevel(minecraft);

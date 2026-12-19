@@ -13,6 +13,10 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final int REAPPLY_FLY = 32;
 	public static final int REAPPLY_SPEED = 64;
 	public static final int REAPPLY_FULLBRIGHT = 128;
+	public static final int NOCLIP_ENABLED = 256;
+	public static final int XRAY_ENABLED = 512;
+	public static final int NOCLIP_SNAPSHOT = 1024;
+	public static final int REAPPLY_NOCLIP = 2048;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -42,6 +46,14 @@ public final class NativeCheatState implements AutoCloseable {
 		return nativeToggleFullbright(requireHandle());
 	}
 
+	public boolean toggleNoclip(boolean noPhysics, boolean mayfly, boolean flying) {
+		return nativeToggleNoclip(requireHandle(), noPhysics, mayfly, flying);
+	}
+
+	public boolean toggleXray() {
+		return nativeToggleXray(requireHandle());
+	}
+
 	public float speedMultiplier() {
 		return nativeSpeedMultiplier(requireHandle());
 	}
@@ -58,6 +70,14 @@ public final class NativeCheatState implements AutoCloseable {
 		return new FlySnapshot((snapshot & 1) != 0, (snapshot & 2) != 0);
 	}
 
+	public NoclipSnapshot noclipSnapshot() {
+		if ((flags() & NOCLIP_SNAPSHOT) == 0) {
+			return null;
+		}
+		int snapshot = nativeNoclipSnapshot(requireHandle());
+		return new NoclipSnapshot((snapshot & 1) != 0, (snapshot & 2) != 0, (snapshot & 4) != 0);
+	}
+
 	public SpeedSnapshot speedSnapshot() {
 		if ((flags() & SPEED_SNAPSHOT) == 0) {
 			return null;
@@ -68,8 +88,14 @@ public final class NativeCheatState implements AutoCloseable {
 		return new SpeedSnapshot(walkingSpeed, flyingSpeed);
 	}
 
-	public int tick(boolean mayfly, float walkingSpeed, float flyingSpeed, int nightVisionDuration) {
-		return nativeTick(requireHandle(), mayfly, walkingSpeed, flyingSpeed, nightVisionDuration);
+	public int tick(
+			boolean noPhysics,
+			boolean mayfly,
+			float walkingSpeed,
+			float flyingSpeed,
+			int nightVisionDuration
+	) {
+		return nativeTick(requireHandle(), noPhysics, mayfly, walkingSpeed, flyingSpeed, nightVisionDuration);
 	}
 
 	public void reset() {
@@ -103,6 +129,15 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native boolean nativeToggleFullbright(long handle);
 
+	private static native boolean nativeToggleNoclip(
+			long handle,
+			boolean noPhysics,
+			boolean mayfly,
+			boolean flying
+	);
+
+	private static native boolean nativeToggleXray(long handle);
+
 	private static native float nativeSpeedMultiplier(long handle);
 
 	private static native int nativeSetSpeedLevel(long handle, int index);
@@ -113,10 +148,13 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native int nativeFlySnapshot(long handle);
 
+	private static native int nativeNoclipSnapshot(long handle);
+
 	private static native long nativeSpeedSnapshot(long handle);
 
 	private static native int nativeTick(
 			long handle,
+			boolean noPhysics,
 			boolean mayfly,
 			float walkingSpeed,
 			float flyingSpeed,
@@ -128,6 +166,9 @@ public final class NativeCheatState implements AutoCloseable {
 	private static native int nativeNightVisionDuration();
 
 	public record FlySnapshot(boolean mayfly, boolean flying) {
+	}
+
+	public record NoclipSnapshot(boolean noPhysics, boolean mayfly, boolean flying) {
 	}
 
 	public record SpeedSnapshot(float walkingSpeed, float flyingSpeed) {

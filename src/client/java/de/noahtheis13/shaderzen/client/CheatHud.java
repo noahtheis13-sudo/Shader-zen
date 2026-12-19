@@ -45,6 +45,12 @@ public final class CheatHud implements HudElement {
 		if ((flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.fullbright"), 0xFFFFFFFF));
 		}
+		if ((flags & NativeCheatState.NOCLIP_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.noclip"), 0xFF55FFFF));
+		}
+		if ((flags & NativeCheatState.XRAY_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.xray"), 0xFFFF55FF));
+		}
 		lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);

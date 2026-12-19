@@ -1,6 +1,7 @@
 package de.noahtheis13.shaderzen.client;
 
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
+import de.noahtheis13.shaderzen.client.xray.XrayState;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -17,7 +18,9 @@ import net.minecraft.world.entity.player.Abilities;
 public final class CheatController {
 	public static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
 			| NativeCheatState.SPEED_ENABLED
-			| NativeCheatState.FULLBRIGHT_ENABLED;
+			| NativeCheatState.FULLBRIGHT_ENABLED
+			| NativeCheatState.NOCLIP_ENABLED
+			| NativeCheatState.XRAY_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
@@ -29,6 +32,7 @@ public final class CheatController {
 	public CheatController(CheatConfig config) {
 		this.config = config;
 		nativeState.setSpeedLevel(config.speedLevelIndex());
+		XrayState.configure(false, config.xrayBlockIds());
 	}
 
 	public void toggleFly(Minecraft minecraft) {
@@ -37,11 +41,16 @@ public final class CheatController {
 			return;
 		}
 		ensureTracking(minecraft, player);
+		if ((nativeState.flags() & NativeCheatState.NOCLIP_ENABLED) != 0) {
+			toggleNoclip(minecraft);
+		}
 		NativeCheatState.FlySnapshot snapshot = nativeState.flySnapshot();
 		Abilities abilities = player.getAbilities();
 		boolean enabled = nativeState.toggleFly(abilities.mayfly, abilities.flying);
 
 		if (enabled) {
+			abilities.mayfly = true;
+			abilities.flying = true;
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
 				Abilities serverAbilities = serverPlayer.getAbilities();
 				serverAbilities.mayfly = true;
@@ -49,6 +58,7 @@ public final class CheatController {
 				serverPlayer.onUpdateAbilities();
 			});
 		} else if (snapshot != null) {
+			restoreFly(player, snapshot);
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
 				restoreFly(serverPlayer, snapshot);
 				serverPlayer.onUpdateAbilities();
@@ -105,6 +115,46 @@ public final class CheatController {
 		}
 
 		showStatus(player, "fullbright", enabled);
+	}
+
+	public void toggleNoclip(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		if ((nativeState.flags() & NativeCheatState.NOCLIP_ENABLED) == 0
+				&& (nativeState.flags() & NativeCheatState.FLY_ENABLED) != 0) {
+			toggleFly(minecraft);
+		}
+		NativeCheatState.NoclipSnapshot snapshot = nativeState.noclipSnapshot();
+		Abilities abilities = player.getAbilities();
+		boolean enabled = nativeState.toggleNoclip(player.noPhysics, abilities.mayfly, abilities.flying);
+
+		if (enabled) {
+			applyNoclip(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyNoclip(serverPlayer));
+		} else if (snapshot != null) {
+			restoreNoclip(player, snapshot);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
+				restoreNoclip(serverPlayer, snapshot);
+				serverPlayer.onUpdateAbilities();
+			});
+		}
+
+		showStatus(player, "noclip", enabled);
+	}
+
+	public void toggleXray(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleXray();
+		XrayState.configure(enabled, config.xrayBlockIds());
+		refreshChunks(minecraft);
+		showStatus(player, "xray", enabled);
 	}
 
 	public void cycleSpeedLevel(Minecraft minecraft) {
@@ -166,12 +216,19 @@ public final class CheatController {
 		MobEffectInstance nightVision = player.getEffect(MobEffects.NIGHT_VISION);
 		int nightVisionDuration = nightVision == null ? -1 : nightVision.getDuration();
 		int actions = nativeState.tick(
+				player.noPhysics,
 				abilities.mayfly,
 				abilities.getWalkingSpeed(),
 				abilities.getFlyingSpeed(),
 				nightVisionDuration
 		);
 
+		if ((nativeState.flags() & NativeCheatState.NOCLIP_ENABLED) != 0) {
+			applyNoclip(player);
+		}
+		if ((actions & NativeCheatState.REAPPLY_NOCLIP) != 0) {
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyNoclip(serverPlayer));
+		}
 		if ((actions & NativeCheatState.REAPPLY_FLY) != 0) {
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
 				Abilities serverAbilities = serverPlayer.getAbilities();
@@ -237,6 +294,41 @@ public final class CheatController {
 		);
 	}
 
+	private static void applyNoclip(LocalPlayer player) {
+		player.noPhysics = true;
+		Abilities abilities = player.getAbilities();
+		abilities.mayfly = true;
+		abilities.flying = true;
+	}
+
+	private static void applyNoclip(ServerPlayer player) {
+		player.noPhysics = true;
+		Abilities abilities = player.getAbilities();
+		abilities.mayfly = true;
+		abilities.flying = true;
+		player.onUpdateAbilities();
+	}
+
+	private static void restoreNoclip(LocalPlayer player, NativeCheatState.NoclipSnapshot snapshot) {
+		player.noPhysics = snapshot.noPhysics();
+		Abilities abilities = player.getAbilities();
+		abilities.mayfly = snapshot.mayfly();
+		abilities.flying = snapshot.flying();
+	}
+
+	private static void restoreNoclip(ServerPlayer player, NativeCheatState.NoclipSnapshot snapshot) {
+		player.noPhysics = snapshot.noPhysics();
+		Abilities abilities = player.getAbilities();
+		abilities.mayfly = snapshot.mayfly();
+		abilities.flying = snapshot.flying();
+	}
+
+	private static void restoreFly(LocalPlayer player, NativeCheatState.FlySnapshot snapshot) {
+		Abilities abilities = player.getAbilities();
+		abilities.mayfly = snapshot.mayfly();
+		abilities.flying = snapshot.flying();
+	}
+
 	private static void restoreFly(ServerPlayer player, NativeCheatState.FlySnapshot snapshot) {
 		Abilities abilities = player.getAbilities();
 		abilities.mayfly = snapshot.mayfly();
@@ -284,15 +376,30 @@ public final class CheatController {
 		if (closed) {
 			return;
 		}
+		Minecraft minecraft = Minecraft.getInstance();
 		int flags = nativeState.flags();
 		NativeCheatState.FlySnapshot fly = nativeState.flySnapshot();
+		NativeCheatState.NoclipSnapshot noclip = nativeState.noclipSnapshot();
 		NativeCheatState.SpeedSnapshot speed = nativeState.speedSnapshot();
 		MobEffectInstance previous = previousNightVision;
 		boolean restoreFullbright = (flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0;
+		boolean restoreXray = (flags & NativeCheatState.XRAY_ENABLED) != 0;
 		IntegratedServer server = trackedServer;
 		UUID playerId = trackedPlayerId;
+		LocalPlayer clientPlayer = minecraft.player;
+		boolean restoreClientNoclip = noclip != null
+				&& clientPlayer != null
+				&& trackedServer == minecraft.getSingleplayerServer()
+				&& Objects.equals(playerId, clientPlayer.getUUID());
 
 		nativeState.reset();
+		if (restoreClientNoclip) {
+			restoreNoclip(clientPlayer, noclip);
+		}
+		XrayState.configure(false, config.xrayBlockIds());
+		if (restoreXray) {
+			refreshChunks(minecraft);
+		}
 		previousNightVision = null;
 		trackedPlayerId = null;
 		trackedServer = null;
@@ -304,16 +411,30 @@ public final class CheatController {
 			if (fly != null) {
 				restoreFly(serverPlayer, fly);
 			}
+			if (noclip != null) {
+				restoreNoclip(serverPlayer, noclip);
+			}
 			if (speed != null) {
 				restoreSpeed(serverPlayer, speed);
 			}
-			if (fly != null || speed != null) {
+			if (fly != null || noclip != null || speed != null) {
 				serverPlayer.onUpdateAbilities();
 			}
 			if (restoreFullbright) {
 				restoreNightVision(serverPlayer, previous);
 			}
 		});
+	}
+
+	private static void refreshChunks(Minecraft minecraft) {
+		if (minecraft.level != null) {
+			minecraft.levelRenderer.invalidateCompiledGeometry(
+					minecraft.level,
+					minecraft.options,
+					minecraft.gameRenderer.mainCamera(),
+					minecraft.getBlockColors()
+			);
+		}
 	}
 
 	private static void runOnServer(IntegratedServer server, UUID playerId, Consumer<ServerPlayer> action) {
