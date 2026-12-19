@@ -30,6 +30,13 @@ const REAPPLY_NO_FALL: jint = 524288;
 const FAST_BREAK_ENABLED: jint = 1048576;
 const FAST_BREAK_SNAPSHOT: jint = 2097152;
 const REAPPLY_FAST_BREAK: jint = 4194304;
+const AUTO_SPRINT_ENABLED: jint = 8388608;
+const HIGH_JUMP_ENABLED: jint = 16777216;
+const HIGH_JUMP_SNAPSHOT: jint = 33554432;
+const REAPPLY_HIGH_JUMP: jint = 67108864;
+const STEP_ENABLED: jint = 134217728;
+const STEP_SNAPSHOT: jint = 268435456;
+const REAPPLY_STEP: jint = 536870912;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -70,11 +77,16 @@ struct CheatState {
     reach_enabled: bool,
     no_fall_enabled: bool,
     fast_break_enabled: bool,
+    auto_sprint_enabled: bool,
+    high_jump_enabled: bool,
+    step_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
     reach_snapshot: Option<ReachSnapshot>,
     no_fall_snapshot: Option<jfloat>,
     fast_break_snapshot: Option<jfloat>,
+    high_jump_snapshot: Option<jfloat>,
+    step_snapshot: Option<jfloat>,
     speed_snapshot: Option<SpeedSnapshot>,
     speed_level_index: usize,
     auto_click_cps: jint,
@@ -94,11 +106,16 @@ impl CheatState {
             reach_enabled: false,
             no_fall_enabled: false,
             fast_break_enabled: false,
+            auto_sprint_enabled: false,
+            high_jump_enabled: false,
+            step_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
             reach_snapshot: None,
             no_fall_snapshot: None,
             fast_break_snapshot: None,
+            high_jump_snapshot: None,
+            step_snapshot: None,
             speed_snapshot: None,
             speed_level_index: DEFAULT_SPEED_LEVEL_INDEX,
             auto_click_cps: 8,
@@ -136,6 +153,15 @@ impl CheatState {
         if self.fast_break_enabled {
             flags |= FAST_BREAK_ENABLED;
         }
+        if self.auto_sprint_enabled {
+            flags |= AUTO_SPRINT_ENABLED;
+        }
+        if self.high_jump_enabled {
+            flags |= HIGH_JUMP_ENABLED;
+        }
+        if self.step_enabled {
+            flags |= STEP_ENABLED;
+        }
         if self.fly_snapshot.is_some() {
             flags |= FLY_SNAPSHOT;
         }
@@ -154,6 +180,12 @@ impl CheatState {
         if self.fast_break_snapshot.is_some() {
             flags |= FAST_BREAK_SNAPSHOT;
         }
+        if self.high_jump_snapshot.is_some() {
+            flags |= HIGH_JUMP_SNAPSHOT;
+        }
+        if self.step_snapshot.is_some() {
+            flags |= STEP_SNAPSHOT;
+        }
         flags
     }
 
@@ -167,6 +199,9 @@ impl CheatState {
             || self.reach_enabled
             || self.no_fall_enabled
             || self.fast_break_enabled
+            || self.auto_sprint_enabled
+            || self.high_jump_enabled
+            || self.step_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -281,6 +316,34 @@ impl CheatState {
         self.fast_break_enabled
     }
 
+    fn toggle_auto_sprint(&mut self) -> bool {
+        self.auto_sprint_enabled = !self.auto_sprint_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_sprint_enabled
+    }
+
+    fn toggle_high_jump(&mut self, jump_strength: jfloat) -> bool {
+        self.high_jump_enabled = !self.high_jump_enabled;
+        self.high_jump_snapshot = if self.high_jump_enabled {
+            Some(jump_strength)
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.high_jump_enabled
+    }
+
+    fn toggle_step(&mut self, step_height: jfloat) -> bool {
+        self.step_enabled = !self.step_enabled;
+        self.step_snapshot = if self.step_enabled {
+            Some(step_height)
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.step_enabled
+    }
+
     #[cfg(test)]
     fn tick(
         &mut self,
@@ -327,6 +390,12 @@ impl CheatState {
         }
         self.ticks_until_reapply = REAPPLY_INTERVAL;
 
+        if self.high_jump_enabled {
+            actions |= REAPPLY_HIGH_JUMP;
+        }
+        if self.step_enabled {
+            actions |= REAPPLY_STEP;
+        }
         if self.no_fall_enabled {
             actions |= REAPPLY_NO_FALL;
         }
@@ -572,6 +641,63 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 ) -> jfloat {
     unsafe { state_from_handle(handle) }
         .and_then(|state| state.fast_break_snapshot)
+        .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoSprint(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_sprint() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleHighJump(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    jump_strength: jfloat,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_high_jump(jump_strength) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeHighJumpSnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jfloat {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.high_jump_snapshot)
+        .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleStep(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    step_height: jfloat,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_step(step_height) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeStepSnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jfloat {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.step_snapshot)
         .unwrap_or(0.0)
 }
 
@@ -867,6 +993,46 @@ mod tests {
     }
 
     #[test]
+    fn auto_sprint_toggle_updates_flags() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_auto_sprint());
+        assert_ne!(state.flag_bits() & AUTO_SPRINT_ENABLED, 0);
+        assert!(!state.toggle_auto_sprint());
+        assert_eq!(state.flag_bits() & AUTO_SPRINT_ENABLED, 0);
+    }
+
+    #[test]
+    fn high_jump_toggle_stores_snapshot_and_reapplies() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_high_jump(0.42));
+        assert_eq!(state.high_jump_snapshot, Some(0.42));
+        assert_ne!(state.flag_bits() & HIGH_JUMP_SNAPSHOT, 0);
+        state.ticks_until_reapply = 1;
+        let actions = state.tick(false, true, 0.1, 0.05, -1);
+        assert_ne!(actions & REAPPLY_HIGH_JUMP, 0);
+        assert!(!state.toggle_high_jump(0.63));
+        assert_eq!(state.high_jump_snapshot, None);
+        assert_eq!(
+            state.flag_bits() & (HIGH_JUMP_ENABLED | HIGH_JUMP_SNAPSHOT),
+            0
+        );
+    }
+
+    #[test]
+    fn step_toggle_stores_snapshot_and_reapplies() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_step(0.6));
+        assert_eq!(state.step_snapshot, Some(0.6));
+        assert_ne!(state.flag_bits() & STEP_SNAPSHOT, 0);
+        state.ticks_until_reapply = 1;
+        let actions = state.tick(false, true, 0.1, 0.05, -1);
+        assert_ne!(actions & REAPPLY_STEP, 0);
+        assert!(!state.toggle_step(2.0));
+        assert_eq!(state.step_snapshot, None);
+        assert_eq!(state.flag_bits() & (STEP_ENABLED | STEP_SNAPSHOT), 0);
+    }
+
+    #[test]
     fn reset_preserves_auto_click_cps() {
         let mut state = CheatState::new();
         state.set_auto_click_cps(20);
@@ -923,6 +1089,9 @@ mod tests {
         state.toggle_reach(4.5, 3.0);
         state.toggle_no_fall(1.0);
         state.toggle_fast_break(1.0);
+        state.toggle_auto_sprint();
+        state.toggle_high_jump(0.42);
+        state.toggle_step(0.6);
         state.reset();
         assert_eq!(state.flag_bits(), 0);
         assert_eq!(state.ticks_until_reapply, 0);

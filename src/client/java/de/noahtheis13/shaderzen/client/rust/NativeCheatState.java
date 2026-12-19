@@ -28,6 +28,13 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final int FAST_BREAK_ENABLED = 1048576;
 	public static final int FAST_BREAK_SNAPSHOT = 2097152;
 	public static final int REAPPLY_FAST_BREAK = 4194304;
+	public static final int AUTO_SPRINT_ENABLED = 8388608;
+	public static final int HIGH_JUMP_ENABLED = 16777216;
+	public static final int HIGH_JUMP_SNAPSHOT = 33554432;
+	public static final int REAPPLY_HIGH_JUMP = 67108864;
+	public static final int STEP_ENABLED = 134217728;
+	public static final int STEP_SNAPSHOT = 268435456;
+	public static final int REAPPLY_STEP = 536870912;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -85,6 +92,18 @@ public final class NativeCheatState implements AutoCloseable {
 		return nativeToggleFastBreak(requireHandle(), blockBreakSpeed);
 	}
 
+	public boolean toggleAutoSprint() {
+		return nativeToggleAutoSprint(requireHandle());
+	}
+
+	public boolean toggleHighJump(float jumpStrength) {
+		return nativeToggleHighJump(requireHandle(), jumpStrength);
+	}
+
+	public boolean toggleStep(float stepHeight) {
+		return nativeToggleStep(requireHandle(), stepHeight);
+	}
+
 	public float speedMultiplier() {
 		return nativeSpeedMultiplier(requireHandle());
 	}
@@ -131,6 +150,20 @@ public final class NativeCheatState implements AutoCloseable {
 			return null;
 		}
 		return new AttributeSnapshot(nativeFastBreakSnapshot(requireHandle()));
+	}
+
+	public AttributeSnapshot highJumpSnapshot() {
+		if ((flags() & HIGH_JUMP_SNAPSHOT) == 0) {
+			return null;
+		}
+		return new AttributeSnapshot(nativeHighJumpSnapshot(requireHandle()));
+	}
+
+	public AttributeSnapshot stepSnapshot() {
+		if ((flags() & STEP_SNAPSHOT) == 0) {
+			return null;
+		}
+		return new AttributeSnapshot(nativeStepSnapshot(requireHandle()));
 	}
 
 	public SpeedSnapshot speedSnapshot() {
@@ -222,6 +255,12 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native boolean nativeToggleFastBreak(long handle, float blockBreakSpeed);
 
+	private static native boolean nativeToggleAutoSprint(long handle);
+
+	private static native boolean nativeToggleHighJump(long handle, float jumpStrength);
+
+	private static native boolean nativeToggleStep(long handle, float stepHeight);
+
 	private static native float nativeSpeedMultiplier(long handle);
 
 	private static native int nativeSetSpeedLevel(long handle, int index);
@@ -239,6 +278,10 @@ public final class NativeCheatState implements AutoCloseable {
 	private static native float nativeNoFallSnapshot(long handle);
 
 	private static native float nativeFastBreakSnapshot(long handle);
+
+	private static native float nativeHighJumpSnapshot(long handle);
+
+	private static native float nativeStepSnapshot(long handle);
 
 	private static native long nativeSpeedSnapshot(long handle);
 

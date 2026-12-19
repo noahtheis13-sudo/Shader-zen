@@ -21,6 +21,8 @@ import net.minecraft.world.phys.EntityHitResult;
 
 public final class CheatController {
 	public static final float FAST_BREAK_MULTIPLIER = 3.0F;
+	public static final float HIGH_JUMP_MULTIPLIER = 1.5F;
+	public static final float STEP_HEIGHT_BLOCKS = 2.0F;
 	public static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
 			| NativeCheatState.SPEED_ENABLED
 			| NativeCheatState.FULLBRIGHT_ENABLED
@@ -29,12 +31,16 @@ public final class CheatController {
 			| NativeCheatState.AUTO_CLICK_ENABLED
 			| NativeCheatState.REACH_ENABLED
 			| NativeCheatState.NO_FALL_ENABLED
-			| NativeCheatState.FAST_BREAK_ENABLED;
+			| NativeCheatState.FAST_BREAK_ENABLED
+			| NativeCheatState.AUTO_SPRINT_ENABLED
+			| NativeCheatState.HIGH_JUMP_ENABLED
+			| NativeCheatState.STEP_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
 	private MobEffectInstance previousNightVision;
 	private boolean previousAttackKeyDown;
+	private boolean previousSprintKeyDown;
 	private UUID trackedPlayerId;
 	private IntegratedServer trackedServer;
 	private boolean closed;
@@ -244,6 +250,72 @@ public final class CheatController {
 		showStatus(player, "fast_break", enabled);
 	}
 
+	public void toggleAutoSprint(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		if ((nativeState.flags() & NativeCheatState.AUTO_SPRINT_ENABLED) == 0) {
+			previousSprintKeyDown = minecraft.options.keySprint.isDown();
+		}
+		boolean enabled = nativeState.toggleAutoSprint();
+		if (enabled) {
+			minecraft.options.keySprint.setDown(true);
+		} else {
+			minecraft.options.keySprint.setDown(previousSprintKeyDown);
+		}
+		showStatus(player, "auto_sprint", enabled);
+	}
+
+	public void toggleHighJump(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.highJumpSnapshot();
+		float jumpStrength = baseValue(
+				player.getAttribute(Attributes.JUMP_STRENGTH),
+				(float) Attributes.JUMP_STRENGTH.value().getDefaultValue()
+		);
+		boolean enabled = nativeState.toggleHighJump(jumpStrength);
+
+		if (enabled) {
+			applyHighJump(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyHighJump(serverPlayer));
+		} else if (snapshot != null) {
+			restoreHighJump(player, snapshot);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreHighJump(serverPlayer, snapshot));
+		}
+
+		showStatus(player, "high_jump", enabled);
+	}
+
+	public void toggleStep(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.stepSnapshot();
+		float stepHeight = baseValue(
+				player.getAttribute(Attributes.STEP_HEIGHT),
+				(float) Attributes.STEP_HEIGHT.value().getDefaultValue()
+		);
+		boolean enabled = nativeState.toggleStep(stepHeight);
+
+		if (enabled) {
+			applyStep(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyStep(serverPlayer));
+		} else if (snapshot != null) {
+			restoreStep(player, snapshot);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreStep(serverPlayer, snapshot));
+		}
+
+		showStatus(player, "step", enabled);
+	}
+
 	public void toggleAutoClick(Minecraft minecraft) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {
@@ -360,6 +432,7 @@ public final class CheatController {
 		);
 
 		handleAutoClick(minecraft, actions);
+		handleAutoSprint(minecraft);
 		if ((actions & NativeCheatState.REAPPLY_REACH) != 0) {
 			applyReach(player);
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
@@ -371,6 +444,14 @@ public final class CheatController {
 		if ((actions & NativeCheatState.REAPPLY_FAST_BREAK) != 0) {
 			applyFastBreak(player);
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyFastBreak(serverPlayer));
+		}
+		if ((actions & NativeCheatState.REAPPLY_HIGH_JUMP) != 0) {
+			applyHighJump(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyHighJump(serverPlayer));
+		}
+		if ((actions & NativeCheatState.REAPPLY_STEP) != 0) {
+			applyStep(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyStep(serverPlayer));
 		}
 		if ((nativeState.flags() & NativeCheatState.NOCLIP_ENABLED) != 0) {
 			applyNoclip(player);
@@ -465,6 +546,33 @@ public final class CheatController {
 		setBaseValue(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), snapshot.value());
 	}
 
+	private void applyHighJump(Player player) {
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.highJumpSnapshot();
+		if (snapshot == null) {
+			return;
+		}
+		setBaseValue(
+				player.getAttribute(Attributes.JUMP_STRENGTH),
+				snapshot.value() * HIGH_JUMP_MULTIPLIER
+		);
+	}
+
+	private static void restoreHighJump(Player player, NativeCheatState.AttributeSnapshot snapshot) {
+		setBaseValue(player.getAttribute(Attributes.JUMP_STRENGTH), snapshot.value());
+	}
+
+	private void applyStep(Player player) {
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.stepSnapshot();
+		if (snapshot == null) {
+			return;
+		}
+		setBaseValue(player.getAttribute(Attributes.STEP_HEIGHT), STEP_HEIGHT_BLOCKS);
+	}
+
+	private static void restoreStep(Player player, NativeCheatState.AttributeSnapshot snapshot) {
+		setBaseValue(player.getAttribute(Attributes.STEP_HEIGHT), snapshot.value());
+	}
+
 	private static void setBaseValue(AttributeInstance instance, float value) {
 		if (instance != null) {
 			instance.setBaseValue(value);
@@ -488,6 +596,17 @@ public final class CheatController {
 				&& minecraft.hitResult instanceof EntityHitResult entityHit) {
 			minecraft.gameMode.attack(minecraft.player, entityHit.getEntity());
 		}
+	}
+
+	private void handleAutoSprint(Minecraft minecraft) {
+		if ((nativeState.flags() & NativeCheatState.AUTO_SPRINT_ENABLED) == 0) {
+			return;
+		}
+		if (minecraft.gui.screen() != null) {
+			minecraft.options.keySprint.setDown(false);
+			return;
+		}
+		minecraft.options.keySprint.setDown(true);
 	}
 
 	private void applySpeed() {
@@ -611,11 +730,14 @@ public final class CheatController {
 		NativeCheatState.ReachSnapshot reach = nativeState.reachSnapshot();
 		NativeCheatState.AttributeSnapshot noFall = nativeState.noFallSnapshot();
 		NativeCheatState.AttributeSnapshot fastBreak = nativeState.fastBreakSnapshot();
+		NativeCheatState.AttributeSnapshot highJump = nativeState.highJumpSnapshot();
+		NativeCheatState.AttributeSnapshot step = nativeState.stepSnapshot();
 		NativeCheatState.SpeedSnapshot speed = nativeState.speedSnapshot();
 		MobEffectInstance previous = previousNightVision;
 		boolean restoreFullbright = (flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0;
 		boolean restoreXray = (flags & NativeCheatState.XRAY_ENABLED) != 0;
 		boolean restoreAutoClick = (flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0;
+		boolean restoreAutoSprint = (flags & NativeCheatState.AUTO_SPRINT_ENABLED) != 0;
 		IntegratedServer server = trackedServer;
 		UUID playerId = trackedPlayerId;
 		LocalPlayer clientPlayer = minecraft.player;
@@ -636,8 +758,17 @@ public final class CheatController {
 		if (sameClient && fastBreak != null) {
 			restoreFastBreak(clientPlayer, fastBreak);
 		}
+		if (sameClient && highJump != null) {
+			restoreHighJump(clientPlayer, highJump);
+		}
+		if (sameClient && step != null) {
+			restoreStep(clientPlayer, step);
+		}
 		if (restoreAutoClick) {
 			minecraft.options.keyAttack.setDown(previousAttackKeyDown);
+		}
+		if (restoreAutoSprint) {
+			minecraft.options.keySprint.setDown(previousSprintKeyDown);
 		}
 		XrayState.configure(false, config.xrayBlockIds());
 		if (restoreXray) {
@@ -665,6 +796,12 @@ public final class CheatController {
 			}
 			if (fastBreak != null) {
 				restoreFastBreak(serverPlayer, fastBreak);
+			}
+			if (highJump != null) {
+				restoreHighJump(serverPlayer, highJump);
+			}
+			if (step != null) {
+				restoreStep(serverPlayer, step);
 			}
 			if (speed != null) {
 				restoreSpeed(serverPlayer, speed);

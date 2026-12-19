@@ -24,6 +24,9 @@ public class ShaderZenClient implements ClientModInitializer {
 	private KeyMapping reachKey;
 	private KeyMapping noFallKey;
 	private KeyMapping fastBreakKey;
+	private KeyMapping autoSprintKey;
+	private KeyMapping highJumpKey;
+	private KeyMapping stepKey;
 	private KeyMapping autoClickKey;
 	private KeyMapping reachLevelKey;
 	private KeyMapping autoClickCpsKey;
@@ -79,6 +82,24 @@ public class ShaderZenClient implements ClientModInitializer {
 				"key.shaderzen.fast_break",
 				InputConstants.Type.KEYBOARD,
 				InputConstants.KEY_Z,
+				CATEGORY
+		));
+		autoSprintKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.auto_sprint",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_F6,
+				CATEGORY
+		));
+		highJumpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.high_jump",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_F7,
+				CATEGORY
+		));
+		stepKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.step",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_F8,
 				CATEGORY
 		));
 		autoClickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -147,6 +168,15 @@ public class ShaderZenClient implements ClientModInitializer {
 		}
 		while (fastBreakKey.consumeClick()) {
 			controller.toggleFastBreak(minecraft);
+		}
+		while (autoSprintKey.consumeClick()) {
+			controller.toggleAutoSprint(minecraft);
+		}
+		while (highJumpKey.consumeClick()) {
+			controller.toggleHighJump(minecraft);
+		}
+		while (stepKey.consumeClick()) {
+			controller.toggleStep(minecraft);
 		}
 		while (autoClickKey.consumeClick()) {
 			controller.toggleAutoClick(minecraft);

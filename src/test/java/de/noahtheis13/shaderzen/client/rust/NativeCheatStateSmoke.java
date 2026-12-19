@@ -61,6 +61,29 @@ public final class NativeCheatStateSmoke {
 			require(!state.toggleFastBreak(3.0F), "Disable FastBreak");
 			require(state.fastBreakSnapshot() == null, "FastBreak snapshot cleared");
 
+			require(state.toggleAutoSprint(), "Enable AutoSprint");
+			require((state.flags() & NativeCheatState.AUTO_SPRINT_ENABLED) != 0, "AutoSprint enabled flag");
+			require(!state.toggleAutoSprint(), "Disable AutoSprint");
+			require((state.flags() & NativeCheatState.AUTO_SPRINT_ENABLED) == 0, "AutoSprint disabled flag");
+			require(state.toggleHighJump(0.42F), "Enable HighJump");
+			NativeCheatState.AttributeSnapshot highJump = state.highJumpSnapshot();
+			require(highJump != null, "HighJump snapshot present");
+			require(Float.compare(highJump.value(), 0.42F) == 0, "HighJump snapshot value");
+			require(state.toggleStep(0.6F), "Enable Step");
+			NativeCheatState.AttributeSnapshot step = state.stepSnapshot();
+			require(step != null, "Step snapshot present");
+			require(Float.compare(step.value(), 0.6F) == 0, "Step snapshot value");
+			int movementActions = 0;
+			for (int tick = 0; tick < NativeCheatState.REAPPLY_INTERVAL; tick++) {
+				movementActions |= state.tick(false, true, 0.1F, 0.05F, -1);
+			}
+			require((movementActions & NativeCheatState.REAPPLY_HIGH_JUMP) != 0, "HighJump reapply flag");
+			require((movementActions & NativeCheatState.REAPPLY_STEP) != 0, "Step reapply flag");
+			require(!state.toggleHighJump(0.63F), "Disable HighJump");
+			require(state.highJumpSnapshot() == null, "HighJump snapshot cleared");
+			require(!state.toggleStep(2.0F), "Disable Step");
+			require(state.stepSnapshot() == null, "Step snapshot cleared");
+
 			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
 			require(state.setAutoClickCps(99) == 20, "Clamp maximum AutoClick CPS");
 			require(state.setAutoClickCps(4) == 4, "Set AutoClick CPS");
@@ -93,6 +116,9 @@ public final class NativeCheatStateSmoke {
 			require(state.toggleReach(4.5F, 3.0F), "Enable reach for reapply");
 			require(state.toggleNoFall(1.0F), "Enable NoFall for reapply");
 			require(state.toggleFastBreak(1.0F), "Enable FastBreak for reapply");
+			require(state.toggleAutoSprint(), "Enable AutoSprint for reapply");
+			require(state.toggleHighJump(0.42F), "Enable HighJump for reapply");
+			require(state.toggleStep(0.6F), "Enable Step for reapply");
 			require(state.toggleAutoClick(), "Enable AutoClick for reapply");
 			require(state.flySnapshot() != null, "Fly snapshot present");
 			require(!state.flySnapshot().mayfly() && !state.flySnapshot().flying(), "Fly snapshot values");
@@ -112,7 +138,9 @@ public final class NativeCheatStateSmoke {
 					| NativeCheatState.REAPPLY_NOCLIP
 					| NativeCheatState.REAPPLY_REACH
 					| NativeCheatState.REAPPLY_NO_FALL
-					| NativeCheatState.REAPPLY_FAST_BREAK;
+					| NativeCheatState.REAPPLY_FAST_BREAK
+					| NativeCheatState.REAPPLY_HIGH_JUMP
+					| NativeCheatState.REAPPLY_STEP;
 			require((actions & expected) == expected, "Reapply flags");
 
 			require(!state.toggleFly(true, true), "Disable fly");
@@ -123,6 +151,9 @@ public final class NativeCheatStateSmoke {
 			require(!state.toggleReach(9.0F, 6.0F), "Disable reach after reapply");
 			require(!state.toggleNoFall(0.0F), "Disable NoFall after reapply");
 			require(!state.toggleFastBreak(3.0F), "Disable FastBreak after reapply");
+			require(!state.toggleAutoSprint(), "Disable AutoSprint after reapply");
+			require(!state.toggleHighJump(0.63F), "Disable HighJump after reapply");
+			require(!state.toggleStep(2.0F), "Disable Step after reapply");
 			require(!state.toggleAutoClick(), "Disable AutoClick after reapply");
 			require(state.flags() == 0, "Disabled flags");
 
@@ -134,12 +165,16 @@ public final class NativeCheatStateSmoke {
 			state.toggleReach(4.5F, 3.0F);
 			state.toggleNoFall(1.0F);
 			state.toggleFastBreak(1.0F);
+			state.toggleAutoSprint();
+			state.toggleHighJump(0.42F);
+			state.toggleStep(0.6F);
 			state.toggleAutoClick();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
 			require(state.flySnapshot() == null && state.speedSnapshot() == null, "Reset clears fly and speed snapshots");
 			require(state.noclipSnapshot() == null && state.reachSnapshot() == null, "Reset clears noclip and reach snapshots");
 			require(state.noFallSnapshot() == null && state.fastBreakSnapshot() == null, "Reset clears NoFall and FastBreak snapshots");
+			require(state.highJumpSnapshot() == null && state.stepSnapshot() == null, "Reset clears HighJump and Step snapshots");
 			require(Float.compare(state.speedMultiplier(), 10.0F) == 0, "Reset preserves speed level");
 			require(state.toggleAutoClick(), "Re-enable AutoClick after reset");
 			require((state.tick(false, true, 0.1F, 0.05F, -1)
