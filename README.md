@@ -1,4 +1,4 @@
-# Shader Zen
+# RustPerf
 
 Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x64**, ausschließlich für Singleplayer-Welten.
 
@@ -6,7 +6,7 @@ Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x6
 
 Es gibt nur noch zwei registrierte Tasten:
 
-- **`F6`** öffnet und schließt das zentrale **Shader-Zen-Menü**.
+- **`F6`** öffnet und schließt das zentrale **RustPerf-Menü**.
 - **`M`** schaltet die aktiven Cheats aus und speichert genau diese Auswahl. Ein erneutes Drücken in derselben Welt stellt nur die zuvor mit `M` deaktivierten Funktionen wieder her, nicht pauschal alle verfügbaren Cheats. Im Menü gibt es zusätzlich einen **Panik-Button**, der alles ausschaltet und die gespeicherte Auswahl verwirft. Während eines der Textfelder fokussiert ist, kann `M` normal als Buchstabe eingegeben werden.
 
 Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
@@ -17,7 +17,7 @@ Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoGap, Anti Hunger, No Fog, AutoRespawn, AntiAFK, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
-Das **Shader Zen Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
+Das **RustPerf Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → RustPerf** geändert werden.
 
 Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integrierte Server. Ein Welt- oder Spielerwechsel, der Menü-Panik-Button und das Schließen der Mod verwerfen die gespeicherte Auswahl. Sind beim nächsten `M` manuell andere Funktionen aktiv, wird stattdessen diese neue aktuelle Auswahl gespeichert und deaktiviert. Ohne gespeicherte Auswahl zeigt `M` nur einen Hinweis an.
 
@@ -138,7 +138,7 @@ sudo apt-get install gcc-mingw-w64-x86-64
 ./gradlew build
 ```
 
-Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Aim-Assist-Mathematik-, FakeLag-, Client-Activity-, ESP-Mathematik-, Inventory- und Server-Automation-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
+Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Aim-Assist-Mathematik-, FakeLag-, Client-Activity-, ESP-Mathematik-, Inventory- und Server-Automation-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/rustperf-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
 
 ## Lizenz
 

@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "shaderzen",
 	"version": "${version}",
-	"name": "Shader Zen",
+	"name": "RustPerf",
 	"description": "Singleplayer cheats with Rust/JNI: movement, combat, XRay, FakeLag, Entity ESP and Block ESP (Windows x64).",
 	"authors": [
 		"noahtheis13-sudo"

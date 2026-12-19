@@ -34,10 +34,10 @@ final class NativeLibraryLoader {
 		String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
 		String arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
 		if (!os.contains("windows")) {
-			throw new UnsatisfiedLinkError("Shader Zen unterstützt aktuell nur Windows x64.");
+			throw new UnsatisfiedLinkError("RustPerf unterstützt aktuell nur Windows x64.");
 		}
 		if (!arch.equals("amd64") && !arch.equals("x86_64")) {
-			throw new UnsatisfiedLinkError("Shader Zen unterstützt auf Windows aktuell nur x64.");
+			throw new UnsatisfiedLinkError("RustPerf unterstützt auf Windows aktuell nur x64.");
 		}
 		return "natives/windows-x86_64/shaderzen_native.dll";
 	}
