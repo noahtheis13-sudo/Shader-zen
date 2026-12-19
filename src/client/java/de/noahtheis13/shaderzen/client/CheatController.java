@@ -45,7 +45,9 @@ public final class CheatController {
 			| NativeCheatState.INV_MOVE_ENABLED
 			| NativeCheatState.HITBOX_SIZE_ENABLED
 			| NativeCheatState.AUTO_ATTACK_ENABLED
-			| NativeCheatState.AUTO_CRAFT_ENABLED;
+			| NativeCheatState.AUTO_CRAFT_ENABLED
+			| NativeCheatState.AUTO_STUN_SLAM_ENABLED
+			| NativeCheatState.AIM_ASSIST_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
@@ -472,6 +474,14 @@ public final class CheatController {
 		toggleSimple(minecraft, "auto_craft", nativeState::toggleAutoCraft);
 	}
 
+	public void toggleAutoStunSlam(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_stun_slam", nativeState::toggleAutoStunSlam);
+	}
+
+	public void toggleAimAssist(Minecraft minecraft) {
+		toggleSimple(minecraft, "aim_assist", nativeState::toggleAimAssist);
+	}
+
 	private void toggleSimple(Minecraft minecraft, String feature, Supplier<Boolean> toggle) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {
@@ -594,6 +604,7 @@ public final class CheatController {
 			trackedServer = currentServer;
 		}
 
+		AimAssistState.tick(minecraft, config, activeFlags);
 		Abilities abilities = player.getAbilities();
 		MobEffectInstance nightVision = player.getEffect(MobEffects.NIGHT_VISION);
 		int nightVisionDuration = nightVision == null ? -1 : nightVision.getDuration();

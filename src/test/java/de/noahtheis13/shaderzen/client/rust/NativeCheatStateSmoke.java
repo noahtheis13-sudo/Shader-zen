@@ -120,6 +120,12 @@ public final class NativeCheatStateSmoke {
 			require(state.toggleAutoCraft(), "Enable AutoCraft");
 			require((state.flags() & NativeCheatState.AUTO_CRAFT_ENABLED) != 0, "AutoCraft flag");
 			require(!state.toggleAutoCraft(), "Disable AutoCraft");
+			require(state.toggleAutoStunSlam(), "Enable AutoStunSlam");
+			require((state.flags() & NativeCheatState.AUTO_STUN_SLAM_ENABLED) != 0, "AutoStunSlam flag");
+			require(!state.toggleAutoStunSlam(), "Disable AutoStunSlam");
+			require(state.toggleAimAssist(), "Enable AimAssist");
+			require((state.flags() & NativeCheatState.AIM_ASSIST_ENABLED) != 0, "AimAssist flag");
+			require(!state.toggleAimAssist(), "Disable AimAssist");
 			require(state.flags() == 0, "Extended flags cleared after disabling");
 
 			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
@@ -219,6 +225,8 @@ public final class NativeCheatStateSmoke {
 			state.toggleHitboxSize();
 			state.toggleAutoAttack();
 			state.toggleAutoCraft();
+			state.toggleAutoStunSlam();
+			state.toggleAimAssist();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
 			require(state.flySnapshot() == null && state.speedSnapshot() == null, "Reset clears fly and speed snapshots");

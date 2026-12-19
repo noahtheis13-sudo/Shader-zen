@@ -34,6 +34,8 @@ public final class CheatConfig {
 	private static final float[] AUTO_TOTEM_HEALTH_LEVELS = {4.0F, 8.0F, 12.0F, 16.0F, 20.0F};
 	private static final float[] HITBOX_SCALE_LEVELS = {0.5F, 0.75F, 1.0F, 1.25F, 1.5F, 2.0F};
 	private static final int[] AUTO_CRAFT_INTERVAL_LEVELS = {5, 10, 20, 40, 60};
+	private static final float[] AIM_ASSIST_RANGE_LEVELS = {3.0F, 4.0F, 6.0F, 8.0F, 12.0F};
+	private static final float[] AIM_ASSIST_STRENGTH_LEVELS = {0.05F, 0.10F, 0.20F, 0.35F, 0.50F};
 
 	private final Path path;
 	private final int speedLevelCount;
@@ -52,6 +54,8 @@ public final class CheatConfig {
 	private int autoTotemHealthLevelIndex;
 	private int hitboxScaleLevelIndex;
 	private int autoCraftIntervalLevelIndex;
+	private int aimAssistRangeLevelIndex;
+	private int aimAssistStrengthLevelIndex;
 	private String autoCraftRecipe;
 	private boolean hudEnabled;
 	private List<String> xrayBlockIds;
@@ -224,6 +228,26 @@ public final class CheatConfig {
 		return autoCraftIntervalLevelIndex;
 	}
 
+	public float aimAssistRange() {
+		return AIM_ASSIST_RANGE_LEVELS[aimAssistRangeLevelIndex];
+	}
+
+	public int cycleAimAssistRange() {
+		aimAssistRangeLevelIndex = (aimAssistRangeLevelIndex + 1) % AIM_ASSIST_RANGE_LEVELS.length;
+		save();
+		return aimAssistRangeLevelIndex;
+	}
+
+	public float aimAssistStrength() {
+		return AIM_ASSIST_STRENGTH_LEVELS[aimAssistStrengthLevelIndex];
+	}
+
+	public int cycleAimAssistStrength() {
+		aimAssistStrengthLevelIndex = (aimAssistStrengthLevelIndex + 1) % AIM_ASSIST_STRENGTH_LEVELS.length;
+		save();
+		return aimAssistStrengthLevelIndex;
+	}
+
 	public String autoCraftRecipe() {
 		return autoCraftRecipe;
 	}
@@ -281,6 +305,8 @@ public final class CheatConfig {
 			autoTotemHealthLevelIndex = loadedIndex(json, "autoTotemHealthLevelIndex", 1, AUTO_TOTEM_HEALTH_LEVELS.length);
 			hitboxScaleLevelIndex = loadedIndex(json, "hitboxScaleLevelIndex", 3, HITBOX_SCALE_LEVELS.length);
 			autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
+			aimAssistRangeLevelIndex = loadedIndex(json, "aimAssistRangeLevelIndex", 2, AIM_ASSIST_RANGE_LEVELS.length);
+			aimAssistStrengthLevelIndex = loadedIndex(json, "aimAssistStrengthLevelIndex", 2, AIM_ASSIST_STRENGTH_LEVELS.length);
 			if (json.has("autoCraftRecipe")) {
 				autoCraftRecipe = normalizeIdentifier(json.get("autoCraftRecipe").getAsString());
 			}
@@ -318,6 +344,8 @@ public final class CheatConfig {
 		json.addProperty("autoTotemHealthLevelIndex", autoTotemHealthLevelIndex);
 		json.addProperty("hitboxScaleLevelIndex", hitboxScaleLevelIndex);
 		json.addProperty("autoCraftIntervalLevelIndex", autoCraftIntervalLevelIndex);
+		json.addProperty("aimAssistRangeLevelIndex", aimAssistRangeLevelIndex);
+		json.addProperty("aimAssistStrengthLevelIndex", aimAssistStrengthLevelIndex);
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
 		JsonArray xrayBlocks = new JsonArray();
@@ -352,6 +380,8 @@ public final class CheatConfig {
 		autoTotemHealthLevelIndex = 1;
 		hitboxScaleLevelIndex = 3;
 		autoCraftIntervalLevelIndex = 2;
+		aimAssistRangeLevelIndex = 2;
+		aimAssistStrengthLevelIndex = 2;
 		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
 		xrayBlockIds = defaultXrayBlockIds();

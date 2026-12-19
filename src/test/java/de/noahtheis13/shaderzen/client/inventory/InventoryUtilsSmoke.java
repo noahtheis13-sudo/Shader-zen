@@ -1,9 +1,11 @@
 package de.noahtheis13.shaderzen.client.inventory;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderTagTestAccess;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntityEquipment;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -17,8 +19,11 @@ public final class InventoryUtilsSmoke {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		BuiltInRegistries.ITEM.listElements().forEach(holder -> holder.bindComponents(DataComponentMap.EMPTY));
+		HolderTagTestAccess.bindTag(Items.WOODEN_AXE.builtInRegistryHolder(), ItemTags.AXES);
+		HolderTagTestAccess.bindTag(Items.NETHERITE_AXE.builtInRegistryHolder(), ItemTags.AXES);
 		restoresReplacementStack();
 		restoresConsumedStackAsEmpty();
+		findsAxesWithinSlotLimits();
 		System.out.println("Inventory smoke test passed.");
 	}
 
@@ -44,6 +49,18 @@ public final class InventoryUtilsSmoke {
 		swap.restore(inventory);
 		require(inventory.getItem(0).isEmpty(), "Do not recreate consumed totem");
 		require(inventory.getItem(1).is(Items.STONE), "Restore original offhand stack");
+	}
+
+	private static void findsAxesWithinSlotLimits() {
+		Inventory inventory = new Inventory(null, new EntityEquipment());
+		inventory.setItem(1, new ItemStack(Items.DIAMOND_PICKAXE));
+		inventory.setItem(8, new ItemStack(Items.WOODEN_AXE));
+		inventory.setItem(9, new ItemStack(Items.NETHERITE_AXE));
+		require(InventoryUtils.findAxe(inventory, true) == 8, "Find hotbar axe through item tag");
+		require(InventoryUtils.findAxe(inventory, false) == 8, "Find first main inventory axe");
+		inventory.setItem(8, ItemStack.EMPTY);
+		require(InventoryUtils.findAxe(inventory, true) == -1, "Exclude main inventory from hotbar search");
+		require(InventoryUtils.findAxe(inventory, false) == 9, "Include main inventory in full search");
 	}
 
 	private static void require(boolean condition, String message) {

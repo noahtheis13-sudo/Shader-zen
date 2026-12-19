@@ -20,6 +20,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
@@ -28,9 +29,11 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 
 public final class ServerAutomation {
+	private static final double STUN_SLAM_RANGE = 3.35;
 	private static final long AUTOMATION_FLAGS = NativeCheatState.AUTO_CRIT_ENABLED
 			| NativeCheatState.AUTO_BREACH_SWAP_ENABLED
 			| NativeCheatState.AUTO_MACE_ENABLED
+			| NativeCheatState.AUTO_STUN_SLAM_ENABLED
 			| NativeCheatState.AUTO_EAT_ENABLED
 			| NativeCheatState.AUTO_TOTEM_ENABLED
 			| NativeCheatState.HITBOX_SIZE_ENABLED
@@ -131,6 +134,10 @@ public final class ServerAutomation {
 	}
 
 	private void performAttack(ServerPlayer player, LivingEntity target, long flags) {
+		if (canStunSlam(player, target, flags)) {
+			performStunSlam(player, target, flags);
+			return;
+		}
 		Inventory inventory = player.getInventory();
 		int selectedSlot = inventory.getSelectedSlot();
 		int maceSlot = -1;
@@ -151,15 +158,7 @@ public final class ServerAutomation {
 			player.setSprinting(false);
 		}
 		try {
-			ItemStack weapon = player.getMainHandItem();
-			if (player.cannotAttackWithItem(weapon, 5)
-					|| weapon.has(DataComponents.PIERCING_WEAPON)
-					|| !player.isWithinAttackRange(weapon, target.getBoundingBox(), config.autoAttackRange())) {
-				return;
-			}
-			player.swing(InteractionHand.MAIN_HAND, weapon.getAttackAnimation(), true);
-			player.attack(target);
-			player.resetAttackStrengthTicker();
+			attackWithCurrentItem(player, target, config.autoAttackRange());
 		} finally {
 			if (crit) {
 				player.fallDistance = previousFallDistance;
@@ -171,6 +170,81 @@ public final class ServerAutomation {
 			}
 			InventoryUtils.sync(player);
 		}
+	}
+
+	private boolean canStunSlam(ServerPlayer player, LivingEntity target, long flags) {
+		return (flags & NativeCheatState.AUTO_STUN_SLAM_ENABLED) != 0
+				&& target.isAlive()
+				&& target.isBlocking()
+				&& MaceItem.canSmashAttack(player)
+				&& player.distanceToSqr(target) <= STUN_SLAM_RANGE * STUN_SLAM_RANGE
+				&& player.isWithinAttackRange(player.getMainHandItem(), target.getBoundingBox(), STUN_SLAM_RANGE)
+				&& InventoryUtils.findAxe(player, false) >= 0
+				&& InventoryUtils.findMace(player, false, false) >= 0;
+	}
+
+	private void performStunSlam(ServerPlayer player, LivingEntity target, long flags) {
+		double previousFallDistance = player.fallDistance;
+		boolean previousOnGround = player.onGround();
+		boolean previousSprinting = player.isSprinting();
+		boolean crit = (flags & NativeCheatState.AUTO_CRIT_ENABLED) != 0;
+		if (crit) {
+			player.fallDistance = Math.max(1.0, previousFallDistance);
+			player.setOnGround(false);
+			player.setSprinting(false);
+		}
+		InventoryUtils.Swap axeSwap = null;
+		InventoryUtils.Swap maceSwap = null;
+		try {
+			int selectedSlot = player.getInventory().getSelectedSlot();
+			int axeSlot = InventoryUtils.findAxe(player, false);
+			if (axeSlot < 0) {
+				return;
+			}
+			axeSwap = axeSlot == selectedSlot ? null : InventoryUtils.swap(player, axeSlot, selectedSlot);
+			if (!attackWithCurrentItem(player, target, STUN_SLAM_RANGE)) {
+				return;
+			}
+			if (axeSwap != null) {
+				axeSwap.restore(player);
+				axeSwap = null;
+			}
+			if (!target.isAlive() || !MaceItem.canSmashAttack(player)) {
+				return;
+			}
+			int maceSlot = InventoryUtils.findMace(player, false, false);
+			if (maceSlot < 0) {
+				return;
+			}
+			maceSwap = maceSlot == selectedSlot ? null : InventoryUtils.swap(player, maceSlot, selectedSlot);
+			attackWithCurrentItem(player, target, STUN_SLAM_RANGE);
+		} finally {
+			if (maceSwap != null) {
+				maceSwap.restore(player);
+			}
+			if (axeSwap != null) {
+				axeSwap.restore(player);
+			}
+			if (crit) {
+				player.fallDistance = previousFallDistance;
+				player.setOnGround(previousOnGround);
+				player.setSprinting(previousSprinting);
+			}
+			InventoryUtils.sync(player);
+		}
+	}
+
+	private boolean attackWithCurrentItem(ServerPlayer player, LivingEntity target, double range) {
+		ItemStack weapon = player.getMainHandItem();
+		if (player.cannotAttackWithItem(weapon, 5)
+				|| weapon.has(DataComponents.PIERCING_WEAPON)
+				|| !player.isWithinAttackRange(weapon, target.getBoundingBox(), range)) {
+			return false;
+		}
+		player.swing(InteractionHand.MAIN_HAND, weapon.getAttackAnimation(), true);
+		player.attack(target);
+		player.resetAttackStrengthTicker();
+		return true;
 	}
 
 	private void tickAutoEat(ServerPlayer player) {

@@ -38,10 +38,10 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildWidgets() {
 		blockListEditor = null;
 		recipeEditor = null;
-		int tabWidth = Math.min(90, (width - 40) / 4);
-		int tabsWidth = tabWidth * 4 + 12;
+		int tabWidth = Math.min(90, (width - 40) / 5);
+		int tabsWidth = tabWidth * 5 + 16;
 		int tabX = (width - tabsWidth) / 2;
-		String[] tabs = {"features", "values", "blocks", "extras"};
+		String[] tabs = {"features", "values", "blocks", "extras", "combat"};
 		for (int index = 0; index < tabs.length; index++) {
 			int pageIndex = index;
 			addButton(
@@ -58,8 +58,10 @@ public final class ShaderZenMenuScreen extends Screen {
 			buildValuePage();
 		} else if (page == 2) {
 			buildBlockListPage();
-		} else {
+		} else if (page == 3) {
 			buildExtrasPage();
+		} else {
+			buildCombatPage();
 		}
 		addButton(10, height - 25, 90, "menu.shaderzen.close", this::onClose);
 		addButton(width - 110, height - 25, 100, "menu.shaderzen.panic", () -> {
@@ -239,6 +241,23 @@ public final class ShaderZenMenuScreen extends Screen {
 		recipeEditor.setValue(config.autoCraftRecipe());
 		addRenderableWidget(recipeEditor);
 		addButton(20, 182, 150, "menu.shaderzen.save_recipe", this::saveRecipe);
+	}
+
+	private void buildCombatPage() {
+		int columnWidth = Math.min(190, (width - 30) / 2);
+		int left = (width - (columnWidth * 2 + 10)) / 2;
+		int right = left + columnWidth + 10;
+		int top = 50;
+		addToggle(left, top, "auto_stun_slam", NativeCheatState.AUTO_STUN_SLAM_ENABLED, controller::toggleAutoStunSlam);
+		addToggle(right, top, "aim_assist", NativeCheatState.AIM_ASSIST_ENABLED, controller::toggleAimAssist);
+		addValue(left, top + 40, "aim_assist_range", () -> format(config.aimAssistRange(), 0), () -> {
+			config.cycleAimAssistRange();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, top + 40, "aim_assist_strength", () -> format(config.aimAssistStrength() * 100.0F, 0), () -> {
+			config.cycleAimAssistStrength();
+			controller.settingsChanged(minecraft);
+		});
 	}
 
 	private void buildBlockListPage() {

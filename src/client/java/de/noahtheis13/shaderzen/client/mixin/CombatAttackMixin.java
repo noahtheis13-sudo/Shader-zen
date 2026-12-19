@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CombatAttackMixin {
 	@Inject(method = "attack", at = @At("HEAD"))
 	private void shaderzen$beginCombatAttack(Player player, Entity target, CallbackInfo callback) {
-		CombatAttackState.begin(Minecraft.getInstance(), player);
+		CombatAttackState.begin(Minecraft.getInstance(), player, target);
 	}
 
 	@Inject(method = "attack", at = @At("RETURN"))

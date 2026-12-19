@@ -139,6 +139,16 @@ public final class CheatHud implements HudElement {
 					Integer.toString(config.autoCraftIntervalTicks())
 			), 0xFF55AAFF));
 		}
+		if ((flags & NativeCheatState.AUTO_STUN_SLAM_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.auto_stun_slam"), 0xFFFFAA55));
+		}
+		if ((flags & NativeCheatState.AIM_ASSIST_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.aim_assist",
+					format(config.aimAssistRange()),
+					String.format(Locale.ROOT, "%.0f", config.aimAssistStrength() * 100.0F)
+			), 0xFF55FFFF));
+		}
 		lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);

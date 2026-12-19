@@ -4,6 +4,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +22,20 @@ public final class InventoryUtils {
 		int limit = Math.min(slotLimit, inventory.getContainerSize());
 		for (int slot = 0; slot < limit; slot++) {
 			if (predicate.test(inventory.getItem(slot))) {
+				return slot;
+			}
+		}
+		return -1;
+	}
+
+	public static int findAxe(Player player, boolean hotbarOnly) {
+		return findAxe(player.getInventory(), hotbarOnly);
+	}
+
+	static int findAxe(Inventory inventory, boolean hotbarOnly) {
+		int limit = Math.min(hotbarOnly ? Inventory.getSelectionSize() : 36, inventory.getContainerSize());
+		for (int slot = 0; slot < limit; slot++) {
+			if (inventory.getItem(slot).is(ItemTags.AXES)) {
 				return slot;
 			}
 		}
