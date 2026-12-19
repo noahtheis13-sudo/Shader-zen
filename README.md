@@ -14,7 +14,7 @@ Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 1. **Cheats:** allgemeine Funktionen einschließlich HUD einzeln ein- und ausschalten.
 2. **Werte:** allgemeine Stufen durch Klicken wechseln; aktive Funktionen übernehmen neue Werte sofort.
 3. **Blöcke:** gemeinsame XRay-/Block-ESP-Liste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
-4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
+4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, No Fog, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
 Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
@@ -26,6 +26,7 @@ Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geä
 | Fly | Aktiviert kreativen Flug und stellt beim Ausschalten die vorherigen Flugrechte wieder her. | an/aus |
 | Speed | Vervielfacht Lauf- und Fluggeschwindigkeit. | **1,5×, 2,5×, 5×, 10×** |
 | Fullbright | Nutzt synchronisierte Nachtsicht und stellt einen vorherigen Effekt wieder her. | an/aus |
+| No Fog | Verwendet beim Rendern den vorhandenen leeren Fog-Buffer für Welt und Umgebung, ohne den globalen vanilla Fog-Schalter zu verändern. Deaktivierung und Panik stellen den normalen Buffer im nächsten Frame wieder her. | an/aus |
 | NoClip | Deaktiviert Kollisionen und aktiviert Flugbewegung; Fly und NoClip lösen einander sauber ab. | an/aus |
 | XRay | Blendet alle Blöcke außer den konfigurierten Zielblöcken aus. | an/aus, Blockliste |
 | Reach | Vervielfacht Block- und Entitätsreichweite. | **1,25×, 1,5×, 1,75×, 2×** |
@@ -99,13 +100,15 @@ Aim Assist verändert nur die clientseitige Kamera und keine Angriffsreichweite 
 
 Anti Hunger fängt `Player.causeFoodExhaustion` und `FoodData.tick` über zwei Mixins ab. Die Sperre gilt nur, wenn der integrierte Server den Spieler über `isSingleplayerOwner` als Besitzer erkennt; andere Spieler bleiben unverändert. Vorhandene Hunger-, Sättigungs- und Erschöpfungswerte werden nicht überschrieben. Da der gesamte Hunger-Tick pausiert, pausieren auch die darin enthaltene natürliche Heilung und das Verhungern. Das direkte Essen über `FoodData.eat` bleibt möglich. Ausschalten, Weltwechsel und Panik setzen das volatile Java-Flag zurück, wodurch vanilla sofort wieder normal weiterläuft; der Server-Thread ruft dabei kein JNI auf.
 
+No Fog fängt ausschließlich `FogRenderer.getBuffer` ab. Bei aktiviertem Flag liefert der Mixin für `NONE` und `WORLD` denselben leeren Buffer wie der eingebaute deaktivierte Fog-Zustand (`emptyBuffer.slice(0, FOG_UBO_SIZE)`). Der statische vanilla `fogEnabled`-Wert wird nicht umgeschaltet, daher ist kein Snapshot und keine spätere Wiederherstellung dieses Werts nötig. Sobald das volatile Java-Flag durch Ausschalten, Weltwechsel oder Panik auf `false` steht, verwendet der nächste Buffer-Aufruf wieder die normale vanilla-Auswahl.
+
 ## FakeLag, ESP und Panik
 
 FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
 
 Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
 
-Panik deaktiviert alle nativen Flags einschließlich Anti Hunger, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen.
+Panik deaktiviert alle nativen Flags einschließlich Anti Hunger und No Fog, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen.
 
 ## Java-/Rust-Aufteilung
 

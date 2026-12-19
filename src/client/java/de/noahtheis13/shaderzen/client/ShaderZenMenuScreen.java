@@ -229,11 +229,12 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, top + 40, "auto_attack", NativeCheatState.AUTO_ATTACK_ENABLED, controller::toggleAutoAttack);
 		addToggle(right, top + 60, "auto_craft", NativeCheatState.AUTO_CRAFT_ENABLED, controller::toggleAutoCraft);
 		addToggle(right, top + 80, "anti_hunger", NativeCheatState.ANTI_HUNGER_ENABLED, controller::toggleAntiHunger);
+		addToggle(left, top + 100, "no_fog", NativeCheatState.NO_FOG_ENABLED, controller::toggleNoFog);
 		recipeEditor = new EditBox(
 				font,
 				20,
-				158,
-				width - 40,
+				178,
+				width - 200,
 				ROW_HEIGHT,
 				Component.translatable("menu.shaderzen.recipe_label")
 		);
@@ -241,7 +242,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		recipeEditor.setHint(Component.translatable("menu.shaderzen.recipe_hint"));
 		recipeEditor.setValue(config.autoCraftRecipe());
 		addRenderableWidget(recipeEditor);
-		addButton(20, 182, 150, "menu.shaderzen.save_recipe", this::saveRecipe);
+		addButton(width - 170, 178, 150, "menu.shaderzen.save_recipe", this::saveRecipe);
 	}
 
 	private void buildCombatPage() {
