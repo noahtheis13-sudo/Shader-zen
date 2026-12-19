@@ -196,6 +196,36 @@ public final class CheatConfigSmoke {
 			require(rangedReloaded.autoClickCps() == 7, "Persist arbitrary AutoClick CPS");
 			require(rangedReloaded.fakeLagTicks() == 37, "Persist arbitrary FakeLag ticks");
 
+			Files.writeString(file, "{\"autoAttackCps\":7,\"autoAttackCpsIndex\":6,\"autoEatFoodLevel\":13,\"autoEatFoodLevelIndex\":4,\"autoTotemHealth\":11,\"autoTotemHealthLevelIndex\":4,\"autoCraftIntervalTicks\":37,\"autoCraftIntervalLevelIndex\":4}");
+			CheatConfig extendedRanges = new CheatConfig(file, 4);
+			require(extendedRanges.autoAttackCps() == 7, "Direct Kill Aura CPS overrides legacy index");
+			require(extendedRanges.autoEatFoodLevel() == 13, "Direct AutoEat threshold overrides legacy index");
+			require(Float.compare(extendedRanges.autoTotemHealth(), 11.0F) == 0, "Direct AutoTotem HP overrides legacy index");
+			require(extendedRanges.autoCraftIntervalTicks() == 37, "Direct AutoCraft interval overrides legacy index");
+			require(extendedRanges.setAutoAttackCps(0) == 1, "Clamp Kill Aura slider minimum");
+			require(extendedRanges.setAutoAttackCps(99) == 20, "Clamp Kill Aura slider maximum");
+			require(extendedRanges.setAutoEatFoodLevel(0) == 1, "Clamp AutoEat slider minimum");
+			require(extendedRanges.setAutoEatFoodLevel(99) == 20, "Clamp AutoEat slider maximum");
+			require(extendedRanges.setAutoTotemHealth(0) == 1, "Clamp AutoTotem slider minimum");
+			require(extendedRanges.setAutoTotemHealth(99) == 20, "Clamp AutoTotem slider maximum");
+			require(extendedRanges.setAutoCraftIntervalTicks(0) == 1, "Clamp AutoCraft slider minimum");
+			require(extendedRanges.setAutoCraftIntervalTicks(101) == 100, "Clamp AutoCraft slider maximum");
+			extendedRanges.setAutoAttackCps(7);
+			extendedRanges.setAutoEatFoodLevel(13);
+			extendedRanges.setAutoTotemHealth(11);
+			extendedRanges.setAutoCraftIntervalTicks(37);
+			long extendedRevision = extendedRanges.revision();
+			extendedRanges.setAutoAttackCps(7);
+			extendedRanges.setAutoEatFoodLevel(13);
+			extendedRanges.setAutoTotemHealth(11);
+			extendedRanges.setAutoCraftIntervalTicks(37);
+			require(extendedRanges.revision() == extendedRevision, "Unchanged automation sliders do not save again");
+			CheatConfig extendedReloaded = new CheatConfig(file, 4);
+			require(extendedReloaded.autoAttackCps() == 7, "Persist arbitrary Kill Aura CPS");
+			require(extendedReloaded.autoEatFoodLevel() == 13, "Persist arbitrary AutoEat threshold");
+			require(Float.compare(extendedReloaded.autoTotemHealth(), 11.0F) == 0, "Persist arbitrary AutoTotem HP");
+			require(extendedReloaded.autoCraftIntervalTicks() == 37, "Persist arbitrary AutoCraft interval");
+
 			Files.writeString(file, "not json");
 			requireDefaults(new CheatConfig(file, 4));
 		} finally {

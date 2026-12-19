@@ -462,18 +462,21 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleBlockEspRange();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(left, y, 5, "auto_attack_cps", () -> Integer.toString(config.autoAttackCps()), () -> {
-			config.cycleAutoAttackCps();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(left, y, 6, "auto_totem_health", () -> format(config.autoTotemHealth(), 0), () -> {
-			config.cycleAutoTotemHealth();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(left, y, 7, "auto_craft_interval", () -> Integer.toString(config.autoCraftIntervalTicks()), () -> {
-			config.cycleAutoCraftInterval();
-			controller.settingsChanged(minecraft);
-		});
+		addRange(left, y, 5, "auto_attack_cps", CheatConfig.AUTO_ATTACK_CPS_MIN, CheatConfig.AUTO_ATTACK_CPS_MAX,
+				config.autoAttackCps(), value -> {
+					config.setAutoAttackCps(value);
+					controller.settingsChanged(minecraft);
+				});
+		addRange(left, y, 6, "auto_totem_health", CheatConfig.AUTO_TOTEM_HEALTH_MIN, CheatConfig.AUTO_TOTEM_HEALTH_MAX,
+				(int) config.autoTotemHealth(), value -> {
+					config.setAutoTotemHealth(value);
+					controller.settingsChanged(minecraft);
+				});
+		addRange(left, y, 7, "auto_craft_interval", CheatConfig.AUTO_CRAFT_INTERVAL_MIN, CheatConfig.AUTO_CRAFT_INTERVAL_MAX,
+				config.autoCraftIntervalTicks(), value -> {
+					config.setAutoCraftIntervalTicks(value);
+					controller.settingsChanged(minecraft);
+				});
 		addValue(right, rightY, 0, "reach", () -> format(config.reachMultiplier(), 2), () -> {
 			config.cycleReachLevel();
 			controller.settingsChanged(minecraft);
@@ -495,10 +498,11 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleAutoAttackRange();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(right, rightY, 5, "auto_eat_food", () -> Integer.toString(config.autoEatFoodLevel()), () -> {
-			config.cycleAutoEatFoodLevel();
-			controller.settingsChanged(minecraft);
-		});
+		addRange(right, rightY, 5, "auto_eat_food", CheatConfig.AUTO_EAT_FOOD_MIN, CheatConfig.AUTO_EAT_FOOD_MAX,
+				config.autoEatFoodLevel(), value -> {
+					config.setAutoEatFoodLevel(value);
+					controller.settingsChanged(minecraft);
+				});
 		addValue(right, rightY, 6, "hitbox_scale", () -> format(config.hitboxScale(), 2), () -> {
 			config.cycleHitboxScale();
 			controller.settingsChanged(minecraft);

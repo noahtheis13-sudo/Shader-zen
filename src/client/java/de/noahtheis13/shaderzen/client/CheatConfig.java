@@ -28,6 +28,14 @@ public final class CheatConfig {
 	public static final int AUTO_CLICK_CPS_MAX = 20;
 	public static final int FAKE_LAG_TICKS_MIN = 1;
 	public static final int FAKE_LAG_TICKS_MAX = 100;
+	public static final int AUTO_ATTACK_CPS_MIN = 1;
+	public static final int AUTO_ATTACK_CPS_MAX = 20;
+	public static final int AUTO_EAT_FOOD_MIN = 1;
+	public static final int AUTO_EAT_FOOD_MAX = 20;
+	public static final int AUTO_TOTEM_HEALTH_MIN = 1;
+	public static final int AUTO_TOTEM_HEALTH_MAX = 20;
+	public static final int AUTO_CRAFT_INTERVAL_MIN = 1;
+	public static final int AUTO_CRAFT_INTERVAL_MAX = 100;
 	private static final int[] AUTO_CLICK_CPS_LEVELS = {4, 8, 12, 16, 20};
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
 	private static final float[] ENTITY_ESP_RANGE_LEVELS = {16.0F, 32.0F, 64.0F};
@@ -35,7 +43,7 @@ public final class CheatConfig {
 	private static final float[] AUTO_ATTACK_RANGE_LEVELS = {3.0F, 4.0F, 5.0F, 6.0F, 8.0F};
 	private static final int[] AUTO_ATTACK_CPS_LEVELS = {2, 4, 6, 8, 12, 16, 20};
 	private static final int[] AUTO_EAT_FOOD_LEVELS = {8, 12, 16, 18, 20};
-	private static final float[] AUTO_TOTEM_HEALTH_LEVELS = {4.0F, 8.0F, 12.0F, 16.0F, 20.0F};
+	private static final int[] AUTO_TOTEM_HEALTH_LEVELS = {4, 8, 12, 16, 20};
 	private static final float[] HITBOX_SCALE_LEVELS = {0.5F, 0.75F, 1.0F, 1.25F, 1.5F, 2.0F};
 	private static final int[] AUTO_CRAFT_INTERVAL_LEVELS = {5, 10, 20, 40, 60};
 	private static final float[] AIM_ASSIST_RANGE_LEVELS = {3.0F, 4.0F, 6.0F, 8.0F, 12.0F};
@@ -56,10 +64,14 @@ public final class CheatConfig {
 	private int blockEspRangeLevelIndex;
 	private int autoAttackRangeLevelIndex;
 	private int autoAttackCpsIndex;
+	private int autoAttackCpsValue;
 	private int autoEatFoodLevelIndex;
+	private int autoEatFoodValue;
 	private int autoTotemHealthLevelIndex;
+	private int autoTotemHealthValue;
 	private int hitboxScaleLevelIndex;
 	private int autoCraftIntervalLevelIndex;
+	private int autoCraftIntervalValue;
 	private int aimAssistRangeLevelIndex;
 	private int aimAssistStrengthLevelIndex;
 	private String autoCraftRecipe;
@@ -209,31 +221,67 @@ public final class CheatConfig {
 	}
 
 	public int autoAttackCps() {
-		return AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex];
+		return autoAttackCpsValue;
+	}
+
+	public int setAutoAttackCps(int cps) {
+		int newValue = clampValue(cps, AUTO_ATTACK_CPS_MIN, AUTO_ATTACK_CPS_MAX);
+		if (newValue == autoAttackCpsValue) {
+			return autoAttackCpsValue;
+		}
+		autoAttackCpsValue = newValue;
+		autoAttackCpsIndex = closestLevelIndex(AUTO_ATTACK_CPS_LEVELS, autoAttackCpsValue);
+		save();
+		return autoAttackCpsValue;
 	}
 
 	public int cycleAutoAttackCps() {
 		autoAttackCpsIndex = (autoAttackCpsIndex + 1) % AUTO_ATTACK_CPS_LEVELS.length;
+		autoAttackCpsValue = AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex];
 		save();
 		return autoAttackCpsIndex;
 	}
 
 	public int autoEatFoodLevel() {
-		return AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex];
+		return autoEatFoodValue;
+	}
+
+	public int setAutoEatFoodLevel(int foodLevel) {
+		int newValue = clampValue(foodLevel, AUTO_EAT_FOOD_MIN, AUTO_EAT_FOOD_MAX);
+		if (newValue == autoEatFoodValue) {
+			return autoEatFoodValue;
+		}
+		autoEatFoodValue = newValue;
+		autoEatFoodLevelIndex = closestLevelIndex(AUTO_EAT_FOOD_LEVELS, autoEatFoodValue);
+		save();
+		return autoEatFoodValue;
 	}
 
 	public int cycleAutoEatFoodLevel() {
 		autoEatFoodLevelIndex = (autoEatFoodLevelIndex + 1) % AUTO_EAT_FOOD_LEVELS.length;
+		autoEatFoodValue = AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex];
 		save();
 		return autoEatFoodLevelIndex;
 	}
 
 	public float autoTotemHealth() {
-		return AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex];
+		return autoTotemHealthValue;
+	}
+
+	public int setAutoTotemHealth(int health) {
+		int newValue = clampValue(health, AUTO_TOTEM_HEALTH_MIN, AUTO_TOTEM_HEALTH_MAX);
+		if (newValue == autoTotemHealthValue) {
+			return autoTotemHealthValue;
+		}
+		autoTotemHealthValue = newValue;
+		autoTotemHealthLevelIndex = closestLevelIndex(AUTO_TOTEM_HEALTH_LEVELS, autoTotemHealthValue);
+		save();
+		return autoTotemHealthValue;
 	}
 
 	public int cycleAutoTotemHealth() {
 		autoTotemHealthLevelIndex = (autoTotemHealthLevelIndex + 1) % AUTO_TOTEM_HEALTH_LEVELS.length;
+		autoTotemHealthValue = AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex];
 		save();
 		return autoTotemHealthLevelIndex;
 	}
@@ -249,11 +297,23 @@ public final class CheatConfig {
 	}
 
 	public int autoCraftIntervalTicks() {
-		return AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex];
+		return autoCraftIntervalValue;
+	}
+
+	public int setAutoCraftIntervalTicks(int ticks) {
+		int newValue = clampValue(ticks, AUTO_CRAFT_INTERVAL_MIN, AUTO_CRAFT_INTERVAL_MAX);
+		if (newValue == autoCraftIntervalValue) {
+			return autoCraftIntervalValue;
+		}
+		autoCraftIntervalValue = newValue;
+		autoCraftIntervalLevelIndex = closestLevelIndex(AUTO_CRAFT_INTERVAL_LEVELS, autoCraftIntervalValue);
+		save();
+		return autoCraftIntervalValue;
 	}
 
 	public int cycleAutoCraftInterval() {
 		autoCraftIntervalLevelIndex = (autoCraftIntervalLevelIndex + 1) % AUTO_CRAFT_INTERVAL_LEVELS.length;
+		autoCraftIntervalValue = AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex];
 		save();
 		return autoCraftIntervalLevelIndex;
 	}
@@ -353,6 +413,38 @@ public final class CheatConfig {
 			autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
 			aimAssistRangeLevelIndex = loadedIndex(json, "aimAssistRangeLevelIndex", 2, AIM_ASSIST_RANGE_LEVELS.length);
 			aimAssistStrengthLevelIndex = loadedIndex(json, "aimAssistStrengthLevelIndex", 2, AIM_ASSIST_STRENGTH_LEVELS.length);
+			autoAttackCpsValue = loadedValue(
+					json,
+					"autoAttackCps",
+					AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex],
+					AUTO_ATTACK_CPS_MIN,
+					AUTO_ATTACK_CPS_MAX
+			);
+			autoEatFoodValue = loadedValue(
+					json,
+					"autoEatFoodLevel",
+					AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex],
+					AUTO_EAT_FOOD_MIN,
+					AUTO_EAT_FOOD_MAX
+			);
+			autoTotemHealthValue = loadedValue(
+					json,
+					"autoTotemHealth",
+					AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex],
+					AUTO_TOTEM_HEALTH_MIN,
+					AUTO_TOTEM_HEALTH_MAX
+			);
+			autoCraftIntervalValue = loadedValue(
+					json,
+					"autoCraftIntervalTicks",
+					AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex],
+					AUTO_CRAFT_INTERVAL_MIN,
+					AUTO_CRAFT_INTERVAL_MAX
+			);
+			autoAttackCpsIndex = closestLevelIndex(AUTO_ATTACK_CPS_LEVELS, autoAttackCpsValue);
+			autoEatFoodLevelIndex = closestLevelIndex(AUTO_EAT_FOOD_LEVELS, autoEatFoodValue);
+			autoTotemHealthLevelIndex = closestLevelIndex(AUTO_TOTEM_HEALTH_LEVELS, autoTotemHealthValue);
+			autoCraftIntervalLevelIndex = closestLevelIndex(AUTO_CRAFT_INTERVAL_LEVELS, autoCraftIntervalValue);
 			if (json.has("autoCraftRecipe")) {
 				autoCraftRecipe = normalizeIdentifier(json.get("autoCraftRecipe").getAsString());
 			}
@@ -387,10 +479,14 @@ public final class CheatConfig {
 		json.addProperty("entityEspRangeLevelIndex", entityEspRangeLevelIndex);
 		json.addProperty("blockEspRangeLevelIndex", blockEspRangeLevelIndex);
 		json.addProperty("autoAttackRangeLevelIndex", autoAttackRangeLevelIndex);
+		json.addProperty("autoAttackCps", autoAttackCpsValue);
 		json.addProperty("autoAttackCpsIndex", autoAttackCpsIndex);
+		json.addProperty("autoEatFoodLevel", autoEatFoodValue);
 		json.addProperty("autoEatFoodLevelIndex", autoEatFoodLevelIndex);
+		json.addProperty("autoTotemHealth", autoTotemHealthValue);
 		json.addProperty("autoTotemHealthLevelIndex", autoTotemHealthLevelIndex);
 		json.addProperty("hitboxScaleLevelIndex", hitboxScaleLevelIndex);
+		json.addProperty("autoCraftIntervalTicks", autoCraftIntervalValue);
 		json.addProperty("autoCraftIntervalLevelIndex", autoCraftIntervalLevelIndex);
 		json.addProperty("aimAssistRangeLevelIndex", aimAssistRangeLevelIndex);
 		json.addProperty("aimAssistStrengthLevelIndex", aimAssistStrengthLevelIndex);
@@ -426,10 +522,14 @@ public final class CheatConfig {
 		blockEspRangeLevelIndex = 1;
 		autoAttackRangeLevelIndex = 1;
 		autoAttackCpsIndex = 3;
+		autoAttackCpsValue = AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex];
 		autoEatFoodLevelIndex = 2;
+		autoEatFoodValue = AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex];
 		autoTotemHealthLevelIndex = 1;
+		autoTotemHealthValue = AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex];
 		hitboxScaleLevelIndex = 3;
 		autoCraftIntervalLevelIndex = 2;
+		autoCraftIntervalValue = AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex];
 		aimAssistRangeLevelIndex = 2;
 		aimAssistStrengthLevelIndex = 2;
 		autoCraftRecipe = "minecraft:crafting_table";

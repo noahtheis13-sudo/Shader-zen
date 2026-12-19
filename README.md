@@ -12,7 +12,7 @@ Es gibt nur noch zwei registrierte Tasten:
 Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 
 1. **Cheats:** allgemeine Funktionen einschließlich HUD einzeln ein- und ausschalten.
-2. **Werte:** allgemeine Stufen durch Klicken wechseln; **FakeLag** und **AutoClick** besitzen Slider für frei wählbare Werte. Aktive Funktionen übernehmen neue Werte sofort; bei FakeLag gilt die neue Verzögerung für neu eingehende Movement-Pakete.
+2. **Werte:** allgemeine Stufen durch Klicken wechseln; **FakeLag**, **AutoClick**, **Kill Aura CPS**, **AutoEat**, **AutoTotem** und **AutoCraft** besitzen Slider für frei wählbare Werte. Aktive Funktionen übernehmen neue Werte sofort; bei FakeLag gilt die neue Verzögerung für neu eingehende Movement-Pakete.
 3. **Blöcke:** gemeinsame XRay-/Block-ESP-Liste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
 4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, No Fog, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
@@ -46,13 +46,13 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 | AutoMace | Wählt beim Fallen eine Mace für den Angriff; AutoBreachSwap hat Vorrang. Manuell aus der Hotbar, bei Kill Aura auch aus dem Hauptinventar. | an/aus |
 | Auto Stun Slam | Führt gegen ein blockierendes Ziel während des Falls zuerst einen Axt- und danach einen Mace-Angriff aus. Voraussetzung ist die vanilla Mace-Bedingung (`fallDistance > 1,5`, kein Fall Flying), feste Reichweite **3,35 Blöcke** und vorhandene Axt plus Mace. Hat Vorrang vor AutoBreachSwap und AutoMace. | an/aus |
 | Aim Assist | Dreht die Kamera sanft zum besten sichtbaren, angreifbaren und nicht alliierten LivingEntity-Ziel im **90°-Sichtfeld**, maximal **12° pro Tick**; Zuschauer werden ignoriert und bei geöffneten Screens pausiert die Funktion. | **3, 4, 6, 8, 12 Blöcke; 5, 10, 20, 35, 50 % Stärke** |
-| AutoEat | Wählt das beste vorhandene Lebensmittel und isst automatisch unter der eingestellten Hungergrenze; der vorherige Stack wird danach zurückgetauscht. | **8, 12, 16, 18, 20 Hunger** |
+| AutoEat | Wählt das beste vorhandene Lebensmittel und isst automatisch unter der eingestellten Hungergrenze; der vorherige Stack wird danach zurückgetauscht. | **1–20 Hunger** über Slider |
 | Anti Hunger | Verhindert Erschöpfung und pausiert den Hunger-Tick nur für den Singleplayer-Besitzer, ohne Hungerwerte künstlich zu setzen. Natürliche hungerbasierte Heilung und Verhungern pausieren ebenfalls; Essen bleibt möglich. | an/aus |
-| AutoTotem | Tauscht bei niedriger Gesundheit ein vorhandenes Totem in die Offhand und stellt den Ausgangszustand nach der Gefahr oder beim Reset wieder her. | **4, 8, 12, 16, 20 HP** |
+| AutoTotem | Tauscht bei niedriger Gesundheit ein vorhandenes Totem in die Offhand und stellt den Ausgangszustand nach der Gefahr oder beim Reset wieder her. | **1–20 HP** über Slider |
 | InvMove | Erlaubt Bewegungstasten in Inventar- und Container-Screens; fokussierte Textfelder bleiben davon ausgenommen. | an/aus |
 | Hitbox Size | Skaliert die eigene Entity-Hitbox über das vanilla `SCALE`-Attribut und stellt den vorherigen Wert wieder her. | **0,5×, 0,75×, 1×, 1,25×, 1,5×, 2×** |
-| Kill Aura | Greift das nächstgelegene sichtbare, nicht alliierte LivingEntity-Ziel im eingestellten Bereich an; Zuschauer werden ignoriert. Reichweite, Sichtlinie, vanilla Angriffs-Cooldowns und Piercing-Waffen werden respektiert. | **3, 4, 5, 6, 8 Blöcke; 2, 4, 6, 8, 12, 16, 20 CPS** |
-| AutoCraft | Platziert ein freigeschaltetes Zielrezept im aktuell geöffneten 2×2- oder 3×3-Crafting-Menü und verschiebt das Ergebnis ins Inventar. | **5, 10, 20, 40, 60 Ticks; Rezept-ID** |
+| Kill Aura | Greift das nächstgelegene sichtbare, nicht alliierte LivingEntity-Ziel im eingestellten Bereich an; Zuschauer werden ignoriert. Reichweite, Sichtlinie, vanilla Angriffs-Cooldowns und Piercing-Waffen werden respektiert. | **3, 4, 5, 6, 8 Blöcke; 1–20 CPS** über Slider |
+| AutoCraft | Platziert ein freigeschaltetes Zielrezept im aktuell geöffneten 2×2- oder 3×3-Crafting-Menü und verschiebt das Ergebnis ins Inventar. | **1–100 Ticks** über Slider; Rezept-ID |
 | HUD | Zeigt aktive Cheats und ihre aktuellen Werte. | an/aus |
 
 **Kill Aura** ist die bisherige **AutoAttack**-Funktion. Intern bleiben die Config-Schlüssel `autoAttack…` und das native Flag `AUTO_ATTACK_ENABLED` erhalten; es gibt keine zweite Angriffslogik.
@@ -61,7 +61,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 ## Konfiguration
 
-**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit und die Blockliste über Neustarts hinweg. FakeLag und AutoClick speichern ihre Slider-Werte zusätzlich als **`fakeLagTicks`** und **`autoClickCps`**; die alten Index-Schlüssel bleiben für ältere Konfigurationen lesbar und werden weiterhin mitgeschrieben. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück.
+**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit und die Blockliste über Neustarts hinweg. Die Slider speichern ihre Direktwerte als **`fakeLagTicks`**, **`autoClickCps`**, **`autoAttackCps`**, **`autoEatFoodLevel`**, **`autoTotemHealth`** und **`autoCraftIntervalTicks`**; die alten Index-Schlüssel bleiben für ältere Konfigurationen lesbar und werden weiterhin mitgeschrieben. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück. Unveränderte Slider-Werte lösen keinen erneuten Schreibzugriff aus.
 
 ```json
 {
@@ -77,10 +77,14 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
   "entityEspRangeLevelIndex": 1,
   "blockEspRangeLevelIndex": 1,
   "autoAttackRangeLevelIndex": 1,
+  "autoAttackCps": 8,
   "autoAttackCpsIndex": 3,
+  "autoEatFoodLevel": 16,
   "autoEatFoodLevelIndex": 2,
+  "autoTotemHealth": 8,
   "autoTotemHealthLevelIndex": 1,
   "hitboxScaleLevelIndex": 3,
+  "autoCraftIntervalTicks": 20,
   "autoCraftIntervalLevelIndex": 2,
   "aimAssistRangeLevelIndex": 2,
   "aimAssistStrengthLevelIndex": 2,
@@ -98,7 +102,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 Kill Aura und die Inventar-Automationen laufen serverseitig im integrierten Singleplayer. AutoEat und AutoTotem verändern keine Item-Anzahl außer durch das normale Essen beziehungsweise Aktivieren des Totems. AutoCraft erstellt keine Rezepte frei: Das Rezept muss bekannt sein, die Zutaten müssen vorhanden sein und ein passendes Crafting-Menü muss geöffnet sein. Das Standardrezept ist `minecraft:crafting_table` und funktioniert im 2×2-Inventarmenü.
 
-Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; der AutoClick-Slider wählt **1–20 CPS** und aktualisiert die native Zeitsteuerung sofort. Unveränderte CPS- oder Speed-Werte setzen die nativen Timer nicht zurück, und unveränderte Slider-Werte werden nicht erneut gespeichert. Ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
+Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; beide Slider wählen **1–20 CPS**, und AutoClick aktualisiert die native Zeitsteuerung sofort. AutoEat, AutoTotem und AutoCraft lesen ihre neuen Slider-Werte ebenfalls bei der nächsten Automation aus. Unveränderte CPS- oder Speed-Werte setzen die nativen Timer nicht zurück, und unveränderte Slider-Werte werden nicht erneut gespeichert. Ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
 
 Aim Assist verändert nur die clientseitige Kamera und keine Angriffsreichweite oder Schadenswerte. Ziele werden nach bester Blickausrichtung und danach nach Distanz selektiert; Sichtlinie, Lebensstatus, Angreifbarkeit und Allianzprüfung werden bei jeder Zielsuche erneut geprüft.
 
