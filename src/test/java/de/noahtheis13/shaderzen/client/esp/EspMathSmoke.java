@@ -20,6 +20,12 @@ public final class EspMathSmoke {
 		require(!EspMath.isWithinRange(25.01, 5.0), "Reject target outside range");
 		require(!EspMath.isWithinRange(Double.NaN, 5.0), "Reject non-finite target distance");
 		require(!EspMath.isWithinRange(1.0, Double.NaN), "Reject non-finite range");
+		require(EspHud.shouldScan(Long.MIN_VALUE, 0, 0, 0, false), "Scan on first frame");
+		require(EspHud.shouldScan(100, 100, 0, 0, true), "Scan after level change");
+		require(EspHud.shouldScan(100, 100, 0, 1, false), "Scan after config change");
+		require(EspHud.shouldScan(100, 99, 0, 0, false), "Scan after game-time rollback");
+		require(!EspHud.shouldScan(100, 109, 0, 0, false), "Keep block cache inside scan interval");
+		require(EspHud.shouldScan(100, 110, 0, 0, false), "Scan at interval boundary");
 		System.out.println("ESP math smoke test passed.");
 	}
 

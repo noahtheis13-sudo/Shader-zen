@@ -32,7 +32,6 @@ public final class EspHud implements HudElement {
 	private final CheatConfig config;
 	private List<BlockEspTarget> blockTargets = List.of();
 	private ClientLevel scannedLevel;
-	private BlockPos scanCenter;
 	private long scanTime = Long.MIN_VALUE;
 	private long scannedRevision = Long.MIN_VALUE;
 
@@ -93,28 +92,28 @@ public final class EspHud implements HudElement {
 		BlockPos center = player.blockPosition();
 		long gameTime = level.getGameTime();
 		long revision = config.revision();
-		if (scannedLevel != level
-				|| scanTime == Long.MIN_VALUE
-				|| !center.equals(scanCenter)
-				|| gameTime < scanTime
-				|| gameTime - scanTime >= BLOCK_SCAN_INTERVAL
-				|| scannedRevision != revision) {
+		if (shouldScan(scanTime, gameTime, scannedRevision, revision, scannedLevel != level)) {
 			blockTargets = scanBlocks(level, player, center);
 			scannedLevel = level;
-			scanCenter = center.immutable();
 			scanTime = gameTime;
 			scannedRevision = revision;
 		}
 		for (BlockEspTarget target : blockTargets) {
-			drawTarget(
-					graphics,
-					minecraft,
-					Vec3.atCenterOf(target.pos()),
-					target.name(),
-					target.distanceSq(),
-					BLOCK_COLOR
-			);
+			Vec3 position = Vec3.atCenterOf(target.pos());
+			double distanceSq = player.distanceToSqr(position);
+			if (!EspMath.isWithinRange(distanceSq, config.blockEspRange())) {
+				continue;
+			}
+			drawTarget(graphics, minecraft, position, target.name(), distanceSq, BLOCK_COLOR);
 		}
+	}
+
+	static boolean shouldScan(long scanTime, long gameTime, long scannedRevision, long revision, boolean levelChanged) {
+		return levelChanged
+				|| scanTime == Long.MIN_VALUE
+				|| gameTime < scanTime
+				|| scannedRevision != revision
+				|| gameTime - scanTime >= BLOCK_SCAN_INTERVAL;
 	}
 
 	private List<BlockEspTarget> scanBlocks(ClientLevel level, LocalPlayer player, BlockPos center) {
