@@ -15,9 +15,10 @@ const SPEED_SNAPSHOT: jint = 16;
 const REAPPLY_FLY: jint = 32;
 const REAPPLY_SPEED: jint = 64;
 const REAPPLY_FULLBRIGHT: jint = 128;
-const SPEED_MULTIPLIER: jfloat = 2.5;
+const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
+const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
-const REAPPLY_INTERVAL: jint = 20;
+const REAPPLY_INTERVAL: jint = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct FlySnapshot {
@@ -37,6 +38,7 @@ struct CheatState {
     fullbright_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     speed_snapshot: Option<SpeedSnapshot>,
+    speed_level_index: usize,
     ticks_until_reapply: jint,
 }
 
@@ -48,6 +50,7 @@ impl CheatState {
             fullbright_enabled: false,
             fly_snapshot: None,
             speed_snapshot: None,
+            speed_level_index: DEFAULT_SPEED_LEVEL_INDEX,
             ticks_until_reapply: 0,
         }
     }
@@ -74,6 +77,16 @@ impl CheatState {
 
     fn any_enabled(&self) -> bool {
         self.fly_enabled || self.speed_enabled || self.fullbright_enabled
+    }
+
+    fn speed_multiplier(&self) -> jfloat {
+        SPEED_LEVELS[self.speed_level_index]
+    }
+
+    fn set_speed_level(&mut self, index: jint) -> jint {
+        self.speed_level_index = index.clamp(0, SPEED_LEVELS.len() as jint - 1) as usize;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.speed_level_index as jint
     }
 
     fn toggle_fly(&mut self, mayfly: bool, flying: bool) -> bool {
@@ -129,9 +142,10 @@ impl CheatState {
             actions |= REAPPLY_FLY;
         }
         if self.speed_enabled {
+            let speed_multiplier = self.speed_multiplier();
             if let Some(snapshot) = self.speed_snapshot {
-                let expected_walking = snapshot.walking_speed * SPEED_MULTIPLIER;
-                let expected_flying = snapshot.flying_speed * SPEED_MULTIPLIER;
+                let expected_walking = snapshot.walking_speed * speed_multiplier;
+                let expected_flying = snapshot.flying_speed * speed_multiplier;
                 if walking_speed.to_bits() != expected_walking.to_bits()
                     || flying_speed.to_bits() != expected_flying.to_bits()
                 {
@@ -146,7 +160,9 @@ impl CheatState {
     }
 
     fn reset(&mut self) {
+        let speed_level_index = self.speed_level_index;
         *self = Self::new();
+        self.speed_level_index = speed_level_index;
     }
 }
 
@@ -292,8 +308,39 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeSpeedMultiplier(
     _env: *mut c_void,
     _class: *mut c_void,
+    handle: jlong,
 ) -> jfloat {
-    SPEED_MULTIPLIER
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.speed_multiplier())
+        .unwrap_or(SPEED_LEVELS[DEFAULT_SPEED_LEVEL_INDEX])
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeSetSpeedLevel(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    index: jint,
+) -> jint {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.set_speed_level(index))
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeSpeedLevelCount(
+    _env: *mut c_void,
+    _class: *mut c_void,
+) -> jint {
+    SPEED_LEVELS.len() as jint
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeReapplyInterval(
+    _env: *mut c_void,
+    _class: *mut c_void,
+) -> jint {
+    REAPPLY_INTERVAL
 }
 
 #[no_mangle]
@@ -373,6 +420,28 @@ mod tests {
         let packed = pack_speed_snapshot(snapshot) as u64;
         assert_eq!((packed >> 32) as u32, snapshot.walking_speed.to_bits());
         assert_eq!(packed as u32, snapshot.flying_speed.to_bits());
+    }
+
+    #[test]
+    fn speed_levels_are_adjustable_and_clamped() {
+        let mut state = CheatState::new();
+        assert_eq!(state.speed_multiplier(), 2.5);
+        assert_eq!(state.set_speed_level(2), 2);
+        assert_eq!(state.speed_multiplier(), 5.0);
+        assert_eq!(state.set_speed_level(99), 3);
+        assert_eq!(state.speed_multiplier(), 10.0);
+        assert_eq!(state.set_speed_level(-1), 0);
+        assert_eq!(state.speed_multiplier(), 1.5);
+    }
+
+    #[test]
+    fn reset_preserves_speed_level() {
+        let mut state = CheatState::new();
+        state.set_speed_level(3);
+        state.toggle_speed(0.1, 0.05);
+        state.reset();
+        assert_eq!(state.speed_multiplier(), 10.0);
+        assert_eq!(state.flag_bits(), 0);
     }
 
     #[test]

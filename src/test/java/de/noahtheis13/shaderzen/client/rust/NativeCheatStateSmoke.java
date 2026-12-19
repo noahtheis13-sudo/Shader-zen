@@ -7,8 +7,17 @@ public final class NativeCheatStateSmoke {
 	public static void main(String[] args) {
 		try (NativeCheatState state = new NativeCheatState()) {
 			require(state.flags() == 0, "Initial flags");
-			require(Float.compare(NativeCheatState.SPEED_MULTIPLIER, 2.5F) == 0, "Speed multiplier");
+			require(NativeCheatState.SPEED_LEVEL_COUNT == 4, "Speed level count");
+			require(NativeCheatState.REAPPLY_INTERVAL == 5, "Reapply interval");
 			require(NativeCheatState.NIGHT_VISION_DURATION == 240, "Night vision duration");
+			require(Float.compare(state.speedMultiplier(), 2.5F) == 0, "Default speed multiplier");
+			require(state.setSpeedLevel(2) == 2, "Set speed level");
+			require(Float.compare(state.speedMultiplier(), 5.0F) == 0, "Updated speed multiplier");
+			require(state.setSpeedLevel(99) == 3, "Clamp high speed level");
+			require(Float.compare(state.speedMultiplier(), 10.0F) == 0, "Maximum speed multiplier");
+			require(state.setSpeedLevel(-1) == 0, "Clamp low speed level");
+			require(Float.compare(state.speedMultiplier(), 1.5F) == 0, "Minimum speed multiplier");
+			require(state.setSpeedLevel(1) == 1, "Restore default speed level");
 
 			require(state.toggleFly(false, false), "Enable fly");
 			require(state.toggleSpeed(0.1F, 0.05F), "Enable speed");
@@ -18,9 +27,10 @@ public final class NativeCheatStateSmoke {
 			require(state.speedSnapshot() != null, "Speed snapshot present");
 			require(Float.compare(state.speedSnapshot().walkingSpeed(), 0.1F) == 0, "Walking snapshot");
 			require(Float.compare(state.speedSnapshot().flyingSpeed(), 0.05F) == 0, "Flying snapshot");
+			state.setSpeedLevel(2);
 
 			int actions = 0;
-			for (int tick = 0; tick < 20; tick++) {
+			for (int tick = 0; tick < NativeCheatState.REAPPLY_INTERVAL; tick++) {
 				actions = state.tick(false, 0.1F, 0.05F, -1);
 			}
 			int expected = NativeCheatState.REAPPLY_FLY
@@ -33,9 +43,11 @@ public final class NativeCheatStateSmoke {
 			require(!state.toggleFullbright(), "Disable fullbright");
 			require(state.flags() == 0, "Disabled flags");
 
+			state.setSpeedLevel(3);
 			state.toggleSpeed(0.1F, 0.05F);
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
+			require(Float.compare(state.speedMultiplier(), 10.0F) == 0, "Reset preserves speed level");
 		}
 		System.out.println("JNI smoke test passed.");
 	}

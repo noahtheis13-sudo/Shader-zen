@@ -6,16 +6,22 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
 public class ShaderZenClient implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(ShaderZen.id("cheats"));
 
-	private final CheatController controller = new CheatController();
+	private final CheatConfig config = new CheatConfig();
+	private final CheatController controller = new CheatController(config);
+	private final CheatHud hud = new CheatHud(controller, config);
 	private KeyMapping flyKey;
 	private KeyMapping speedKey;
 	private KeyMapping fullbrightKey;
+	private KeyMapping speedLevelKey;
+	private KeyMapping hudKey;
+	private KeyMapping panicKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -37,9 +43,28 @@ public class ShaderZenClient implements ClientModInitializer {
 				InputConstants.KEY_B,
 				CATEGORY
 		));
+		speedLevelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.speed_level",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_N,
+				CATEGORY
+		));
+		hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.hud",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_H,
+				CATEGORY
+		));
+		panicKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.panic",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_P,
+				CATEGORY
+		));
 
 		ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> controller.close());
+		HudElementRegistry.addLast(ShaderZen.id("cheats_hud"), hud);
 	}
 
 	private void onEndTick(Minecraft minecraft) {
@@ -51,6 +76,15 @@ public class ShaderZenClient implements ClientModInitializer {
 		}
 		while (fullbrightKey.consumeClick()) {
 			controller.toggleFullbright(minecraft);
+		}
+		while (speedLevelKey.consumeClick()) {
+			controller.cycleSpeedLevel(minecraft);
+		}
+		while (hudKey.consumeClick()) {
+			controller.toggleHud(minecraft);
+		}
+		while (panicKey.consumeClick()) {
+			controller.panic(minecraft);
 		}
 		controller.tick(minecraft);
 	}

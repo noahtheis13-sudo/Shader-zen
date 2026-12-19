@@ -13,7 +13,8 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final int REAPPLY_FLY = 32;
 	public static final int REAPPLY_SPEED = 64;
 	public static final int REAPPLY_FULLBRIGHT = 128;
-	public static final float SPEED_MULTIPLIER = nativeSpeedMultiplier();
+	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
+	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
 
 	private long handle;
@@ -39,6 +40,14 @@ public final class NativeCheatState implements AutoCloseable {
 
 	public boolean toggleFullbright() {
 		return nativeToggleFullbright(requireHandle());
+	}
+
+	public float speedMultiplier() {
+		return nativeSpeedMultiplier(requireHandle());
+	}
+
+	public int setSpeedLevel(int index) {
+		return nativeSetSpeedLevel(requireHandle(), index);
 	}
 
 	public FlySnapshot flySnapshot() {
@@ -94,6 +103,14 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native boolean nativeToggleFullbright(long handle);
 
+	private static native float nativeSpeedMultiplier(long handle);
+
+	private static native int nativeSetSpeedLevel(long handle, int index);
+
+	private static native int nativeSpeedLevelCount();
+
+	private static native int nativeReapplyInterval();
+
 	private static native int nativeFlySnapshot(long handle);
 
 	private static native long nativeSpeedSnapshot(long handle);
@@ -107,8 +124,6 @@ public final class NativeCheatState implements AutoCloseable {
 	);
 
 	private static native void nativeReset(long handle);
-
-	private static native float nativeSpeedMultiplier();
 
 	private static native int nativeNightVisionDuration();
 

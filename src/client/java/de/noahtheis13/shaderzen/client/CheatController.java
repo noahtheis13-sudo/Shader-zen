@@ -1,6 +1,7 @@
 package de.noahtheis13.shaderzen.client;
 
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -14,15 +15,21 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Abilities;
 
 public final class CheatController {
-	private static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
+	public static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
 			| NativeCheatState.SPEED_ENABLED
 			| NativeCheatState.FULLBRIGHT_ENABLED;
 
+	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
 	private MobEffectInstance previousNightVision;
 	private UUID trackedPlayerId;
 	private IntegratedServer trackedServer;
 	private boolean closed;
+
+	public CheatController(CheatConfig config) {
+		this.config = config;
+		nativeState.setSpeedLevel(config.speedLevelIndex());
+	}
 
 	public void toggleFly(Minecraft minecraft) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
@@ -63,14 +70,19 @@ public final class CheatController {
 
 		if (enabled) {
 			applySpeed();
-		} else if (snapshot != null) {
-			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
-				restoreSpeed(serverPlayer, snapshot);
-				serverPlayer.onUpdateAbilities();
-			});
+			showMessage(player, Component.translatable(
+					"message.shaderzen.speed.enabled",
+					formatMultiplier(nativeState.speedMultiplier())
+			));
+		} else {
+			if (snapshot != null) {
+				runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
+					restoreSpeed(serverPlayer, snapshot);
+					serverPlayer.onUpdateAbilities();
+				});
+			}
+			showStatus(player, "speed", false);
 		}
-
-		showStatus(player, "speed", enabled);
 	}
 
 	public void toggleFullbright(Minecraft minecraft) {
@@ -93,6 +105,37 @@ public final class CheatController {
 		}
 
 		showStatus(player, "fullbright", enabled);
+	}
+
+	public void cycleSpeedLevel(Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (player == null) {
+			return;
+		}
+		int index = config.cycleSpeedLevel();
+		nativeState.setSpeedLevel(index);
+		if ((nativeState.flags() & NativeCheatState.SPEED_ENABLED) != 0) {
+			applySpeed();
+		}
+		showMessage(player, Component.translatable(
+				"message.shaderzen.speed_level",
+				formatMultiplier(nativeState.speedMultiplier())
+		));
+	}
+
+	public void toggleHud(Minecraft minecraft) {
+		config.toggleHud();
+		if (minecraft.player != null) {
+			String state = config.hudEnabled() ? "enabled" : "disabled";
+			showMessage(minecraft.player, Component.translatable("message.shaderzen.hud." + state));
+		}
+	}
+
+	public void panic(Minecraft minecraft) {
+		reset();
+		if (minecraft.player != null) {
+			showMessage(minecraft.player, Component.translatable("message.shaderzen.panic"));
+		}
 	}
 
 	public void tick(Minecraft minecraft) {
@@ -145,6 +188,14 @@ public final class CheatController {
 		}
 	}
 
+	public int flags() {
+		return nativeState.flags();
+	}
+
+	public float speedMultiplier() {
+		return nativeState.speedMultiplier();
+	}
+
 	public void close() {
 		if (closed) {
 			return;
@@ -159,8 +210,9 @@ public final class CheatController {
 		if (snapshot == null) {
 			return;
 		}
-		float walkingSpeed = snapshot.walkingSpeed() * NativeCheatState.SPEED_MULTIPLIER;
-		float flyingSpeed = snapshot.flyingSpeed() * NativeCheatState.SPEED_MULTIPLIER;
+		float multiplier = nativeState.speedMultiplier();
+		float walkingSpeed = snapshot.walkingSpeed() * multiplier;
+		float flyingSpeed = snapshot.flyingSpeed() * multiplier;
 		runOnServer(trackedServer, trackedPlayerId, serverPlayer -> {
 			Abilities abilities = serverPlayer.getAbilities();
 			abilities.setWalkingSpeed(walkingSpeed);
@@ -276,8 +328,16 @@ public final class CheatController {
 		});
 	}
 
+	private static String formatMultiplier(float multiplier) {
+		return String.format(Locale.ROOT, "%.1f", multiplier);
+	}
+
 	private static void showStatus(LocalPlayer player, String feature, boolean enabled) {
 		String state = enabled ? "enabled" : "disabled";
-		player.sendOverlayMessage(Component.translatable("message.shaderzen." + feature + "." + state));
+		showMessage(player, Component.translatable("message.shaderzen." + feature + "." + state));
+	}
+
+	private static void showMessage(LocalPlayer player, Component message) {
+		player.sendOverlayMessage(message);
 	}
 }

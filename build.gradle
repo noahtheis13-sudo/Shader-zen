@@ -75,8 +75,15 @@ tasks.register('jniSmokeTest', JavaExec) {
 	onlyIf { System.getProperty('os.name').toLowerCase().contains('windows') }
 }
 
+tasks.register('configSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.CheatConfigSmoke'
+}
+
 tasks.named('check') {
-	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest')
+	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest'), tasks.named('configSmokeTest')
 }
 
 tasks.named('test') {

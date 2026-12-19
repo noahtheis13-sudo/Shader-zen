@@ -1,0 +1,62 @@
+package de.noahtheis13.shaderzen.client;
+
+import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+
+public final class CheatHud implements HudElement {
+	private final CheatController controller;
+	private final CheatConfig config;
+
+	public CheatHud(CheatController controller, CheatConfig config) {
+		this.controller = controller;
+		this.config = config;
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+		if (!config.hudEnabled()) {
+			return;
+		}
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.player == null || minecraft.gui.screen() != null) {
+			return;
+		}
+		int flags = controller.flags();
+		if ((flags & CheatController.ENABLED_FEATURES) == 0) {
+			return;
+		}
+
+		List<HudLine> lines = new ArrayList<>();
+		lines.add(new HudLine(Component.translatable("hud.shaderzen.title"), 0xFF55FFFF));
+		if ((flags & NativeCheatState.FLY_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.fly"), 0xFF55FF55));
+		}
+		if ((flags & NativeCheatState.SPEED_ENABLED) != 0) {
+			String multiplier = String.format(Locale.ROOT, "%.1f", controller.speedMultiplier());
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.speed", multiplier), 0xFFFFFF55));
+		}
+		if ((flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.fullbright"), 0xFFFFFFFF));
+		}
+		lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
+
+		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);
+		int height = lines.size() * minecraft.font.lineHeight;
+		graphics.fill(2, 2, width + 8, height + 8, 0x80000000);
+		int y = 5;
+		for (HudLine line : lines) {
+			graphics.text(minecraft.font, line.text(), 5, y, line.color(), true);
+			y += minecraft.font.lineHeight;
+		}
+	}
+
+	private record HudLine(Component text, int color) {
+	}
+}

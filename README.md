@@ -7,14 +7,21 @@ Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x6
 | Standardtaste | Funktion | Verhalten |
 | --- | --- | --- |
 | `R` | Fly | Aktiviert den kreativen Flug und stellt beim Ausschalten die vorherigen Flugrechte wieder her. |
-| `V` | Speed | Vervielfacht Lauf- und Fluggeschwindigkeit mit Faktor 2,5 und stellt die ursprünglichen Werte beim Ausschalten wieder her. |
+| `V` | Speed | Schaltet Speed mit der gewählten Stufe ein oder aus und stellt die ursprünglichen Werte beim Ausschalten wieder her. |
+| `N` | Speed-Stufe | Wechselt zwischen **1,5×, 2,5×, 5× und 10×**; bei aktivem Speed wird die neue Stufe sofort angewendet. |
 | `B` | Fullbright | Nutzt einen synchronisierten Nachtsicht-Effekt und stellt einen vorher vorhandenen Nachtsicht-Effekt beim Ausschalten wieder her. |
+| `H` | HUD | Schaltet die Anzeige aktiver Cheats und der aktuellen Speed-Stufe ein oder aus. |
+| `P` | Panik | Deaktiviert alle Cheats und stellt Flugrechte, Geschwindigkeiten und Nachtsicht wieder her. |
 
-Die Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden. Beim Verlassen oder Wechseln der Welt werden aktive Funktionen zurückgesetzt. Auf Multiplayer-Servern zeigt die Mod einen Hinweis an und aktiviert keine Funktionen.
+Die Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden. Aktive Werte werden alle **5 Ticks** geprüft und bei Bedarf korrigiert. Beim Verlassen oder Wechseln der Welt werden aktive Funktionen zurückgesetzt. Auf Multiplayer-Servern zeigt die Mod einen Hinweis an und aktiviert keine Funktionen.
+
+## Konfiguration
+
+Die Datei **`config/shaderzen.json`** speichert die gewählte Speed-Stufe und die HUD-Sichtbarkeit über Neustarts hinweg. Aktive Cheats werden aus Sicherheitsgründen nicht gespeichert. Defekte oder ungültige Konfigurationen fallen auf die Standardwerte **2,5×** und **HUD aktiviert** zurück.
 
 ## Java-/Rust-Aufteilung
 
-Rust besitzt die Aktivierungszustände, Flug- und Speed-Snapshots, den Speed-Faktor sowie das Reapply-Timing. Java übernimmt die Fabric- und Minecraft-Aufrufe, die Nachtsicht-Objekte und die JNI-Bridge. Die Windows-DLL liegt unter `natives/windows-x86_64/shaderzen_native.dll` im JAR, wird beim Start in ein temporäres Verzeichnis entpackt und mit `System.load` geladen.
+Rust besitzt die Aktivierungszustände, Flug- und Speed-Snapshots, die Speed-Stufen sowie das Reapply-Timing. Java übernimmt die Fabric- und Minecraft-Aufrufe, das HUD, die JSON-Konfiguration, die Nachtsicht-Objekte und die JNI-Bridge. Die Windows-DLL liegt unter `natives/windows-x86_64/shaderzen_native.dll` im JAR, wird beim Start in ein temporäres Verzeichnis entpackt und mit `System.load` geladen.
 
 ## Build
 
@@ -28,7 +35,7 @@ sudo apt-get install gcc-mingw-w64-x86-64
 ./gradlew build
 ```
 
-Der Build führt die Rust-Unit-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Für die Verwendung werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3** benötigt.
+Der Build führt die Rust-Unit-Tests und den Konfigurationstest aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Für die Verwendung werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3** benötigt.
 
 ## Lizenz
 
