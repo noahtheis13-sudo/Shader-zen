@@ -82,8 +82,23 @@ tasks.register('configSmokeTest', JavaExec) {
 	mainClass = 'de.noahtheis13.shaderzen.client.CheatConfigSmoke'
 }
 
+tasks.register('fakeLagSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.fakelag.FakeLagStateSmoke'
+}
+
+tasks.register('espMathSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.esp.EspMathSmoke'
+}
+
 tasks.named('check') {
-	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest'), tasks.named('configSmokeTest')
+	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest'), tasks.named('configSmokeTest'),
+			tasks.named('fakeLagSmokeTest'), tasks.named('espMathSmokeTest')
 }
 
 tasks.named('test') {

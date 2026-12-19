@@ -3,7 +3,8 @@
 	"package": "de.noahtheis13.shaderzen.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"XrayBlockStateMixin"
+		"XrayBlockStateMixin",
+		"FakeLagPacketMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

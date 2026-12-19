@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client;
 
+import de.noahtheis13.shaderzen.client.fakelag.FakeLagState;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import de.noahtheis13.shaderzen.client.xray.XrayState;
 import java.util.Locale;
@@ -23,7 +24,7 @@ public final class CheatController {
 	public static final float FAST_BREAK_MULTIPLIER = 3.0F;
 	public static final float HIGH_JUMP_MULTIPLIER = 1.5F;
 	public static final float STEP_HEIGHT_BLOCKS = 2.0F;
-	public static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
+	public static final long ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
 			| NativeCheatState.SPEED_ENABLED
 			| NativeCheatState.FULLBRIGHT_ENABLED
 			| NativeCheatState.NOCLIP_ENABLED
@@ -34,7 +35,10 @@ public final class CheatController {
 			| NativeCheatState.FAST_BREAK_ENABLED
 			| NativeCheatState.AUTO_SPRINT_ENABLED
 			| NativeCheatState.HIGH_JUMP_ENABLED
-			| NativeCheatState.STEP_ENABLED;
+			| NativeCheatState.STEP_ENABLED
+			| NativeCheatState.FAKE_LAG_ENABLED
+			| NativeCheatState.ENTITY_ESP_ENABLED
+			| NativeCheatState.BLOCK_ESP_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
@@ -49,6 +53,7 @@ public final class CheatController {
 		this.config = config;
 		nativeState.setSpeedLevel(config.speedLevelIndex());
 		nativeState.setAutoClickCps(config.autoClickCps());
+		FakeLagState.reset(false);
 		XrayState.configure(false, config.xrayBlockIds());
 	}
 
@@ -316,6 +321,37 @@ public final class CheatController {
 		showStatus(player, "step", enabled);
 	}
 
+	public void toggleFakeLag(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleFakeLag();
+		FakeLagState.setEnabled(enabled, minecraft.getConnection());
+		showStatus(player, "fake_lag", enabled);
+	}
+
+	public void toggleEntityEsp(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleEntityEsp();
+		showStatus(player, "entity_esp", enabled);
+	}
+
+	public void toggleBlockEsp(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleBlockEsp();
+		showStatus(player, "block_esp", enabled);
+	}
+
 	public void toggleAutoClick(Minecraft minecraft) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {
@@ -389,7 +425,7 @@ public final class CheatController {
 	}
 
 	public void panic(Minecraft minecraft) {
-		reset();
+		reset(true);
 		if (minecraft.player != null) {
 			showMessage(minecraft.player, Component.translatable("message.shaderzen.panic"));
 		}
@@ -431,6 +467,7 @@ public final class CheatController {
 				minecraft.gui.screen() == null
 		);
 
+		FakeLagState.tick(minecraft.getConnection(), minecraft.level.getGameTime());
 		handleAutoClick(minecraft, actions);
 		handleAutoSprint(minecraft);
 		if ((actions & NativeCheatState.REAPPLY_REACH) != 0) {
@@ -475,7 +512,7 @@ public final class CheatController {
 		}
 	}
 
-	public int flags() {
+	public long flags() {
 		return nativeState.flags();
 	}
 
@@ -720,11 +757,15 @@ public final class CheatController {
 	}
 
 	private void reset() {
+		reset(false);
+	}
+
+	private void reset(boolean releaseFakeLag) {
 		if (closed) {
 			return;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
-		int flags = nativeState.flags();
+		long flags = nativeState.flags();
 		NativeCheatState.FlySnapshot fly = nativeState.flySnapshot();
 		NativeCheatState.NoclipSnapshot noclip = nativeState.noclipSnapshot();
 		NativeCheatState.ReachSnapshot reach = nativeState.reachSnapshot();
@@ -745,6 +786,7 @@ public final class CheatController {
 				&& trackedServer == minecraft.getSingleplayerServer()
 				&& Objects.equals(playerId, clientPlayer.getUUID());
 
+		FakeLagState.reset(releaseFakeLag);
 		nativeState.reset();
 		if (sameClient && noclip != null) {
 			restoreNoclip(clientPlayer, noclip);

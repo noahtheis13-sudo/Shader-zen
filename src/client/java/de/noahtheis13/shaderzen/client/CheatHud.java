@@ -1,5 +1,7 @@
 package de.noahtheis13.shaderzen.client;
 
+import de.noahtheis13.shaderzen.client.esp.EspHud;
+import de.noahtheis13.shaderzen.client.fakelag.FakeLagState;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +30,7 @@ public final class CheatHud implements HudElement {
 		if (minecraft.player == null || minecraft.gui.screen() != null) {
 			return;
 		}
-		int flags = controller.flags();
+		long flags = controller.flags();
 		if ((flags & CheatController.ENABLED_FEATURES) == 0) {
 			return;
 		}
@@ -72,6 +74,22 @@ public final class CheatHud implements HudElement {
 		if ((flags & NativeCheatState.STEP_ENABLED) != 0) {
 			String height = String.format(Locale.ROOT, "%.1f", CheatController.STEP_HEIGHT_BLOCKS);
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.step", height), 0xFFFFAA55));
+		}
+		if ((flags & NativeCheatState.FAKE_LAG_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.fake_lag",
+					Long.toString(FakeLagState.DELAY_TICKS)
+			), 0xFFFFAA55));
+		}
+		if ((flags & NativeCheatState.ENTITY_ESP_ENABLED) != 0) {
+			String range = String.format(Locale.ROOT, "%.0f", EspHud.ENTITY_RANGE);
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.entity_esp", range), 0xFF55FFFF));
+		}
+		if ((flags & NativeCheatState.BLOCK_ESP_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.block_esp",
+					Integer.toString(EspHud.BLOCK_RANGE)
+			), 0xFFFFFF55));
 		}
 		if ((flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable(

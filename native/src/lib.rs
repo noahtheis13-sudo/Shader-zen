@@ -37,6 +37,9 @@ const REAPPLY_HIGH_JUMP: jint = 67108864;
 const STEP_ENABLED: jint = 134217728;
 const STEP_SNAPSHOT: jint = 268435456;
 const REAPPLY_STEP: jint = 536870912;
+const FAKE_LAG_ENABLED: jlong = 1_i64 << 32;
+const ENTITY_ESP_ENABLED: jlong = 2_i64 << 32;
+const BLOCK_ESP_ENABLED: jlong = 4_i64 << 32;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -80,6 +83,9 @@ struct CheatState {
     auto_sprint_enabled: bool,
     high_jump_enabled: bool,
     step_enabled: bool,
+    fake_lag_enabled: bool,
+    entity_esp_enabled: bool,
+    block_esp_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
     reach_snapshot: Option<ReachSnapshot>,
@@ -109,6 +115,9 @@ impl CheatState {
             auto_sprint_enabled: false,
             high_jump_enabled: false,
             step_enabled: false,
+            fake_lag_enabled: false,
+            entity_esp_enabled: false,
+            block_esp_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
             reach_snapshot: None,
@@ -189,6 +198,20 @@ impl CheatState {
         flags
     }
 
+    fn extended_flag_bits(&self) -> jlong {
+        let mut flags = 0;
+        if self.fake_lag_enabled {
+            flags |= FAKE_LAG_ENABLED;
+        }
+        if self.entity_esp_enabled {
+            flags |= ENTITY_ESP_ENABLED;
+        }
+        if self.block_esp_enabled {
+            flags |= BLOCK_ESP_ENABLED;
+        }
+        flags
+    }
+
     fn any_enabled(&self) -> bool {
         self.fly_enabled
             || self.speed_enabled
@@ -202,6 +225,9 @@ impl CheatState {
             || self.auto_sprint_enabled
             || self.high_jump_enabled
             || self.step_enabled
+            || self.fake_lag_enabled
+            || self.entity_esp_enabled
+            || self.block_esp_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -342,6 +368,24 @@ impl CheatState {
         };
         self.ticks_until_reapply = REAPPLY_INTERVAL;
         self.step_enabled
+    }
+
+    fn toggle_fake_lag(&mut self) -> bool {
+        self.fake_lag_enabled = !self.fake_lag_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.fake_lag_enabled
+    }
+
+    fn toggle_entity_esp(&mut self) -> bool {
+        self.entity_esp_enabled = !self.entity_esp_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.entity_esp_enabled
+    }
+
+    fn toggle_block_esp(&mut self) -> bool {
+        self.block_esp_enabled = !self.block_esp_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.block_esp_enabled
     }
 
     #[cfg(test)]
@@ -485,6 +529,17 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 ) -> jint {
     unsafe { state_from_handle(handle) }
         .map(|state| state.flag_bits())
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeExtendedFlags(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jlong {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.extended_flag_bits())
         .unwrap_or(0)
 }
 
@@ -699,6 +754,39 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
     unsafe { state_from_handle(handle) }
         .and_then(|state| state.step_snapshot)
         .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleFakeLag(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_fake_lag() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleEntityEsp(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_entity_esp() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleBlockEsp(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_block_esp() as jboolean)
+        .unwrap_or(0)
 }
 
 #[no_mangle]
@@ -1033,6 +1121,33 @@ mod tests {
     }
 
     #[test]
+    fn fake_lag_toggle_updates_extended_flags() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_fake_lag());
+        assert_ne!(state.extended_flag_bits() & FAKE_LAG_ENABLED, 0);
+        assert!(!state.toggle_fake_lag());
+        assert_eq!(state.extended_flag_bits() & FAKE_LAG_ENABLED, 0);
+    }
+
+    #[test]
+    fn entity_esp_toggle_updates_extended_flags() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_entity_esp());
+        assert_ne!(state.extended_flag_bits() & ENTITY_ESP_ENABLED, 0);
+        assert!(!state.toggle_entity_esp());
+        assert_eq!(state.extended_flag_bits() & ENTITY_ESP_ENABLED, 0);
+    }
+
+    #[test]
+    fn block_esp_toggle_updates_extended_flags() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_block_esp());
+        assert_ne!(state.extended_flag_bits() & BLOCK_ESP_ENABLED, 0);
+        assert!(!state.toggle_block_esp());
+        assert_eq!(state.extended_flag_bits() & BLOCK_ESP_ENABLED, 0);
+    }
+
+    #[test]
     fn reset_preserves_auto_click_cps() {
         let mut state = CheatState::new();
         state.set_auto_click_cps(20);
@@ -1092,8 +1207,12 @@ mod tests {
         state.toggle_auto_sprint();
         state.toggle_high_jump(0.42);
         state.toggle_step(0.6);
+        state.toggle_fake_lag();
+        state.toggle_entity_esp();
+        state.toggle_block_esp();
         state.reset();
         assert_eq!(state.flag_bits(), 0);
+        assert_eq!(state.extended_flag_bits(), 0);
         assert_eq!(state.ticks_until_reapply, 0);
         assert!(!state.any_enabled());
     }

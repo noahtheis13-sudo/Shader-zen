@@ -84,6 +84,17 @@ public final class NativeCheatStateSmoke {
 			require(!state.toggleStep(2.0F), "Disable Step");
 			require(state.stepSnapshot() == null, "Step snapshot cleared");
 
+			require(state.toggleFakeLag(), "Enable FakeLag");
+			require((state.flags() & NativeCheatState.FAKE_LAG_ENABLED) != 0, "FakeLag extended flag");
+			require(!state.toggleFakeLag(), "Disable FakeLag");
+			require(state.toggleEntityEsp(), "Enable Entity ESP");
+			require((state.flags() & NativeCheatState.ENTITY_ESP_ENABLED) != 0, "Entity ESP extended flag");
+			require(!state.toggleEntityEsp(), "Disable Entity ESP");
+			require(state.toggleBlockEsp(), "Enable Block ESP");
+			require((state.flags() & NativeCheatState.BLOCK_ESP_ENABLED) != 0, "Block ESP extended flag");
+			require(!state.toggleBlockEsp(), "Disable Block ESP");
+			require(state.flags() == 0, "Extended flags cleared after disabling");
+
 			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
 			require(state.setAutoClickCps(99) == 20, "Clamp maximum AutoClick CPS");
 			require(state.setAutoClickCps(4) == 4, "Set AutoClick CPS");
@@ -168,6 +179,9 @@ public final class NativeCheatStateSmoke {
 			state.toggleAutoSprint();
 			state.toggleHighJump(0.42F);
 			state.toggleStep(0.6F);
+			state.toggleFakeLag();
+			state.toggleEntityEsp();
+			state.toggleBlockEsp();
 			state.toggleAutoClick();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");

@@ -35,6 +35,9 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final int STEP_ENABLED = 134217728;
 	public static final int STEP_SNAPSHOT = 268435456;
 	public static final int REAPPLY_STEP = 536870912;
+	public static final long FAKE_LAG_ENABLED = 1L << 32;
+	public static final long ENTITY_ESP_ENABLED = 2L << 32;
+	public static final long BLOCK_ESP_ENABLED = 4L << 32;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -48,8 +51,9 @@ public final class NativeCheatState implements AutoCloseable {
 		}
 	}
 
-	public int flags() {
-		return nativeFlags(requireHandle());
+	public long flags() {
+		long handle = requireHandle();
+		return Integer.toUnsignedLong(nativeFlags(handle)) | nativeExtendedFlags(handle);
 	}
 
 	public boolean toggleFly(boolean mayfly, boolean flying) {
@@ -102,6 +106,18 @@ public final class NativeCheatState implements AutoCloseable {
 
 	public boolean toggleStep(float stepHeight) {
 		return nativeToggleStep(requireHandle(), stepHeight);
+	}
+
+	public boolean toggleFakeLag() {
+		return nativeToggleFakeLag(requireHandle());
+	}
+
+	public boolean toggleEntityEsp() {
+		return nativeToggleEntityEsp(requireHandle());
+	}
+
+	public boolean toggleBlockEsp() {
+		return nativeToggleBlockEsp(requireHandle());
 	}
 
 	public float speedMultiplier() {
@@ -230,6 +246,8 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native int nativeFlags(long handle);
 
+	private static native long nativeExtendedFlags(long handle);
+
 	private static native boolean nativeToggleFly(long handle, boolean mayfly, boolean flying);
 
 	private static native boolean nativeToggleSpeed(long handle, float walkingSpeed, float flyingSpeed);
@@ -260,6 +278,12 @@ public final class NativeCheatState implements AutoCloseable {
 	private static native boolean nativeToggleHighJump(long handle, float jumpStrength);
 
 	private static native boolean nativeToggleStep(long handle, float stepHeight);
+
+	private static native boolean nativeToggleFakeLag(long handle);
+
+	private static native boolean nativeToggleEntityEsp(long handle);
+
+	private static native boolean nativeToggleBlockEsp(long handle);
 
 	private static native float nativeSpeedMultiplier(long handle);
 

@@ -3,7 +3,7 @@
 	"id": "shaderzen",
 	"version": "${version}",
 	"name": "Shader Zen",
-	"description": "Singleplayer cheats with Rust/JNI: fly, speed, fullbright, noclip, xray, reach, NoFall, FastBreak, AutoClick, AutoSprint, HighJump and Step (Windows x64).",
+	"description": "Singleplayer cheats with Rust/JNI: movement, combat, XRay, FakeLag, Entity ESP and Block ESP (Windows x64).",
 	"authors": [
 		"noahtheis13-sudo"
 	],

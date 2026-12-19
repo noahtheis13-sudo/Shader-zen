@@ -1,0 +1,31 @@
+package de.noahtheis13.shaderzen.client.esp;
+
+import net.minecraft.world.phys.Vec3;
+
+public final class EspMathSmoke {
+	private EspMathSmoke() {
+	}
+
+	public static void main(String[] args) {
+		requirePoint(EspMath.project(new Vec3(0.0, 0.0, 0.0), 100, 100), 50, 50, "Center projection");
+		requirePoint(EspMath.project(new Vec3(1.0, 0.0, 0.0), 100, 100), 99, 50, "Right edge projection");
+		requirePoint(EspMath.project(new Vec3(0.0, 1.0, 0.0), 100, 100), 50, 0, "Top edge projection");
+		requirePoint(EspMath.project(new Vec3(-1.0, -1.0, 0.0), 100, 100), 0, 99, "Bottom-left projection");
+		require(EspMath.project(new Vec3(0.0, 0.0, 1.01), 100, 100) == null, "Reject target behind camera");
+		require(EspMath.project(new Vec3(0.0, 0.0, -1.01), 100, 100) == null, "Reject target beyond near plane");
+		require(EspMath.project(new Vec3(1.01, 0.0, 0.0), 100, 100) == null, "Reject target outside screen");
+		require(EspMath.project(new Vec3(Double.NaN, 0.0, 0.0), 100, 100) == null, "Reject non-finite projection");
+		require(EspMath.project(new Vec3(0.0, 0.0, 0.0), 0, 100) == null, "Reject invalid viewport");
+		System.out.println("ESP math smoke test passed.");
+	}
+
+	private static void requirePoint(EspMath.ScreenPoint point, int x, int y, String message) {
+		require(point != null && point.x() == x && point.y() == y, message);
+	}
+
+	private static void require(boolean condition, String message) {
+		if (!condition) {
+			throw new AssertionError(message);
+		}
+	}
+}
