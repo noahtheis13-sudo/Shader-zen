@@ -41,6 +41,14 @@ public final class FakeLagStateSmoke {
 			FakeLagState.setEnabled(false, null);
 
 			FakeLagState.setEnabled(true, null);
+			FakeLagState.shouldDelay(first, 250);
+			FakeLagState.shouldDelay(second, 251);
+			FakeLagState.flush(null);
+			require(FakeLagState.queuedPackets() == 0, "Flush drains packets before immediate combat send");
+			require(FakeLagState.shouldDelay(first, 252), "Flush leaves FakeLag enabled for new movement");
+			FakeLagState.reset(false);
+
+			FakeLagState.setEnabled(true, null);
 			FakeLagState.shouldDelay(first, 300);
 			FakeLagState.reset(false);
 			require(FakeLagState.queuedPackets() == 0, "Reset clears queued packets");

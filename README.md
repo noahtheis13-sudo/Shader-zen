@@ -108,7 +108,7 @@ No Fog fängt ausschließlich `FogRenderer.getBuffer` ab. Bei aktiviertem Flag l
 
 ## FakeLag, ESP und Panik
 
-FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Der Slider im Reiter **Werte** wählt **1–100 Ticks**; bereits wartende Pakete behalten ihre ursprüngliche Freigabezeit, neue Pakete verwenden den aktuellen Wert. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
+FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Der Slider im Reiter **Werte** wählt **1–100 Ticks**; bereits wartende Pakete behalten ihre ursprüngliche Freigabezeit, neue Pakete verwenden den aktuellen Wert. Vor den direkten AutoCrit-Bewegungspaketen werden wartende Pakete derselben Verbindung in FIFO-Reihenfolge ausgegeben, damit ältere Movement-Pakete nicht erst nach dem kritischen Treffer ankommen. Die Crit-Pakete selbst werden über `Connection.send` gesendet und vom Listener-Mixin nicht verzögert. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
 
 Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
 

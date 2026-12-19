@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client;
 
+import de.noahtheis13.shaderzen.client.fakelag.FakeLagState;
 import de.noahtheis13.shaderzen.client.inventory.InventoryUtils;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.function.Supplier;
@@ -69,6 +70,7 @@ public final class CombatAttackState {
 		if ((currentFlags & NativeCheatState.AUTO_CRIT_ENABLED) != 0 && minecraft.getConnection() != null) {
 			attack.crit = true;
 			attack.wasSprinting = player.isSprinting();
+			FakeLagState.flush(minecraft.getConnection());
 			Connection connection = minecraft.getConnection().getConnection();
 			if (attack.wasSprinting) {
 				connection.send(new ServerboundPlayerCommandPacket(

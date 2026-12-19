@@ -62,6 +62,14 @@ public final class FakeLagState {
 		return true;
 	}
 
+	public static void flush(ClientPacketListener connection) {
+		if (!enabled || QUEUE.isEmpty() || (owner != null && connection != null && connection != owner)) {
+			return;
+		}
+		ClientPacketListener target = owner != null ? owner : connection;
+		release(target, drainAll());
+	}
+
 	public static void tick(ClientPacketListener connection, long gameTime) {
 		if (!enabled) {
 			return;
@@ -73,13 +81,14 @@ public final class FakeLagState {
 		if (connection == null) {
 			return;
 		}
+		boolean previousReleasing = releasing;
 		releasing = true;
 		try {
 			for (Packet<?> packet : drainDue(gameTime)) {
 				connection.send(packet);
 			}
 		} finally {
-			releasing = false;
+			releasing = previousReleasing;
 		}
 	}
 
@@ -112,13 +121,14 @@ public final class FakeLagState {
 		if (connection == null) {
 			return;
 		}
+		boolean previousReleasing = releasing;
 		releasing = true;
 		try {
 			for (Packet<?> packet : packets) {
 				connection.send(packet);
 			}
 		} finally {
-			releasing = false;
+			releasing = previousReleasing;
 		}
 	}
 
