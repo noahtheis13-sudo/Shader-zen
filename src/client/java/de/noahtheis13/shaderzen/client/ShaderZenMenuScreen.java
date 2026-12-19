@@ -309,7 +309,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		int activeCount = Long.bitCount(controller.flags() & CheatController.ENABLED_FEATURES);
 		if (windowWidth > 480) {
-			Component status = Component.translatable("menu.shaderzen.active_count", activeCount, 28);
+			Component status = Component.translatable("menu.shaderzen.active_count", activeCount, 30);
 			int statusWidth = font.width(status) + 16;
 			int statusX = windowX + windowWidth - statusWidth - 14;
 			graphics.fill(statusX, windowY + 15, statusX + statusWidth, windowY + 37,
@@ -513,7 +513,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int y = pageY();
 		int rightY = twoColumns ? y : y + cardHeight(6) + ROW_GAP;
 		addCard(left, y, columnWidth, 6, "menu.shaderzen.section.automation");
-		addCard(right, rightY, columnWidth, 5, "menu.shaderzen.section.combat_world");
+		addCard(right, rightY, columnWidth, 7, "menu.shaderzen.section.combat_world");
 		addToggle(left, y, 0, "auto_crit", NativeCheatState.AUTO_CRIT_ENABLED, controller::toggleAutoCrit);
 		addToggle(left, y, 1, "auto_breach_swap", NativeCheatState.AUTO_BREACH_SWAP_ENABLED, controller::toggleAutoBreachSwap);
 		addToggle(left, y, 2, "auto_mace", NativeCheatState.AUTO_MACE_ENABLED, controller::toggleAutoMace);
@@ -525,9 +525,11 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 2, "auto_attack", NativeCheatState.AUTO_ATTACK_ENABLED, controller::toggleAutoAttack);
 		addToggle(right, rightY, 3, "auto_craft", NativeCheatState.AUTO_CRAFT_ENABLED, controller::toggleAutoCraft);
 		addToggle(right, rightY, 4, "anti_hunger", NativeCheatState.ANTI_HUNGER_ENABLED, controller::toggleAntiHunger);
+		addToggle(right, rightY, 5, "auto_respawn", NativeCheatState.AUTO_RESPAWN_ENABLED, controller::toggleAutoRespawn);
+		addToggle(right, rightY, 6, "anti_afk", NativeCheatState.ANTI_AFK_ENABLED, controller::toggleAntiAfk);
 		int recipeY = twoColumns
-				? y + Math.max(cardHeight(6), cardHeight(5)) + ROW_GAP
-				: rightY + cardHeight(5) + ROW_GAP;
+				? y + Math.max(cardHeight(6), cardHeight(7)) + ROW_GAP
+				: rightY + cardHeight(7) + ROW_GAP;
 		addCardWithHeight(contentX, recipeY, contentWidth, 88, "menu.shaderzen.section.recipe");
 		recipeEditor = new EditBox(
 				font,

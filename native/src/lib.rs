@@ -53,6 +53,8 @@ const AUTO_STUN_SLAM_ENABLED: jlong = 4096_i64 << 32;
 const AIM_ASSIST_ENABLED: jlong = 8192_i64 << 32;
 const ANTI_HUNGER_ENABLED: jlong = 16384_i64 << 32;
 const NO_FOG_ENABLED: jlong = 32768_i64 << 32;
+const AUTO_RESPAWN_ENABLED: jlong = 65536_i64 << 32;
+const ANTI_AFK_ENABLED: jlong = 131072_i64 << 32;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -112,6 +114,8 @@ struct CheatState {
     aim_assist_enabled: bool,
     anti_hunger_enabled: bool,
     no_fog_enabled: bool,
+    auto_respawn_enabled: bool,
+    anti_afk_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
     reach_snapshot: Option<ReachSnapshot>,
@@ -157,6 +161,8 @@ impl CheatState {
             aim_assist_enabled: false,
             anti_hunger_enabled: false,
             no_fog_enabled: false,
+            auto_respawn_enabled: false,
+            anti_afk_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
             reach_snapshot: None,
@@ -287,6 +293,12 @@ impl CheatState {
         if self.no_fog_enabled {
             flags |= NO_FOG_ENABLED;
         }
+        if self.auto_respawn_enabled {
+            flags |= AUTO_RESPAWN_ENABLED;
+        }
+        if self.anti_afk_enabled {
+            flags |= ANTI_AFK_ENABLED;
+        }
         flags
     }
 
@@ -319,6 +331,8 @@ impl CheatState {
             || self.aim_assist_enabled
             || self.anti_hunger_enabled
             || self.no_fog_enabled
+            || self.auto_respawn_enabled
+            || self.anti_afk_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -561,6 +575,18 @@ impl CheatState {
         self.no_fog_enabled = !self.no_fog_enabled;
         self.ticks_until_reapply = REAPPLY_INTERVAL;
         self.no_fog_enabled
+    }
+
+    fn toggle_auto_respawn(&mut self) -> bool {
+        self.auto_respawn_enabled = !self.auto_respawn_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_respawn_enabled
+    }
+
+    fn toggle_anti_afk(&mut self) -> bool {
+        self.anti_afk_enabled = !self.anti_afk_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.anti_afk_enabled
     }
 
     #[cfg(test)]
@@ -1108,6 +1134,28 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 }
 
 #[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoRespawn(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_respawn() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAntiAfk(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_anti_afk() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNoclipSnapshot(
     _env: *mut c_void,
     _class: *mut c_void,
@@ -1489,7 +1537,7 @@ mod tests {
     #[test]
     fn automation_toggles_use_extended_flags() {
         let mut state = CheatState::new();
-        let toggles: [(fn(&mut CheatState) -> bool, jlong); 13] = [
+        let toggles: [(fn(&mut CheatState) -> bool, jlong); 15] = [
             (CheatState::toggle_auto_crit, AUTO_CRIT_ENABLED),
             (
                 CheatState::toggle_auto_breach_swap,
@@ -1506,6 +1554,8 @@ mod tests {
             (CheatState::toggle_aim_assist, AIM_ASSIST_ENABLED),
             (CheatState::toggle_anti_hunger, ANTI_HUNGER_ENABLED),
             (CheatState::toggle_no_fog, NO_FOG_ENABLED),
+            (CheatState::toggle_auto_respawn, AUTO_RESPAWN_ENABLED),
+            (CheatState::toggle_anti_afk, ANTI_AFK_ENABLED),
         ];
         for (toggle, flag) in toggles {
             assert!(toggle(&mut state));
@@ -1531,6 +1581,8 @@ mod tests {
         state.toggle_aim_assist();
         state.toggle_anti_hunger();
         state.toggle_no_fog();
+        state.toggle_auto_respawn();
+        state.toggle_anti_afk();
         assert!(state.any_enabled());
         state.reset();
         assert_eq!(state.extended_flag_bits(), 0);
@@ -1604,6 +1656,8 @@ mod tests {
         state.toggle_aim_assist();
         state.toggle_anti_hunger();
         state.toggle_no_fog();
+        state.toggle_auto_respawn();
+        state.toggle_anti_afk();
         state.reset();
         assert_eq!(state.flag_bits(), 0);
         assert_eq!(state.extended_flag_bits(), 0);

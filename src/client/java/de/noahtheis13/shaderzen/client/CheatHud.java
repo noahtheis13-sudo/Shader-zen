@@ -48,6 +48,12 @@ public final class CheatHud implements HudElement {
 		if ((flags & NativeCheatState.NO_FOG_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.no_fog"), 0xFF55FFFF));
 		}
+		if ((flags & NativeCheatState.AUTO_RESPAWN_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.auto_respawn"), 0xFF55FF55));
+		}
+		if ((flags & NativeCheatState.ANTI_AFK_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.anti_afk"), 0xFF55AAFF));
+		}
 		if ((flags & NativeCheatState.NOCLIP_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.noclip"), 0xFF55FFFF));
 		}

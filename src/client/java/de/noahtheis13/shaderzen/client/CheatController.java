@@ -9,9 +9,11 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -49,12 +51,15 @@ public final class CheatController {
 			| NativeCheatState.AUTO_STUN_SLAM_ENABLED
 			| NativeCheatState.AIM_ASSIST_ENABLED
 			| NativeCheatState.ANTI_HUNGER_ENABLED
-			| NativeCheatState.NO_FOG_ENABLED;
+			| NativeCheatState.NO_FOG_ENABLED
+			| NativeCheatState.AUTO_RESPAWN_ENABLED
+			| NativeCheatState.ANTI_AFK_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
 	private final ServerAutomation automation;
 	private final MasterToggleState masterToggle = new MasterToggleState();
+	private final ClientActivityState clientActivity = new ClientActivityState();
 	private UUID masterPlayerId;
 	private IntegratedServer masterServer;
 	private boolean suppressStatusMessages;
@@ -510,6 +515,16 @@ public final class CheatController {
 		showStatus(player, "no_fog", enabled);
 	}
 
+	public void toggleAutoRespawn(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_respawn", nativeState::toggleAutoRespawn);
+		clientActivity.reset();
+	}
+
+	public void toggleAntiAfk(Minecraft minecraft) {
+		toggleSimple(minecraft, "anti_afk", nativeState::toggleAntiAfk);
+		clientActivity.reset();
+	}
+
 	private void toggleSimple(Minecraft minecraft, String feature, Supplier<Boolean> toggle) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {
@@ -673,6 +688,8 @@ public final class CheatController {
 		restoreFeature(minecraft, savedFlags, NativeCheatState.AIM_ASSIST_ENABLED, this::toggleAimAssist);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.ANTI_HUNGER_ENABLED, this::toggleAntiHunger);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.NO_FOG_ENABLED, this::toggleNoFog);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_RESPAWN_ENABLED, this::toggleAutoRespawn);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.ANTI_AFK_ENABLED, this::toggleAntiAfk);
 	}
 
 	private void restoreFeature(Minecraft minecraft, long savedFlags, long flag, Consumer<Minecraft> toggle) {
@@ -709,6 +726,7 @@ public final class CheatController {
 			trackedServer = currentServer;
 		}
 
+		handleClientActivity(minecraft, player, activeFlags);
 		AimAssistState.tick(minecraft, config, activeFlags);
 		Abilities abilities = player.getAbilities();
 		MobEffectInstance nightVision = player.getEffect(MobEffects.NIGHT_VISION);
@@ -880,6 +898,24 @@ public final class CheatController {
 
 	private static float baseValue(AttributeInstance instance, float fallback) {
 		return instance == null ? fallback : (float) instance.getBaseValue();
+	}
+
+	private void handleClientActivity(Minecraft minecraft, LocalPlayer player, long flags) {
+		boolean deathScreen = minecraft.gui.screen() instanceof DeathScreen;
+		boolean hardcore = minecraft.level != null && minecraft.level.getLevelData().isHardcore();
+		if (clientActivity.shouldRespawn(
+				deathScreen && !hardcore && (flags & NativeCheatState.AUTO_RESPAWN_ENABLED) != 0
+		)) {
+			player.respawn();
+		}
+		boolean antiAfkReady = (flags & NativeCheatState.ANTI_AFK_ENABLED) != 0
+				&& player.isAlive()
+				&& player.input != null
+				&& player.input.keyPresses != null
+				&& minecraft.getConnection() != null;
+		if (clientActivity.shouldSendAntiAfk(antiAfkReady)) {
+			minecraft.getConnection().send(new ServerboundPlayerInputPacket(player.input.keyPresses));
+		}
 	}
 
 	private void handleAutoClick(Minecraft minecraft, int actions) {
@@ -1074,6 +1110,7 @@ public final class CheatController {
 		clearMasterToggle();
 		Minecraft minecraft = Minecraft.getInstance();
 		long flags = nativeState.flags();
+		clientActivity.reset();
 		NativeCheatState.FlySnapshot fly = nativeState.flySnapshot();
 		NativeCheatState.NoclipSnapshot noclip = nativeState.noclipSnapshot();
 		NativeCheatState.ReachSnapshot reach = nativeState.reachSnapshot();

@@ -132,6 +132,12 @@ public final class NativeCheatStateSmoke {
 			require(state.toggleNoFog(), "Enable NoFog");
 			require((state.flags() & NativeCheatState.NO_FOG_ENABLED) != 0, "NoFog flag");
 			require(!state.toggleNoFog(), "Disable NoFog");
+			require(state.toggleAutoRespawn(), "Enable AutoRespawn");
+			require((state.flags() & NativeCheatState.AUTO_RESPAWN_ENABLED) != 0, "AutoRespawn flag");
+			require(!state.toggleAutoRespawn(), "Disable AutoRespawn");
+			require(state.toggleAntiAfk(), "Enable AntiAFK");
+			require((state.flags() & NativeCheatState.ANTI_AFK_ENABLED) != 0, "AntiAFK flag");
+			require(!state.toggleAntiAfk(), "Disable AntiAFK");
 			require(state.flags() == 0, "Extended flags cleared after disabling");
 
 			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
@@ -235,6 +241,8 @@ public final class NativeCheatStateSmoke {
 			state.toggleAimAssist();
 			state.toggleAntiHunger();
 			state.toggleNoFog();
+			state.toggleAutoRespawn();
+			state.toggleAntiAfk();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
 			require(state.flySnapshot() == null && state.speedSnapshot() == null, "Reset clears fly and speed snapshots");

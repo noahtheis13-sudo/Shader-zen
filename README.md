@@ -14,7 +14,7 @@ Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 1. **Cheats:** allgemeine Funktionen einschließlich HUD einzeln ein- und ausschalten.
 2. **Werte:** allgemeine Stufen durch Klicken wechseln; **FakeLag**, **AutoClick**, **Kill Aura CPS**, **AutoEat**, **AutoTotem** und **AutoCraft** besitzen Slider für frei wählbare Werte. Aktive Funktionen übernehmen neue Werte sofort; bei FakeLag gilt die neue Verzögerung für neu eingehende Movement-Pakete.
 3. **Blöcke:** gemeinsame XRay-/Block-ESP-Liste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
-4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, No Fog, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
+4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, No Fog, AutoRespawn, AntiAFK, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
 Das **Shader Zen Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
@@ -29,6 +29,8 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 | Speed | Vervielfacht Lauf- und Fluggeschwindigkeit. | **1,5×, 2,5×, 5×, 10×** |
 | Fullbright | Nutzt synchronisierte Nachtsicht und stellt einen vorherigen Effekt wieder her. | an/aus |
 | No Fog | Verwendet beim Rendern den vorhandenen leeren Fog-Buffer für Welt und Umgebung, ohne den globalen vanilla Fog-Schalter zu verändern. Deaktivierung und Panik stellen den normalen Buffer im nächsten Frame wieder her. | an/aus |
+| AutoRespawn | Sendet auf dem Todesbildschirm `LocalPlayer.respawn()` und wiederholt den Versuch höchstens alle **20 Ticks**, falls der Bildschirm offen bleibt. Im Hardcore-Modus bleibt die Funktion inaktiv. | an/aus |
+| AntiAFK | Sendet sofort und danach alle **200 Ticks** den aktuellen `ServerboundPlayerInputPacket`, ohne Position, Blickrichtung oder Angriff-Cooldown zu verändern. | an/aus |
 | NoClip | Deaktiviert Kollisionen und aktiviert Flugbewegung; Fly und NoClip lösen einander sauber ab. | an/aus |
 | XRay | Blendet alle Blöcke außer den konfigurierten Zielblöcken aus. | an/aus, Blockliste |
 | Reach | Vervielfacht Block- und Entitätsreichweite. | **1,25×, 1,5×, 1,75×, 2×** |
@@ -110,13 +112,15 @@ Anti Hunger fängt `Player.causeFoodExhaustion` und `FoodData.tick` über zwei M
 
 No Fog fängt ausschließlich `FogRenderer.getBuffer` ab. Bei aktiviertem Flag liefert der Mixin für `NONE` und `WORLD` denselben leeren Buffer wie der eingebaute deaktivierte Fog-Zustand (`emptyBuffer.slice(0, FOG_UBO_SIZE)`). Der statische vanilla `fogEnabled`-Wert wird nicht umgeschaltet, daher ist kein Snapshot und keine spätere Wiederherstellung dieses Werts nötig. Sobald das volatile Java-Flag durch Ausschalten, Weltwechsel oder Panik auf `false` steht, verwendet der nächste Buffer-Aufruf wieder die normale vanilla-Auswahl.
 
+AutoRespawn und AntiAFK verwenden den clientseitigen `ClientActivityState`. AutoRespawn reagiert nur auf einen vorhandenen `DeathScreen` außerhalb des Hardcore-Modus; ein neuer Todesbildschirm löst sofort aus, weitere Versuche sind auf 20 Ticks begrenzt. AntiAFK sendet den aktuellen Input über den normalen Client-Packet-Listener. Dadurch wird die vanilla Server-Aktivitätszeit aktualisiert, ohne eine Movement-Queue zu betreten, die Position zu verändern oder wie ein Punch-Paket den Angriff-Cooldown zurückzusetzen. Beim Ausschalten, Weltwechsel und Panik werden beide Timer zurückgesetzt.
+
 ## FakeLag, ESP und Panik
 
 FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Der Slider im Reiter **Werte** wählt **1–100 Ticks**; bereits wartende Pakete behalten ihre ursprüngliche Freigabezeit, neue Pakete verwenden den aktuellen Wert. Vor den direkten AutoCrit-Bewegungspaketen werden wartende Pakete derselben Verbindung in FIFO-Reihenfolge ausgegeben, damit ältere Movement-Pakete nicht erst nach dem kritischen Treffer ankommen. Die Crit-Pakete selbst werden über `Connection.send` gesendet und vom Listener-Mixin nicht verzögert. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
 
 Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
 
-Der Reset für `M` und den Menü-Panik-Button deaktiviert alle nativen Flags einschließlich Anti Hunger und No Fog, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen. `M` speichert die vorherige Auswahl erst nach diesem Reset für die spätere Wiederherstellung; der Menü-Panik-Button verwirft sie stattdessen.
+Der Reset für `M` und den Menü-Panik-Button deaktiviert alle nativen Flags einschließlich Anti Hunger, No Fog, AutoRespawn und AntiAFK, setzt deren Client-Timer zurück, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen. `M` speichert die vorherige Auswahl erst nach diesem Reset für die spätere Wiederherstellung; der Menü-Panik-Button verwirft sie stattdessen.
 
 ## Java-/Rust-Aufteilung
 
@@ -132,7 +136,7 @@ sudo apt-get install gcc-mingw-w64-x86-64
 ./gradlew build
 ```
 
-Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Aim-Assist-Mathematik-, FakeLag-, ESP-Mathematik-, Inventory- und Server-Automation-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
+Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Aim-Assist-Mathematik-, FakeLag-, Client-Activity-, ESP-Mathematik-, Inventory- und Server-Automation-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
 
 ## Lizenz
 
