@@ -1,9 +1,27 @@
-# Example Mod
+# Shader Zen
 
-## Setup
+Fabric-Cheat-Mod für **Minecraft 26.3**, ausschließlich für Singleplayer-Welten.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+## Funktionen
 
-## License
+| Standardtaste | Funktion | Verhalten |
+| --- | --- | --- |
+| `R` | Fly | Aktiviert den kreativen Flug und stellt beim Ausschalten die vorherigen Flugrechte wieder her. |
+| `V` | Speed | Vervielfacht Lauf- und Fluggeschwindigkeit mit Faktor 2,5 und stellt die ursprünglichen Werte beim Ausschalten wieder her. |
+| `B` | Fullbright | Nutzt einen synchronisierten Nachtsicht-Effekt und stellt einen vorher vorhandenen Nachtsicht-Effekt beim Ausschalten wieder her. |
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+Die Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden. Beim Verlassen oder Wechseln der Welt werden aktive Funktionen zurückgesetzt. Auf Multiplayer-Servern zeigt die Mod einen Hinweis an und aktiviert keine Funktionen.
+
+## Build
+
+Voraussetzung ist **Java 25**.
+
+```bash
+./gradlew build
+```
+
+Das Mod-JAR wird unter `build/libs/shader-zen-1.0.0.jar` erzeugt. Für die Verwendung werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3** benötigt.
+
+## Lizenz
+
+CC0-1.0, entsprechend der Fabric-Projektvorlage.

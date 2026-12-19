@@ -1,0 +1,13 @@
+{
+	"key.category.shaderzen.cheats": "Shader Zen",
+	"key.shaderzen.fly": "Toggle fly",
+	"key.shaderzen.speed": "Toggle speed",
+	"key.shaderzen.fullbright": "Toggle fullbright",
+	"message.shaderzen.fly.enabled": "Fly enabled",
+	"message.shaderzen.fly.disabled": "Fly disabled",
+	"message.shaderzen.speed.enabled": "Speed enabled (2.5×)",
+	"message.shaderzen.speed.disabled": "Speed disabled",
+	"message.shaderzen.fullbright.enabled": "Fullbright enabled",
+	"message.shaderzen.fullbright.disabled": "Fullbright disabled",
+	"message.shaderzen.singleplayer_only": "Shader Zen is only available in singleplayer."
+}
