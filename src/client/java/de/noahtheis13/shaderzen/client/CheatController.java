@@ -20,13 +20,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
 public final class CheatController {
+	public static final float FAST_BREAK_MULTIPLIER = 3.0F;
 	public static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
 			| NativeCheatState.SPEED_ENABLED
 			| NativeCheatState.FULLBRIGHT_ENABLED
 			| NativeCheatState.NOCLIP_ENABLED
 			| NativeCheatState.XRAY_ENABLED
 			| NativeCheatState.AUTO_CLICK_ENABLED
-			| NativeCheatState.REACH_ENABLED;
+			| NativeCheatState.REACH_ENABLED
+			| NativeCheatState.NO_FALL_ENABLED
+			| NativeCheatState.FAST_BREAK_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
@@ -193,6 +196,54 @@ public final class CheatController {
 		showStatus(player, "reach", enabled);
 	}
 
+	public void toggleNoFall(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.noFallSnapshot();
+		float fallDamageMultiplier = baseValue(
+				player.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER),
+				(float) Attributes.FALL_DAMAGE_MULTIPLIER.value().getDefaultValue()
+		);
+		boolean enabled = nativeState.toggleNoFall(fallDamageMultiplier);
+
+		if (enabled) {
+			applyNoFall(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyNoFall(serverPlayer));
+		} else if (snapshot != null) {
+			restoreNoFall(player, snapshot);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreNoFall(serverPlayer, snapshot));
+		}
+
+		showStatus(player, "no_fall", enabled);
+	}
+
+	public void toggleFastBreak(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.fastBreakSnapshot();
+		float blockBreakSpeed = baseValue(
+				player.getAttribute(Attributes.BLOCK_BREAK_SPEED),
+				(float) Attributes.BLOCK_BREAK_SPEED.value().getDefaultValue()
+		);
+		boolean enabled = nativeState.toggleFastBreak(blockBreakSpeed);
+
+		if (enabled) {
+			applyFastBreak(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyFastBreak(serverPlayer));
+		} else if (snapshot != null) {
+			restoreFastBreak(player, snapshot);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreFastBreak(serverPlayer, snapshot));
+		}
+
+		showStatus(player, "fast_break", enabled);
+	}
+
 	public void toggleAutoClick(Minecraft minecraft) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {
@@ -313,6 +364,14 @@ public final class CheatController {
 			applyReach(player);
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
 		}
+		if ((actions & NativeCheatState.REAPPLY_NO_FALL) != 0) {
+			applyNoFall(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyNoFall(serverPlayer));
+		}
+		if ((actions & NativeCheatState.REAPPLY_FAST_BREAK) != 0) {
+			applyFastBreak(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyFastBreak(serverPlayer));
+		}
 		if ((nativeState.flags() & NativeCheatState.NOCLIP_ENABLED) != 0) {
 			applyNoclip(player);
 		}
@@ -376,6 +435,39 @@ public final class CheatController {
 		AttributeInstance entityRange = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
 		if (entityRange != null) {
 			entityRange.setBaseValue(snapshot.entityRange());
+		}
+	}
+
+	private void applyNoFall(Player player) {
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.noFallSnapshot();
+		if (snapshot == null) {
+			return;
+		}
+		setBaseValue(player.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER), 0.0F);
+	}
+
+	private static void restoreNoFall(Player player, NativeCheatState.AttributeSnapshot snapshot) {
+		setBaseValue(player.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER), snapshot.value());
+	}
+
+	private void applyFastBreak(Player player) {
+		NativeCheatState.AttributeSnapshot snapshot = nativeState.fastBreakSnapshot();
+		if (snapshot == null) {
+			return;
+		}
+		setBaseValue(
+				player.getAttribute(Attributes.BLOCK_BREAK_SPEED),
+				snapshot.value() * FAST_BREAK_MULTIPLIER
+		);
+	}
+
+	private static void restoreFastBreak(Player player, NativeCheatState.AttributeSnapshot snapshot) {
+		setBaseValue(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), snapshot.value());
+	}
+
+	private static void setBaseValue(AttributeInstance instance, float value) {
+		if (instance != null) {
+			instance.setBaseValue(value);
 		}
 	}
 
@@ -517,6 +609,8 @@ public final class CheatController {
 		NativeCheatState.FlySnapshot fly = nativeState.flySnapshot();
 		NativeCheatState.NoclipSnapshot noclip = nativeState.noclipSnapshot();
 		NativeCheatState.ReachSnapshot reach = nativeState.reachSnapshot();
+		NativeCheatState.AttributeSnapshot noFall = nativeState.noFallSnapshot();
+		NativeCheatState.AttributeSnapshot fastBreak = nativeState.fastBreakSnapshot();
 		NativeCheatState.SpeedSnapshot speed = nativeState.speedSnapshot();
 		MobEffectInstance previous = previousNightVision;
 		boolean restoreFullbright = (flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0;
@@ -535,6 +629,12 @@ public final class CheatController {
 		}
 		if (sameClient && reach != null) {
 			restoreReach(clientPlayer, reach);
+		}
+		if (sameClient && noFall != null) {
+			restoreNoFall(clientPlayer, noFall);
+		}
+		if (sameClient && fastBreak != null) {
+			restoreFastBreak(clientPlayer, fastBreak);
 		}
 		if (restoreAutoClick) {
 			minecraft.options.keyAttack.setDown(previousAttackKeyDown);
@@ -559,6 +659,12 @@ public final class CheatController {
 			}
 			if (reach != null) {
 				restoreReach(serverPlayer, reach);
+			}
+			if (noFall != null) {
+				restoreNoFall(serverPlayer, noFall);
+			}
+			if (fastBreak != null) {
+				restoreFastBreak(serverPlayer, fastBreak);
 			}
 			if (speed != null) {
 				restoreSpeed(serverPlayer, speed);

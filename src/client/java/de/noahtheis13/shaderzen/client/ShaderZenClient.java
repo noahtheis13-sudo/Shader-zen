@@ -22,6 +22,8 @@ public class ShaderZenClient implements ClientModInitializer {
 	private KeyMapping noclipKey;
 	private KeyMapping xrayKey;
 	private KeyMapping reachKey;
+	private KeyMapping noFallKey;
+	private KeyMapping fastBreakKey;
 	private KeyMapping autoClickKey;
 	private KeyMapping reachLevelKey;
 	private KeyMapping autoClickCpsKey;
@@ -65,6 +67,18 @@ public class ShaderZenClient implements ClientModInitializer {
 				"key.shaderzen.reach",
 				InputConstants.Type.KEYBOARD,
 				InputConstants.KEY_K,
+				CATEGORY
+		));
+		noFallKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.no_fall",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_I,
+				CATEGORY
+		));
+		fastBreakKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.fast_break",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_Z,
 				CATEGORY
 		));
 		autoClickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -127,6 +141,12 @@ public class ShaderZenClient implements ClientModInitializer {
 		}
 		while (reachKey.consumeClick()) {
 			controller.toggleReach(minecraft);
+		}
+		while (noFallKey.consumeClick()) {
+			controller.toggleNoFall(minecraft);
+		}
+		while (fastBreakKey.consumeClick()) {
+			controller.toggleFastBreak(minecraft);
 		}
 		while (autoClickKey.consumeClick()) {
 			controller.toggleAutoClick(minecraft);

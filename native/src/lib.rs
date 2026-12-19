@@ -24,6 +24,12 @@ const AUTO_CLICK_ACTION: jint = 8192;
 const REACH_ENABLED: jint = 16384;
 const REACH_SNAPSHOT: jint = 32768;
 const REAPPLY_REACH: jint = 65536;
+const NO_FALL_ENABLED: jint = 131072;
+const NO_FALL_SNAPSHOT: jint = 262144;
+const REAPPLY_NO_FALL: jint = 524288;
+const FAST_BREAK_ENABLED: jint = 1048576;
+const FAST_BREAK_SNAPSHOT: jint = 2097152;
+const REAPPLY_FAST_BREAK: jint = 4194304;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -62,9 +68,13 @@ struct CheatState {
     xray_enabled: bool,
     auto_click_enabled: bool,
     reach_enabled: bool,
+    no_fall_enabled: bool,
+    fast_break_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
     reach_snapshot: Option<ReachSnapshot>,
+    no_fall_snapshot: Option<jfloat>,
+    fast_break_snapshot: Option<jfloat>,
     speed_snapshot: Option<SpeedSnapshot>,
     speed_level_index: usize,
     auto_click_cps: jint,
@@ -82,9 +92,13 @@ impl CheatState {
             xray_enabled: false,
             auto_click_enabled: false,
             reach_enabled: false,
+            no_fall_enabled: false,
+            fast_break_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
             reach_snapshot: None,
+            no_fall_snapshot: None,
+            fast_break_snapshot: None,
             speed_snapshot: None,
             speed_level_index: DEFAULT_SPEED_LEVEL_INDEX,
             auto_click_cps: 8,
@@ -116,6 +130,12 @@ impl CheatState {
         if self.reach_enabled {
             flags |= REACH_ENABLED;
         }
+        if self.no_fall_enabled {
+            flags |= NO_FALL_ENABLED;
+        }
+        if self.fast_break_enabled {
+            flags |= FAST_BREAK_ENABLED;
+        }
         if self.fly_snapshot.is_some() {
             flags |= FLY_SNAPSHOT;
         }
@@ -128,6 +148,12 @@ impl CheatState {
         if self.reach_snapshot.is_some() {
             flags |= REACH_SNAPSHOT;
         }
+        if self.no_fall_snapshot.is_some() {
+            flags |= NO_FALL_SNAPSHOT;
+        }
+        if self.fast_break_snapshot.is_some() {
+            flags |= FAST_BREAK_SNAPSHOT;
+        }
         flags
     }
 
@@ -139,6 +165,8 @@ impl CheatState {
             || self.xray_enabled
             || self.auto_click_enabled
             || self.reach_enabled
+            || self.no_fall_enabled
+            || self.fast_break_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -231,6 +259,28 @@ impl CheatState {
         self.reach_enabled
     }
 
+    fn toggle_no_fall(&mut self, fall_damage_multiplier: jfloat) -> bool {
+        self.no_fall_enabled = !self.no_fall_enabled;
+        self.no_fall_snapshot = if self.no_fall_enabled {
+            Some(fall_damage_multiplier)
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.no_fall_enabled
+    }
+
+    fn toggle_fast_break(&mut self, block_break_speed: jfloat) -> bool {
+        self.fast_break_enabled = !self.fast_break_enabled;
+        self.fast_break_snapshot = if self.fast_break_enabled {
+            Some(block_break_speed)
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.fast_break_enabled
+    }
+
     #[cfg(test)]
     fn tick(
         &mut self,
@@ -277,6 +327,12 @@ impl CheatState {
         }
         self.ticks_until_reapply = REAPPLY_INTERVAL;
 
+        if self.no_fall_enabled {
+            actions |= REAPPLY_NO_FALL;
+        }
+        if self.fast_break_enabled {
+            actions |= REAPPLY_FAST_BREAK;
+        }
         if self.reach_enabled {
             actions |= REAPPLY_REACH;
         }
@@ -471,6 +527,52 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
         .and_then(|state| state.reach_snapshot)
         .map(pack_reach_snapshot)
         .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleNoFall(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    fall_damage_multiplier: jfloat,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_no_fall(fall_damage_multiplier) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNoFallSnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jfloat {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.no_fall_snapshot)
+        .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleFastBreak(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    block_break_speed: jfloat,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_fast_break(block_break_speed) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeFastBreakSnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jfloat {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.fast_break_snapshot)
+        .unwrap_or(0.0)
 }
 
 #[no_mangle]
@@ -734,6 +836,37 @@ mod tests {
     }
 
     #[test]
+    fn no_fall_toggle_stores_snapshot_and_reapplies() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_no_fall(1.0));
+        assert_eq!(state.no_fall_snapshot, Some(1.0));
+        assert_ne!(state.flag_bits() & NO_FALL_SNAPSHOT, 0);
+        state.ticks_until_reapply = 1;
+        let actions = state.tick(false, true, 0.1, 0.05, -1);
+        assert_ne!(actions & REAPPLY_NO_FALL, 0);
+        assert!(!state.toggle_no_fall(0.0));
+        assert_eq!(state.no_fall_snapshot, None);
+        assert_eq!(state.flag_bits() & (NO_FALL_ENABLED | NO_FALL_SNAPSHOT), 0);
+    }
+
+    #[test]
+    fn fast_break_toggle_stores_snapshot_and_reapplies() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_fast_break(1.0));
+        assert_eq!(state.fast_break_snapshot, Some(1.0));
+        assert_ne!(state.flag_bits() & FAST_BREAK_SNAPSHOT, 0);
+        state.ticks_until_reapply = 1;
+        let actions = state.tick(false, true, 0.1, 0.05, -1);
+        assert_ne!(actions & REAPPLY_FAST_BREAK, 0);
+        assert!(!state.toggle_fast_break(3.0));
+        assert_eq!(state.fast_break_snapshot, None);
+        assert_eq!(
+            state.flag_bits() & (FAST_BREAK_ENABLED | FAST_BREAK_SNAPSHOT),
+            0
+        );
+    }
+
+    #[test]
     fn reset_preserves_auto_click_cps() {
         let mut state = CheatState::new();
         state.set_auto_click_cps(20);
@@ -788,6 +921,8 @@ mod tests {
         state.toggle_xray();
         state.toggle_auto_click();
         state.toggle_reach(4.5, 3.0);
+        state.toggle_no_fall(1.0);
+        state.toggle_fast_break(1.0);
         state.reset();
         assert_eq!(state.flag_bits(), 0);
         assert_eq!(state.ticks_until_reapply, 0);

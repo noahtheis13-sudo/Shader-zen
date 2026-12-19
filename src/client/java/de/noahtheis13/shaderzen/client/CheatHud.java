@@ -55,6 +55,13 @@ public final class CheatHud implements HudElement {
 			String multiplier = String.format(Locale.ROOT, "%.2f", config.reachMultiplier());
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.reach", multiplier), 0xFFFFAA55));
 		}
+		if ((flags & NativeCheatState.NO_FALL_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.no_fall"), 0xFF55AAFF));
+		}
+		if ((flags & NativeCheatState.FAST_BREAK_ENABLED) != 0) {
+			String multiplier = String.format(Locale.ROOT, "%.1f", CheatController.FAST_BREAK_MULTIPLIER);
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.fast_break", multiplier), 0xFFFFAA00));
+		}
 		if ((flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable(
 					"hud.shaderzen.auto_click",

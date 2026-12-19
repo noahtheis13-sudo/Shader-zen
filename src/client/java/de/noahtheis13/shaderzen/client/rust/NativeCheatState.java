@@ -22,6 +22,12 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final int REACH_ENABLED = 16384;
 	public static final int REACH_SNAPSHOT = 32768;
 	public static final int REAPPLY_REACH = 65536;
+	public static final int NO_FALL_ENABLED = 131072;
+	public static final int NO_FALL_SNAPSHOT = 262144;
+	public static final int REAPPLY_NO_FALL = 524288;
+	public static final int FAST_BREAK_ENABLED = 1048576;
+	public static final int FAST_BREAK_SNAPSHOT = 2097152;
+	public static final int REAPPLY_FAST_BREAK = 4194304;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -71,6 +77,14 @@ public final class NativeCheatState implements AutoCloseable {
 		return nativeToggleReach(requireHandle(), blockRange, entityRange);
 	}
 
+	public boolean toggleNoFall(float fallDamageMultiplier) {
+		return nativeToggleNoFall(requireHandle(), fallDamageMultiplier);
+	}
+
+	public boolean toggleFastBreak(float blockBreakSpeed) {
+		return nativeToggleFastBreak(requireHandle(), blockBreakSpeed);
+	}
+
 	public float speedMultiplier() {
 		return nativeSpeedMultiplier(requireHandle());
 	}
@@ -103,6 +117,20 @@ public final class NativeCheatState implements AutoCloseable {
 		float blockRange = Float.intBitsToFloat((int) (snapshot >>> 32));
 		float entityRange = Float.intBitsToFloat((int) snapshot);
 		return new ReachSnapshot(blockRange, entityRange);
+	}
+
+	public AttributeSnapshot noFallSnapshot() {
+		if ((flags() & NO_FALL_SNAPSHOT) == 0) {
+			return null;
+		}
+		return new AttributeSnapshot(nativeNoFallSnapshot(requireHandle()));
+	}
+
+	public AttributeSnapshot fastBreakSnapshot() {
+		if ((flags() & FAST_BREAK_SNAPSHOT) == 0) {
+			return null;
+		}
+		return new AttributeSnapshot(nativeFastBreakSnapshot(requireHandle()));
 	}
 
 	public SpeedSnapshot speedSnapshot() {
@@ -190,6 +218,10 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native boolean nativeToggleReach(long handle, float blockRange, float entityRange);
 
+	private static native boolean nativeToggleNoFall(long handle, float fallDamageMultiplier);
+
+	private static native boolean nativeToggleFastBreak(long handle, float blockBreakSpeed);
+
 	private static native float nativeSpeedMultiplier(long handle);
 
 	private static native int nativeSetSpeedLevel(long handle, int index);
@@ -203,6 +235,10 @@ public final class NativeCheatState implements AutoCloseable {
 	private static native int nativeNoclipSnapshot(long handle);
 
 	private static native long nativeReachSnapshot(long handle);
+
+	private static native float nativeNoFallSnapshot(long handle);
+
+	private static native float nativeFastBreakSnapshot(long handle);
 
 	private static native long nativeSpeedSnapshot(long handle);
 
@@ -227,6 +263,9 @@ public final class NativeCheatState implements AutoCloseable {
 	}
 
 	public record ReachSnapshot(float blockRange, float entityRange) {
+	}
+
+	public record AttributeSnapshot(float value) {
 	}
 
 	public record SpeedSnapshot(float walkingSpeed, float flyingSpeed) {

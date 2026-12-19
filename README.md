@@ -14,10 +14,12 @@ Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x6
 | `X` | XRay | Blendet alle Blöcke außer den konfigurierten Zielblöcken aus und kompiliert die Chunk-Darstellung beim Umschalten neu. |
 | `K` | Reach | Vervielfacht Block- und Entitätsreichweite mit dem gewählten Faktor und stellt die Attribut-Basiswerte beim Ausschalten wieder her. |
 | `Y` | Reach-Stufe | Wechselt zwischen **1,25×, 1,5×, 1,75× und 2,0×**; bei aktivem Reach wird der neue Faktor sofort angewendet. |
+| `I` | NoFall | Setzt den Attribut-Basiswert für Fallschaden auf **0** und stellt den ursprünglichen Wert beim Ausschalten wieder her. |
+| `Z` | FastBreak | Vervielfacht die Block-Abbaugeschwindigkeit mit **3×** und stellt den ursprünglichen Attribut-Basiswert beim Ausschalten wieder her. |
 | `C` | AutoClick | Hält die vanilla Attack-Taste für Blöcke gedrückt und löst Entitätsangriffe im eingestellten CPS-Takt aus. Bei geöffneten Screens pausiert AutoClick. |
 | `U` | AutoClick-CPS | Wechselt zwischen **4, 8, 12, 16 und 20 CPS**; die native Zeitsteuerung wird sofort angepasst. |
 | `H` | HUD | Schaltet die Anzeige aktiver Cheats und ihrer aktuellen Werte ein oder aus. |
-| `M` | Panik | Deaktiviert alle Cheats und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Attack-Taste, Nachtsicht und Blockdarstellung wieder her. |
+| `M` | Panik | Deaktiviert alle Cheats und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Attack-Taste, Nachtsicht und Blockdarstellung wieder her. |
 
 Die Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden. Aktive Werte werden alle **5 Ticks** geprüft und bei Bedarf korrigiert. Beim Verlassen oder Wechseln der Welt werden aktive Funktionen zurückgesetzt. Auf Multiplayer-Servern zeigt die Mod einen Hinweis an und aktiviert keine Funktionen.
 
@@ -43,7 +45,7 @@ Die XRay-Liste steht im Array **`xrayBlocks`** und verwendet Minecraft-Block-IDs
 
 ## Java-/Rust-Aufteilung
 
-Rust besitzt die Aktivierungszustände, Flug-, Speed-, NoClip- und Reach-Snapshots, die Speed-Stufen, das Reapply-Timing und die CPS-genaue AutoClick-Zeitsteuerung. Java übernimmt die Fabric- und Minecraft-Aufrufe, Attribut- und Angriffssteuerung, das HUD, die JSON-Konfiguration, den XRay-Render-Mixin, die Nachtsicht-Objekte und die JNI-Bridge. Die Windows-DLL liegt unter `natives/windows-x86_64/shaderzen_native.dll` im JAR, wird beim Start in ein temporäres Verzeichnis entpackt und mit `System.load` geladen.
+Rust besitzt die Aktivierungszustände, Flug-, Speed-, NoClip-, Reach-, NoFall- und FastBreak-Snapshots, die Speed-Stufen, das Reapply-Timing und die CPS-genaue AutoClick-Zeitsteuerung. Java übernimmt die Fabric- und Minecraft-Aufrufe, Attribut- und Angriffssteuerung, das HUD, die JSON-Konfiguration, den XRay-Render-Mixin, die Nachtsicht-Objekte und die JNI-Bridge. Die Windows-DLL liegt unter `natives/windows-x86_64/shaderzen_native.dll` im JAR, wird beim Start in ein temporäres Verzeichnis entpackt und mit `System.load` geladen.
 
 ## Build
 

@@ -42,6 +42,25 @@ public final class NativeCheatStateSmoke {
 			require(!state.toggleReach(9.0F, 6.0F), "Disable reach");
 			require(state.reachSnapshot() == null, "Reach snapshot cleared");
 
+			require(state.toggleNoFall(1.0F), "Enable NoFall");
+			NativeCheatState.AttributeSnapshot noFall = state.noFallSnapshot();
+			require(noFall != null, "NoFall snapshot present");
+			require(Float.compare(noFall.value(), 1.0F) == 0, "NoFall snapshot value");
+			require(state.toggleFastBreak(1.0F), "Enable FastBreak");
+			NativeCheatState.AttributeSnapshot fastBreak = state.fastBreakSnapshot();
+			require(fastBreak != null, "FastBreak snapshot present");
+			require(Float.compare(fastBreak.value(), 1.0F) == 0, "FastBreak snapshot value");
+			int attributeActions = 0;
+			for (int tick = 0; tick < NativeCheatState.REAPPLY_INTERVAL; tick++) {
+				attributeActions |= state.tick(false, true, 0.1F, 0.05F, -1);
+			}
+			require((attributeActions & NativeCheatState.REAPPLY_NO_FALL) != 0, "NoFall reapply flag");
+			require((attributeActions & NativeCheatState.REAPPLY_FAST_BREAK) != 0, "FastBreak reapply flag");
+			require(!state.toggleNoFall(0.0F), "Disable NoFall");
+			require(state.noFallSnapshot() == null, "NoFall snapshot cleared");
+			require(!state.toggleFastBreak(3.0F), "Disable FastBreak");
+			require(state.fastBreakSnapshot() == null, "FastBreak snapshot cleared");
+
 			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
 			require(state.setAutoClickCps(99) == 20, "Clamp maximum AutoClick CPS");
 			require(state.setAutoClickCps(4) == 4, "Set AutoClick CPS");
@@ -72,6 +91,8 @@ public final class NativeCheatStateSmoke {
 			require(state.toggleNoclip(false, false, false), "Enable noclip for reapply");
 			require(state.toggleXray(), "Enable XRay for reset");
 			require(state.toggleReach(4.5F, 3.0F), "Enable reach for reapply");
+			require(state.toggleNoFall(1.0F), "Enable NoFall for reapply");
+			require(state.toggleFastBreak(1.0F), "Enable FastBreak for reapply");
 			require(state.toggleAutoClick(), "Enable AutoClick for reapply");
 			require(state.flySnapshot() != null, "Fly snapshot present");
 			require(!state.flySnapshot().mayfly() && !state.flySnapshot().flying(), "Fly snapshot values");
@@ -89,7 +110,9 @@ public final class NativeCheatStateSmoke {
 					| NativeCheatState.REAPPLY_SPEED
 					| NativeCheatState.REAPPLY_FULLBRIGHT
 					| NativeCheatState.REAPPLY_NOCLIP
-					| NativeCheatState.REAPPLY_REACH;
+					| NativeCheatState.REAPPLY_REACH
+					| NativeCheatState.REAPPLY_NO_FALL
+					| NativeCheatState.REAPPLY_FAST_BREAK;
 			require((actions & expected) == expected, "Reapply flags");
 
 			require(!state.toggleFly(true, true), "Disable fly");
@@ -98,6 +121,8 @@ public final class NativeCheatStateSmoke {
 			require(!state.toggleNoclip(true, true, true), "Disable noclip after reapply");
 			require(!state.toggleXray(), "Disable XRay after reapply");
 			require(!state.toggleReach(9.0F, 6.0F), "Disable reach after reapply");
+			require(!state.toggleNoFall(0.0F), "Disable NoFall after reapply");
+			require(!state.toggleFastBreak(3.0F), "Disable FastBreak after reapply");
 			require(!state.toggleAutoClick(), "Disable AutoClick after reapply");
 			require(state.flags() == 0, "Disabled flags");
 
@@ -107,11 +132,14 @@ public final class NativeCheatStateSmoke {
 			state.toggleNoclip(false, false, false);
 			state.toggleXray();
 			state.toggleReach(4.5F, 3.0F);
+			state.toggleNoFall(1.0F);
+			state.toggleFastBreak(1.0F);
 			state.toggleAutoClick();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
 			require(state.flySnapshot() == null && state.speedSnapshot() == null, "Reset clears fly and speed snapshots");
 			require(state.noclipSnapshot() == null && state.reachSnapshot() == null, "Reset clears noclip and reach snapshots");
+			require(state.noFallSnapshot() == null && state.fastBreakSnapshot() == null, "Reset clears NoFall and FastBreak snapshots");
 			require(Float.compare(state.speedMultiplier(), 10.0F) == 0, "Reset preserves speed level");
 			require(state.toggleAutoClick(), "Re-enable AutoClick after reset");
 			require((state.tick(false, true, 0.1F, 0.05F, -1)
