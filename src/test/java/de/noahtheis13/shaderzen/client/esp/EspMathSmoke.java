@@ -1,5 +1,7 @@
 package de.noahtheis13.shaderzen.client.esp;
 
+import java.util.Set;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 public final class EspMathSmoke {
@@ -26,6 +28,11 @@ public final class EspMathSmoke {
 		require(EspHud.shouldScan(100, 99, 0, 0, false), "Scan after game-time rollback");
 		require(!EspHud.shouldScan(100, 109, 0, 0, false), "Keep block cache inside scan interval");
 		require(EspHud.shouldScan(100, 110, 0, 0, false), "Scan at interval boundary");
+		Set<String> identifiers = Set.of("minecraft:zombie");
+		require(EspHud.isListed(identifiers, Identifier.parse("zombie")), "Accept listed ESP target");
+		require(!EspHud.isListed(identifiers, Identifier.parse("stone")), "Reject unlisted ESP target");
+		require(!EspHud.isListed(identifiers, null), "Reject missing ESP identifier");
+		require(!EspHud.isListed(Set.of(), Identifier.parse("zombie")), "Empty ESP list has no targets");
 		System.out.println("ESP math smoke test passed.");
 	}
 

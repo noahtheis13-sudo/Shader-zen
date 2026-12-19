@@ -22,6 +22,7 @@ final class UiButton extends AbstractButton {
 	private final Style style;
 	private final boolean selected;
 	private final Runnable action;
+	private final Integer trailingColorOverride;
 
 	UiButton(
 			Font font,
@@ -35,12 +36,29 @@ final class UiButton extends AbstractButton {
 			boolean selected,
 			Runnable action
 	) {
+		this(font, x, y, width, height, label, trailing, style, selected, action, null);
+	}
+
+	UiButton(
+			Font font,
+			int x,
+			int y,
+			int width,
+			int height,
+			Component label,
+			Component trailing,
+			Style style,
+			boolean selected,
+			Runnable action,
+			Integer trailingColorOverride
+	) {
 		super(x, y, width, height, label);
 		this.font = font;
 		this.trailing = trailing;
 		this.style = style;
 		this.selected = selected;
 		this.action = action;
+		this.trailingColorOverride = trailingColorOverride;
 	}
 
 	@Override
@@ -132,6 +150,9 @@ final class UiButton extends AbstractButton {
 	}
 
 	private int trailingColor() {
+		if (trailingColorOverride != null) {
+			return trailingColorOverride;
+		}
 		if (style == Style.TOGGLE) {
 			return selected ? UiTheme.GREEN : UiTheme.MUTED;
 		}

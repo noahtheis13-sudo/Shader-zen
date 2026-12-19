@@ -9,13 +9,14 @@ Es gibt nur noch zwei registrierte Tasten:
 - **`F6`** öffnet und schließt das zentrale **RustPerf-Menü**.
 - **`M`** schaltet die aktiven Cheats aus und speichert genau diese Auswahl. Ein erneutes Drücken in derselben Welt stellt nur die zuvor mit `M` deaktivierten Funktionen wieder her, nicht pauschal alle verfügbaren Cheats. Im Menü gibt es zusätzlich einen **Panik-Button**, der alles ausschaltet und die gespeicherte Auswahl verwirft. Während eines der Textfelder fokussiert ist, kann `M` normal als Buchstabe eingegeben werden.
 
-Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
+Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält sechs Reiter:
 
 1. **Cheats:** allgemeine Funktionen einschließlich HUD einzeln ein- und ausschalten.
 2. **Werte:** allgemeine Stufen durch Klicken wechseln; **FakeLag**, **AutoClick**, **Kill Aura CPS**, **AutoEat**, **AutoGap**, **AutoTotem** und **AutoCraft** besitzen Slider für frei wählbare Werte. Aktive Funktionen übernehmen neue Werte sofort; bei FakeLag gilt die neue Verzögerung für neu eingehende Movement-Pakete.
-3. **Blöcke:** gemeinsame XRay-/Block-ESP-Liste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
-4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoGap, Anti Hunger, No Fog, AutoRespawn, AntiAFK, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
-5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
+3. **ESP:** getrennte Bereiche für Entity ESP und Block ESP mit eigener Zielliste, Reichweite und Farbe. Das beim Öffnen des Menüs angevisierte Entity beziehungsweise der Block lässt sich einzeln hinzufügen oder entfernen; die ID-Listen können auch manuell bearbeitet und geleert werden.
+4. **XRay:** separate XRay-Blockliste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
+5. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoGap, Anti Hunger, No Fog, AutoRespawn, AntiAFK, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
+6. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
 Das **RustPerf Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → RustPerf** geändert werden.
 
@@ -40,8 +41,8 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 | HighJump | Vervielfacht die Sprungkraft. | **1,25×, 1,5×, 2×** |
 | Step | Setzt die Schrittstufe. | **1, 2, 3, 4 Blöcke** |
 | FakeLag | Verzögert ausgehende Movement-Pakete in einer FIFO-Queue. | **1–100 Ticks** über Slider |
-| Entity ESP | Zeigt Entitäten mit Name, Distanz und Markierung durch Wände. | **16, 32, 64 Blöcke** |
-| Block ESP | Zeigt Zielblöcke aus der XRay-Liste durch Wände. | **8, 12, 16, 24 Blöcke** |
+| Entity ESP | Zeigt nur explizit eingetragene Entity-Typen mit Name, Distanz, konfigurierbarer Farbe und Markierung durch Wände. | **16, 32, 64 Blöcke; 7 Farben; eigene ID-Liste** |
+| Block ESP | Zeigt nur explizit eingetragene Blöcke aus einer eigenen, von XRay getrennten Liste mit konfigurierbarer Farbe durch Wände. | **8, 12, 16, 24 Blöcke; 7 Farben; eigene ID-Liste** |
 | AutoClick | Hält die Attack-Taste für Blöcke gedrückt und taktet Angriffe auf das Fadenkreuz-Ziel über vanilla `startAttack`, einschließlich dessen Item-, Reichweiten- und Piercing-Prüfungen. Timer und Ausführung pausieren bei geöffneten Screens, Tod, Zuschauermodus und aktiver Kill Aura. | **1–20 CPS** über Slider |
 | AutoCrit | Setzt vor manuellen und automatischen Angriffen kurzzeitig die vanilla Bedingungen für einen kritischen Treffer und stellt Sprint-/Fallzustand danach wieder her. Client und integrierter Server arbeiten paarweise ohne zusätzliche Movement-Pakete; vorhandene Mace-Fallhöhe bleibt erhalten. | an/aus |
 | AutoBreachSwap | Wählt vor einem Angriff die beste Mace mit **Breach** und wechselt danach zurück. Manuell aus der Hotbar, bei Kill Aura auch aus dem Hauptinventar. | an/aus |
@@ -64,7 +65,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 ## Konfiguration
 
-**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit und die Blockliste über Neustarts hinweg. Die Slider speichern ihre Direktwerte als **`fakeLagTicks`**, **`autoClickCps`**, **`autoAttackCps`**, **`autoEatFoodLevel`**, **`autoGapHealth`**, **`autoTotemHealth`** und **`autoCraftIntervalTicks`**; die alten Index-Schlüssel bleiben für ältere Konfigurationen lesbar und werden weiterhin mitgeschrieben. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück. Unveränderte Slider-Werte lösen keinen erneuten Schreibzugriff aus.
+**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit, die XRay-Liste sowie die getrennten ESP-Ziellisten und -Farben über Neustarts hinweg. Die Slider speichern ihre Direktwerte als **`fakeLagTicks`**, **`autoClickCps`**, **`autoAttackCps`**, **`autoEatFoodLevel`**, **`autoGapHealth`**, **`autoTotemHealth`** und **`autoCraftIntervalTicks`**; die alten Index-Schlüssel bleiben für ältere Konfigurationen lesbar und werden weiterhin mitgeschrieben. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück. Unveränderte Slider-Werte lösen keinen erneuten Schreibzugriff aus.
 
 ```json
 {
@@ -79,6 +80,8 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
   "fakeLagTickLevelIndex": 1,
   "entityEspRangeLevelIndex": 1,
   "blockEspRangeLevelIndex": 1,
+  "entityEspColorIndex": 0,
+  "blockEspColorIndex": 1,
   "autoAttackRangeLevelIndex": 1,
   "autoAttackCps": 8,
   "autoAttackCpsIndex": 3,
@@ -98,7 +101,9 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
     "minecraft:diamond_ore",
     "minecraft:deepslate_diamond_ore",
     "minecraft:ancient_debris"
-  ]
+  ],
+  "entityEspEntities": [],
+  "blockEspBlocks": []
 }
 ```
 
@@ -120,7 +125,7 @@ AutoRespawn und AntiAFK verwenden den clientseitigen `ClientActivityState`. Auto
 
 FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Der Slider im Reiter **Werte** wählt **1–100 Ticks**; bereits wartende Pakete behalten ihre ursprüngliche Freigabezeit, neue Pakete verwenden den aktuellen Wert. Pro `gameTime` wird höchstens ein fälliges Paket in FIFO-Reihenfolge ausgegeben, auch bei einem Backlog. AutoCrit verändert Fall-, Boden- und Sprintzustand direkt und paarweise auf Client und integriertem Server, ohne eigene Movement-Pakete. Vor einem Crit-Angriff darf FakeLag stattdessen höchstens den neuesten wartenden Positionspunkt freigeben und verwirft ältere Restpakete; war bereits einer gesendet, folgt kein zweiter. Beim Ausschalten, bei Panik, beim Weltwechsel und beim Schließen werden Restpakete verworfen, statt sie als unzulässigen Burst zu senden; die nächste normale Movement-Nachricht synchronisiert die Position wieder.
 
-Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
+Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Beide Ziellisten sind standardmäßig leer; es wird nichts angezeigt, bis im Reiter **ESP** ein Entity-Typ oder Block einzeln hinzugefügt wird. Die Buttons verwenden das beim Öffnen des Menüs angevisierte Ziel, während die ID-Felder auch manuelle Einträge, Duplikatbereinigung und das Leeren der Liste erlauben. Entity- und Block-ESP besitzen getrennte Reichweiten und jeweils sieben wählbare Farben. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht nur die eigene `blockEspBlocks`-Liste alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele; die XRay-Liste bleibt davon unabhängig.
 
 Der Reset für `M` und den Menü-Panik-Button deaktiviert alle nativen Flags einschließlich Anti Hunger, No Fog, AutoRespawn, AntiAFK und AutoGap, setzt die Client-Timer zurück, blendet beide ESP-Overlays aus, verwirft wartende FakeLag-Pakete und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, die vergrößerte Kollisionsbox, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Gap-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen. `M` speichert die vorherige Auswahl erst nach diesem Reset für die spätere Wiederherstellung; der Menü-Panik-Button verwirft sie stattdessen.
 

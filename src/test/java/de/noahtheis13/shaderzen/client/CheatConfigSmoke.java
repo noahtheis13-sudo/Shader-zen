@@ -237,6 +237,48 @@ public final class CheatConfigSmoke {
 			require(gapConfig.revision() == gapRevision, "Unchanged AutoGap health does not save again");
 			require(new CheatConfig(file, 4).autoGapHealth() == 13, "Persist arbitrary AutoGap health");
 
+			Files.writeString(file, "{}");
+			CheatConfig esp = new CheatConfig(file, 4);
+			require(esp.entityEspEntityIds().isEmpty(), "Default Entity ESP list is empty");
+			require(esp.blockEspBlockIds().isEmpty(), "Default Block ESP list is empty");
+			int originalEntityColor = esp.entityEspColor();
+			int originalBlockColor = esp.blockEspColor();
+			esp.cycleEntityEspColor();
+			esp.cycleBlockEspColor();
+			require(esp.entityEspColor() != originalEntityColor, "Cycle Entity ESP color");
+			require(esp.blockEspColor() != originalBlockColor, "Cycle Block ESP color");
+			require(esp.addEntityEspEntity(" zombie "), "Add looked-at entity");
+			require(esp.addBlockEspBlock(" diamond_ore "), "Add looked-at block");
+			CheatConfig espReloaded = new CheatConfig(file, 4);
+			require(espReloaded.entityEspEntityIds().equals(List.of("minecraft:zombie")),
+					"Persist normalized Entity ESP list");
+			require(espReloaded.blockEspBlockIds().equals(List.of("minecraft:diamond_ore")),
+					"Persist normalized Block ESP list");
+			require(espReloaded.entityEspColor() == esp.entityEspColor(), "Persist Entity ESP color");
+			require(espReloaded.blockEspColor() == esp.blockEspColor(), "Persist Block ESP color");
+			long espRevision = espReloaded.revision();
+			require(!espReloaded.addEntityEspEntity("minecraft:zombie"), "Reject duplicate Entity ESP ID");
+			require(!espReloaded.removeBlockEspBlock("minecraft:stone"), "Reject missing Block ESP ID");
+			require(espReloaded.revision() == espRevision, "Duplicate ESP edits do not save");
+			require(espReloaded.removeEntityEspEntity("zombie"), "Remove Entity ESP ID");
+			require(espReloaded.removeBlockEspBlock("diamond_ore"), "Remove Block ESP ID");
+			require(espReloaded.entityEspEntityIds().isEmpty(), "Empty Entity ESP list after removal");
+			require(espReloaded.blockEspBlockIds().isEmpty(), "Empty Block ESP list after removal");
+			CheatConfig emptyEsp = new CheatConfig(file, 4);
+			require(emptyEsp.entityEspEntityIds().isEmpty(), "Persist empty Entity ESP list");
+			require(emptyEsp.blockEspBlockIds().isEmpty(), "Persist empty Block ESP list");
+			emptyEsp.setEntityEspEntityIds(List.of(" player ", "minecraft:player", "player"));
+			require(emptyEsp.entityEspEntityIds().equals(List.of("minecraft:player")),
+					"Normalize manual Entity ESP list");
+			boolean invalidEsp = false;
+			try {
+				emptyEsp.setBlockEspBlockIds(List.of("not a valid id"));
+			} catch (IllegalArgumentException exception) {
+				invalidEsp = true;
+			}
+			require(invalidEsp, "Reject invalid Block ESP ID");
+			require(emptyEsp.blockEspBlockIds().isEmpty(), "Invalid ESP edit preserves previous list");
+
 			Files.writeString(file, "not json");
 			requireDefaults(new CheatConfig(file, 4));
 		} finally {
@@ -256,6 +298,10 @@ public final class CheatConfigSmoke {
 		require(config.fakeLagTicks() == 10, "Default FakeLag delay");
 		require(Float.compare(config.entityEspRange(), 32.0F) == 0, "Default Entity ESP range");
 		require(config.blockEspRange() == 12, "Default Block ESP range");
+		require(config.entityEspColor() == 0xFF55FFFF, "Default Entity ESP color");
+		require(config.blockEspColor() == 0xFFFFFF55, "Default Block ESP color");
+		require(config.entityEspEntityIds().isEmpty(), "Default Entity ESP targets");
+		require(config.blockEspBlockIds().isEmpty(), "Default Block ESP targets");
 		require(Float.compare(config.autoAttackRange(), 4.0F) == 0, "Default AutoAttack range");
 		require(config.autoAttackCps() == 8, "Default AutoAttack CPS");
 		require(config.autoEatFoodLevel() == 16, "Default AutoEat threshold");

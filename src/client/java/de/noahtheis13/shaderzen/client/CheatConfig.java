@@ -42,6 +42,9 @@ public final class CheatConfig {
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
 	private static final float[] ENTITY_ESP_RANGE_LEVELS = {16.0F, 32.0F, 64.0F};
 	private static final int[] BLOCK_ESP_RANGE_LEVELS = {8, 12, 16, 24};
+	private static final int[] ESP_COLORS = {
+		0xFF55FFFF, 0xFFFFFF55, 0xFF55FF55, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFFFF, 0xFFFFA500
+	};
 	private static final float[] AUTO_ATTACK_RANGE_LEVELS = {3.0F, 4.0F, 5.0F, 6.0F, 8.0F};
 	private static final int[] AUTO_ATTACK_CPS_LEVELS = {2, 4, 6, 8, 12, 16, 20};
 	private static final int[] AUTO_EAT_FOOD_LEVELS = {8, 12, 16, 18, 20};
@@ -64,6 +67,8 @@ public final class CheatConfig {
 	private int fakeLagTicksValue;
 	private int entityEspRangeLevelIndex;
 	private int blockEspRangeLevelIndex;
+	private int entityEspColorIndex;
+	private int blockEspColorIndex;
 	private int autoAttackRangeLevelIndex;
 	private int autoAttackCpsIndex;
 	private int autoAttackCpsValue;
@@ -80,6 +85,8 @@ public final class CheatConfig {
 	private String autoCraftRecipe;
 	private boolean hudEnabled;
 	private List<String> xrayBlockIds;
+	private List<String> entityEspEntityIds;
+	private List<String> blockEspBlockIds;
 	private long revision;
 
 	public CheatConfig() {
@@ -211,6 +218,26 @@ public final class CheatConfig {
 		blockEspRangeLevelIndex = (blockEspRangeLevelIndex + 1) % BLOCK_ESP_RANGE_LEVELS.length;
 		save();
 		return blockEspRangeLevelIndex;
+	}
+
+	public int entityEspColor() {
+		return ESP_COLORS[entityEspColorIndex];
+	}
+
+	public int cycleEntityEspColor() {
+		entityEspColorIndex = (entityEspColorIndex + 1) % ESP_COLORS.length;
+		save();
+		return entityEspColorIndex;
+	}
+
+	public int blockEspColor() {
+		return ESP_COLORS[blockEspColorIndex];
+	}
+
+	public int cycleBlockEspColor() {
+		blockEspColorIndex = (blockEspColorIndex + 1) % ESP_COLORS.length;
+		save();
+		return blockEspColorIndex;
 	}
 
 	public float autoAttackRange() {
@@ -387,6 +414,68 @@ public final class CheatConfig {
 		save();
 	}
 
+	public List<String> entityEspEntityIds() {
+		return entityEspEntityIds;
+	}
+
+	public void setEntityEspEntityIds(Collection<String> entityIds) {
+		entityEspEntityIds = normalizeEspIds(entityIds);
+		save();
+	}
+
+	public boolean addEntityEspEntity(String entityId) {
+		String normalized = normalizeIdentifier(entityId);
+		if (entityEspEntityIds.contains(normalized)) {
+			return false;
+		}
+		List<String> updated = new ArrayList<>(entityEspEntityIds);
+		updated.add(normalized);
+		setEntityEspEntityIds(updated);
+		return true;
+	}
+
+	public boolean removeEntityEspEntity(String entityId) {
+		String normalized = normalizeIdentifier(entityId);
+		if (!entityEspEntityIds.contains(normalized)) {
+			return false;
+		}
+		List<String> updated = new ArrayList<>(entityEspEntityIds);
+		updated.remove(normalized);
+		setEntityEspEntityIds(updated);
+		return true;
+	}
+
+	public List<String> blockEspBlockIds() {
+		return blockEspBlockIds;
+	}
+
+	public void setBlockEspBlockIds(Collection<String> blockIds) {
+		blockEspBlockIds = normalizeEspIds(blockIds);
+		save();
+	}
+
+	public boolean addBlockEspBlock(String blockId) {
+		String normalized = normalizeIdentifier(blockId);
+		if (blockEspBlockIds.contains(normalized)) {
+			return false;
+		}
+		List<String> updated = new ArrayList<>(blockEspBlockIds);
+		updated.add(normalized);
+		setBlockEspBlockIds(updated);
+		return true;
+	}
+
+	public boolean removeBlockEspBlock(String blockId) {
+		String normalized = normalizeIdentifier(blockId);
+		if (!blockEspBlockIds.contains(normalized)) {
+			return false;
+		}
+		List<String> updated = new ArrayList<>(blockEspBlockIds);
+		updated.remove(normalized);
+		setBlockEspBlockIds(updated);
+		return true;
+	}
+
 	public long revision() {
 		return revision;
 	}
@@ -422,6 +511,8 @@ public final class CheatConfig {
 			fakeLagTickLevelIndex = closestLevelIndex(FAKE_LAG_TICK_LEVELS, fakeLagTicksValue);
 			entityEspRangeLevelIndex = loadedIndex(json, "entityEspRangeLevelIndex", 1, ENTITY_ESP_RANGE_LEVELS.length);
 			blockEspRangeLevelIndex = loadedIndex(json, "blockEspRangeLevelIndex", 1, BLOCK_ESP_RANGE_LEVELS.length);
+			entityEspColorIndex = loadedIndex(json, "entityEspColorIndex", 0, ESP_COLORS.length);
+			blockEspColorIndex = loadedIndex(json, "blockEspColorIndex", 1, ESP_COLORS.length);
 			autoAttackRangeLevelIndex = loadedIndex(json, "autoAttackRangeLevelIndex", 1, AUTO_ATTACK_RANGE_LEVELS.length);
 			autoAttackCpsIndex = loadedIndex(json, "autoAttackCpsIndex", 3, AUTO_ATTACK_CPS_LEVELS.length);
 			autoEatFoodLevelIndex = loadedIndex(json, "autoEatFoodLevelIndex", 2, AUTO_EAT_FOOD_LEVELS.length);
@@ -474,13 +565,16 @@ public final class CheatConfig {
 			}
 			hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 			if (json.has("xrayBlocks")) {
-				List<String> identifiers = new ArrayList<>();
-				for (JsonElement element : json.getAsJsonArray("xrayBlocks")) {
-					identifiers.add(element.getAsString());
-				}
+				List<String> identifiers = readIdentifiers(json, "xrayBlocks");
 				if (!identifiers.isEmpty()) {
 					xrayBlockIds = normalizeBlockIds(identifiers);
 				}
+			}
+			if (json.has("entityEspEntities")) {
+				entityEspEntityIds = normalizeEspIds(readIdentifiers(json, "entityEspEntities"));
+			}
+			if (json.has("blockEspBlocks")) {
+				blockEspBlockIds = normalizeEspIds(readIdentifiers(json, "blockEspBlocks"));
 			}
 		} catch (IOException | RuntimeException exception) {
 			resetDefaults();
@@ -502,6 +596,8 @@ public final class CheatConfig {
 		json.addProperty("fakeLagTickLevelIndex", fakeLagTickLevelIndex);
 		json.addProperty("entityEspRangeLevelIndex", entityEspRangeLevelIndex);
 		json.addProperty("blockEspRangeLevelIndex", blockEspRangeLevelIndex);
+		json.addProperty("entityEspColorIndex", entityEspColorIndex);
+		json.addProperty("blockEspColorIndex", blockEspColorIndex);
 		json.addProperty("autoAttackRangeLevelIndex", autoAttackRangeLevelIndex);
 		json.addProperty("autoAttackCps", autoAttackCpsValue);
 		json.addProperty("autoAttackCpsIndex", autoAttackCpsIndex);
@@ -517,11 +613,9 @@ public final class CheatConfig {
 		json.addProperty("aimAssistStrengthLevelIndex", aimAssistStrengthLevelIndex);
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
-		JsonArray xrayBlocks = new JsonArray();
-		for (String blockId : xrayBlockIds) {
-			xrayBlocks.add(blockId);
-		}
-		json.add("xrayBlocks", xrayBlocks);
+		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
+		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
+		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
 		try {
 			Path parent = path.getParent();
 			if (parent != null) {
@@ -545,6 +639,8 @@ public final class CheatConfig {
 		fakeLagTicksValue = FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex];
 		entityEspRangeLevelIndex = 1;
 		blockEspRangeLevelIndex = 1;
+		entityEspColorIndex = 0;
+		blockEspColorIndex = 1;
 		autoAttackRangeLevelIndex = 1;
 		autoAttackCpsIndex = 3;
 		autoAttackCpsValue = AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex];
@@ -561,6 +657,8 @@ public final class CheatConfig {
 		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
 		xrayBlockIds = defaultXrayBlockIds();
+		entityEspEntityIds = List.of();
+		blockEspBlockIds = List.of();
 	}
 
 	private int defaultSpeedLevelIndex() {
@@ -591,6 +689,32 @@ public final class CheatConfig {
 			}
 		}
 		return closest;
+	}
+
+	private static List<String> readIdentifiers(JsonObject json, String key) {
+		List<String> identifiers = new ArrayList<>();
+		for (JsonElement element : json.getAsJsonArray(key)) {
+			identifiers.add(element.getAsString());
+		}
+		return identifiers;
+	}
+
+	private static void writeIdentifiers(JsonObject json, String key, List<String> identifiers) {
+		JsonArray array = new JsonArray();
+		for (String identifier : identifiers) {
+			array.add(identifier);
+		}
+		json.add(key, array);
+	}
+
+	private static List<String> normalizeEspIds(Collection<String> identifiers) {
+		List<String> normalized = new ArrayList<>();
+		for (String identifier : identifiers) {
+			if (identifier != null && !identifier.isBlank()) {
+				normalized.add(normalizeIdentifier(identifier));
+			}
+		}
+		return List.copyOf(new LinkedHashSet<>(normalized));
 	}
 
 	private static List<String> normalizeBlockIds(Collection<String> blockIds) {

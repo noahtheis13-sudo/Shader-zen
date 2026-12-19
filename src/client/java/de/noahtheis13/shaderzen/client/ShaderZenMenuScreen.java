@@ -18,7 +18,12 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public final class ShaderZenMenuScreen extends Screen {
 	private static final int ROW_HEIGHT = 24;
@@ -28,17 +33,21 @@ public final class ShaderZenMenuScreen extends Screen {
 	private static final int WINDOW_MARGIN = 12;
 	private static final int MAX_WINDOW_WIDTH = 860;
 	private static final int MAX_WINDOW_HEIGHT = 500;
-	private static final String[] TABS = {"features", "values", "blocks", "extras", "combat"};
+	private static final String[] TABS = {"features", "values", "esp", "blocks", "extras", "combat"};
 
 	private final CheatController controller;
 	private final CheatConfig config;
 	private final KeyMapping menuKey;
 	private final KeyMapping masterKey;
+	private final Identifier initialEntityId;
+	private final Identifier initialBlockId;
 	private final List<Card> cards = new ArrayList<>();
 	private final List<Renderable> contentRenderables = new ArrayList<>();
 	private final List<Renderable> chromeRenderables = new ArrayList<>();
 	private final List<GuiEventListener> contentListeners = new ArrayList<>();
 	private int page;
+	private EditBox entityEspEditor;
+	private EditBox blockEspEditor;
 	private EditBox blockListEditor;
 	private EditBox recipeEditor;
 	private Component listStatus;
@@ -71,6 +80,8 @@ public final class ShaderZenMenuScreen extends Screen {
 		this.config = config;
 		this.menuKey = menuKey;
 		this.masterKey = masterKey;
+		this.initialEntityId = targetedEntityId(minecraft.hitResult);
+		this.initialBlockId = targetedBlockId(minecraft);
 	}
 
 	@Override
@@ -92,6 +103,8 @@ public final class ShaderZenMenuScreen extends Screen {
 		contentRenderables.clear();
 		chromeRenderables.clear();
 		contentListeners.clear();
+		entityEspEditor = null;
+		blockEspEditor = null;
 		blockListEditor = null;
 		recipeEditor = null;
 		buildSidebar();
@@ -100,8 +113,10 @@ public final class ShaderZenMenuScreen extends Screen {
 		} else if (page == 1) {
 			buildValuePage();
 		} else if (page == 2) {
-			buildBlockListPage();
+			buildEspPage();
 		} else if (page == 3) {
+			buildBlockListPage();
+		} else if (page == 4) {
 			buildExtrasPage();
 		} else {
 			buildCombatPage();
@@ -276,7 +291,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void drawContentDetails(GuiGraphicsExtractor graphics) {
-		if (page == 2) {
+		if (page == 3) {
 			graphics.text(
 					font,
 					Component.translatable("menu.shaderzen.list_help"),
@@ -410,8 +425,14 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private boolean isEditing() {
-		return (blockListEditor != null && blockListEditor.isFocused())
-				|| (recipeEditor != null && recipeEditor.isFocused());
+		return isFocused(entityEspEditor)
+				|| isFocused(blockEspEditor)
+				|| isFocused(blockListEditor)
+				|| isFocused(recipeEditor);
+	}
+
+	private static boolean isFocused(EditBox editor) {
+		return editor != null && editor.isFocused();
 	}
 
 	@Override
@@ -606,6 +627,202 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleAimAssistStrength();
 			controller.settingsChanged(minecraft);
 		});
+	}
+
+	private void buildEspPage() {
+		int y = pageY();
+		int rightY = twoColumns ? y : y + cardHeight(7) + ROW_GAP;
+		addCard(left, y, columnWidth, 7, "menu.shaderzen.section.entity_esp");
+		addCard(right, rightY, columnWidth, 7, "menu.shaderzen.section.block_esp");
+		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
+		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
+		addValue(left, y, 1, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
+			config.cycleEntityEspRange();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, rightY, 1, "block_esp_range", () -> Integer.toString(config.blockEspRange()), () -> {
+			config.cycleBlockEspRange();
+			controller.settingsChanged(minecraft);
+		});
+		addColorValue(left, y, 2, true);
+		addColorValue(right, rightY, 2, false);
+		addContentButton(
+				left,
+				rowY(y, 3),
+				columnWidth,
+				"menu.shaderzen.esp_add_entity",
+				UiButton.Style.PRIMARY,
+				() -> updateTargetedEntity(true)
+		);
+		addContentButton(
+				right,
+				rowY(rightY, 3),
+				columnWidth,
+				"menu.shaderzen.esp_add_block",
+				UiButton.Style.PRIMARY,
+				() -> updateTargetedBlock(true)
+		);
+		addContentButton(
+				left,
+				rowY(y, 4),
+				columnWidth,
+				"menu.shaderzen.esp_remove_entity",
+				UiButton.Style.GHOST,
+				() -> updateTargetedEntity(false)
+		);
+		addContentButton(
+				right,
+				rowY(rightY, 4),
+				columnWidth,
+				"menu.shaderzen.esp_remove_block",
+				UiButton.Style.GHOST,
+				() -> updateTargetedBlock(false)
+		);
+		entityEspEditor = createEspEditor(left, y, config.entityEspEntityIds(), "menu.shaderzen.esp_entity_list");
+		blockEspEditor = createEspEditor(right, rightY, config.blockEspBlockIds(), "menu.shaderzen.esp_block_list");
+		addContentButton(
+				left,
+				rowY(y, 6),
+				columnWidth,
+				"menu.shaderzen.save_list",
+				UiButton.Style.PRIMARY,
+				this::saveEntityEspList
+		);
+		addContentButton(
+				right,
+				rowY(rightY, 6),
+				columnWidth,
+				"menu.shaderzen.save_list",
+				UiButton.Style.PRIMARY,
+				this::saveBlockEspList
+		);
+	}
+
+	private EditBox createEspEditor(int x, int cardY, List<String> identifiers, String labelKey) {
+		EditBox editor = new EditBox(
+				font,
+				x,
+				rowY(cardY, 5),
+				columnWidth,
+				ROW_HEIGHT,
+				Component.translatable(labelKey)
+		);
+		editor.setMaxLength(32767);
+		editor.setHint(Component.translatable("menu.shaderzen.esp_list_hint"));
+		editor.setValue(String.join(", ", identifiers));
+		editor.setTextColor(UiTheme.TEXT);
+		addContentWidget(editor);
+		return editor;
+	}
+
+	private void addColorValue(int x, int cardY, int row, boolean entity) {
+		int color = entity ? config.entityEspColor() : config.blockEspColor();
+		String value = String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
+		addContentWidget(new UiButton(
+				font,
+				x,
+				rowY(cardY, row),
+				columnWidth,
+				ROW_HEIGHT,
+				Component.translatable("value.shaderzen.esp_color"),
+				Component.literal(value),
+				UiButton.Style.VALUE,
+				false,
+				() -> {
+					if (entity) {
+						config.cycleEntityEspColor();
+					} else {
+						config.cycleBlockEspColor();
+					}
+					rebuildWidgets();
+				},
+				color
+		));
+	}
+
+	private void updateTargetedEntity(boolean add) {
+		Identifier identifier = initialEntityId;
+		if (identifier == null) {
+			setEspStatus("menu.shaderzen.esp_no_entity", null, UiTheme.RED);
+			return;
+		}
+		boolean changed = add
+				? config.addEntityEspEntity(identifier.toString())
+				: config.removeEntityEspEntity(identifier.toString());
+		String key = add
+				? (changed ? "menu.shaderzen.esp_added" : "menu.shaderzen.esp_duplicate")
+				: (changed ? "menu.shaderzen.esp_removed" : "menu.shaderzen.esp_not_present");
+		setEspStatus(key, identifier, changed ? UiTheme.GREEN : UiTheme.MUTED);
+		if (changed) {
+			rebuildWidgets();
+		}
+	}
+
+	private void updateTargetedBlock(boolean add) {
+		Identifier identifier = initialBlockId;
+		if (identifier == null) {
+			setEspStatus("menu.shaderzen.esp_no_block", null, UiTheme.RED);
+			return;
+		}
+		boolean changed = add
+				? config.addBlockEspBlock(identifier.toString())
+				: config.removeBlockEspBlock(identifier.toString());
+		String key = add
+				? (changed ? "menu.shaderzen.esp_added" : "menu.shaderzen.esp_duplicate")
+				: (changed ? "menu.shaderzen.esp_removed" : "menu.shaderzen.esp_not_present");
+		setEspStatus(key, identifier, changed ? UiTheme.GREEN : UiTheme.MUTED);
+		if (changed) {
+			rebuildWidgets();
+		}
+	}
+
+	private static Identifier targetedEntityId(HitResult hitResult) {
+		if (hitResult instanceof EntityHitResult hit) {
+			return BuiltInRegistries.ENTITY_TYPE.getKey(hit.getEntity().getType());
+		}
+		return null;
+	}
+
+	private static Identifier targetedBlockId(Minecraft minecraft) {
+		if (minecraft.hitResult instanceof BlockHitResult hit && minecraft.level != null) {
+			return BuiltInRegistries.BLOCK.getKey(minecraft.level.getBlockState(hit.getBlockPos()).getBlock());
+		}
+		return null;
+	}
+
+	private void setEspStatus(String key, Identifier identifier, int color) {
+		listStatus = identifier == null
+				? Component.translatable(key)
+				: Component.translatable(key, identifier.toString());
+		listStatusColor = color;
+	}
+
+	private void saveEntityEspList() {
+		try {
+			config.setEntityEspEntityIds(editorIdentifiers(entityEspEditor));
+			listStatus = Component.translatable("menu.shaderzen.list_saved");
+			listStatusColor = UiTheme.GREEN;
+			rebuildWidgets();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_list_invalid");
+			listStatusColor = UiTheme.RED;
+		}
+	}
+
+	private void saveBlockEspList() {
+		try {
+			config.setBlockEspBlockIds(editorIdentifiers(blockEspEditor));
+			listStatus = Component.translatable("menu.shaderzen.list_saved");
+			listStatusColor = UiTheme.GREEN;
+			rebuildWidgets();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_list_invalid");
+			listStatusColor = UiTheme.RED;
+		}
+	}
+
+	private static List<String> editorIdentifiers(EditBox editor) {
+		return Arrays.asList(editor.getValue().trim().split("[,\\s]+"));
 	}
 
 	private void buildBlockListPage() {

@@ -25,8 +25,6 @@ import net.minecraft.world.phys.Vec3;
 public final class EspHud implements HudElement {
 	private static final long BLOCK_SCAN_INTERVAL = 10;
 	private static final int MAX_BLOCK_TARGETS = 128;
-	private static final int ENTITY_COLOR = 0xFF55FFFF;
-	private static final int BLOCK_COLOR = 0xFFFFFF55;
 
 	private final CheatController controller;
 	private final CheatConfig config;
@@ -63,9 +61,17 @@ public final class EspHud implements HudElement {
 			LocalPlayer player,
 			ClientLevel level
 	) {
+		Set<String> entityIds = Set.copyOf(config.entityEspEntityIds());
+		if (entityIds.isEmpty()) {
+			return;
+		}
 		double range = config.entityEspRange();
 		for (Entity entity : level.entitiesForRendering()) {
 			if (entity == player || !entity.isAlive()) {
+				continue;
+			}
+			Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+			if (!isListed(entityIds, entityId)) {
 				continue;
 			}
 			double distanceSq = entity.distanceToSqr(player);
@@ -78,7 +84,7 @@ public final class EspHud implements HudElement {
 					entity.getBoundingBox().getCenter(),
 					entity.getDisplayName(),
 					distanceSq,
-					ENTITY_COLOR
+					config.entityEspColor()
 			);
 		}
 	}
@@ -104,8 +110,12 @@ public final class EspHud implements HudElement {
 			if (!EspMath.isWithinRange(distanceSq, config.blockEspRange())) {
 				continue;
 			}
-			drawTarget(graphics, minecraft, position, target.name(), distanceSq, BLOCK_COLOR);
+			drawTarget(graphics, minecraft, position, target.name(), distanceSq, config.blockEspColor());
 		}
+	}
+
+	static boolean isListed(Set<String> identifiers, Identifier target) {
+		return target != null && identifiers.contains(target.toString());
 	}
 
 	static boolean shouldScan(long scanTime, long gameTime, long scannedRevision, long revision, boolean levelChanged) {
@@ -117,7 +127,10 @@ public final class EspHud implements HudElement {
 	}
 
 	private List<BlockEspTarget> scanBlocks(ClientLevel level, LocalPlayer player, BlockPos center) {
-		Set<String> blockIds = Set.copyOf(config.xrayBlockIds());
+		Set<String> blockIds = Set.copyOf(config.blockEspBlockIds());
+		if (blockIds.isEmpty()) {
+			return List.of();
+		}
 		int range = config.blockEspRange();
 		List<BlockEspTarget> targets = new ArrayList<>();
 		BlockPos minimum = center.offset(-range, -range, -range);
@@ -128,7 +141,7 @@ public final class EspHud implements HudElement {
 			}
 			BlockState state = level.getBlockState(pos);
 			Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-			if (blockId == null || !blockIds.contains(blockId.toString())) {
+			if (!isListed(blockIds, blockId)) {
 				continue;
 			}
 			BlockPos immutable = pos.immutable();
