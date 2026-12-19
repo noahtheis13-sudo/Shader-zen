@@ -66,7 +66,6 @@ public final class CheatController {
 	private IntegratedServer masterServer;
 	private boolean suppressStatusMessages;
 	private MobEffectInstance previousNightVision;
-	private Float previousClientHitboxScale;
 	private boolean previousAttackKeyDown;
 	private boolean previousSprintKeyDown;
 	private UUID trackedPlayerId;
@@ -82,6 +81,7 @@ public final class CheatController {
 		FakeLagState.setDelayTicks(config.fakeLagTicks());
 		FakeLagState.reset();
 		XrayState.configure(false, config.xrayBlockIds());
+		HitboxState.configure(false, config.hitboxScale());
 	}
 
 	public void toggleFly(Minecraft minecraft) {
@@ -472,18 +472,10 @@ public final class CheatController {
 			return;
 		}
 		ensureTracking(minecraft, player);
-		if ((nativeState.flags() & NativeCheatState.HITBOX_SIZE_ENABLED) == 0) {
-			previousClientHitboxScale = baseValue(
-					player.getAttribute(Attributes.SCALE),
-					(float) Attributes.SCALE.value().getDefaultValue()
-			);
-		}
 		boolean enabled = nativeState.toggleHitboxSize();
-		if (enabled) {
-			applyClientHitbox(player);
-		} else {
-			restoreClientHitbox(player);
-		}
+		HitboxState.configure(enabled, config.hitboxScale());
+		player.refreshDimensions();
+		runOnServer(trackedServer, trackedPlayerId, ServerPlayer::refreshDimensions);
 		showStatus(player, "hitbox_size", enabled);
 	}
 
@@ -614,6 +606,11 @@ public final class CheatController {
 		if ((flags & NativeCheatState.STEP_ENABLED) != 0) {
 			applyStep(player);
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyStep(serverPlayer));
+		}
+		if ((flags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0) {
+			HitboxState.configure(true, config.hitboxScale());
+			player.refreshDimensions();
+			runOnServer(trackedServer, trackedPlayerId, ServerPlayer::refreshDimensions);
 		}
 		if ((flags & NativeCheatState.XRAY_ENABLED) != 0) {
 			XrayState.configure(true, config.xrayBlockIds());
@@ -764,12 +761,8 @@ public final class CheatController {
 		FakeLagState.tick(minecraft.getConnection(), minecraft.level.getGameTime());
 		handleAutoClick(minecraft, actions);
 		handleAutoSprint(minecraft);
-		long currentFlags = activeFlags;
-		if ((currentFlags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0) {
-			applyClientHitbox(player);
-		}
-		if (ServerAutomation.requiresServerTick(currentFlags) || automation.hasPersistentState()) {
-			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> automation.tick(serverPlayer, currentFlags));
+		if (ServerAutomation.requiresServerTick(activeFlags) || automation.hasPersistentState()) {
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> automation.tick(serverPlayer, activeFlags));
 		}
 		if ((actions & NativeCheatState.REAPPLY_REACH) != 0) {
 			applyReach(player);
@@ -981,30 +974,6 @@ public final class CheatController {
 		minecraft.options.keySprint.setDown(true);
 	}
 
-	private void applyClientHitbox(LocalPlayer player) {
-		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
-		if (scale == null) {
-			return;
-		}
-		if (previousClientHitboxScale == null) {
-			previousClientHitboxScale = (float) scale.getBaseValue();
-		}
-		scale.setBaseValue(config.hitboxScale());
-		player.refreshDimensions();
-	}
-
-	private void restoreClientHitbox(LocalPlayer player) {
-		if (previousClientHitboxScale == null) {
-			return;
-		}
-		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
-		if (scale != null) {
-			scale.setBaseValue(previousClientHitboxScale);
-			player.refreshDimensions();
-		}
-		previousClientHitboxScale = null;
-	}
-
 	private void applySpeed(LocalPlayer player) {
 		NativeCheatState.SpeedSnapshot snapshot = nativeState.speedSnapshot();
 		if (snapshot == null) {
@@ -1152,6 +1121,7 @@ public final class CheatController {
 		boolean restoreXray = (flags & NativeCheatState.XRAY_ENABLED) != 0;
 		boolean restoreAutoClick = (flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0;
 		boolean restoreAutoSprint = (flags & NativeCheatState.AUTO_SPRINT_ENABLED) != 0;
+		boolean restoreHitbox = (flags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0;
 		boolean restoreAutomation = ServerAutomation.requiresServerTick(flags) || automation.hasPersistentState();
 		IntegratedServer server = trackedServer;
 		UUID playerId = trackedPlayerId;
@@ -1167,10 +1137,9 @@ public final class CheatController {
 		if (clientPlayer != null) {
 			CombatAttackState.finish(minecraft, clientPlayer);
 		}
-		if (sameClient) {
-			restoreClientHitbox(clientPlayer);
-		} else {
-			previousClientHitboxScale = null;
+		HitboxState.configure(false, config.hitboxScale());
+		if (clientPlayer != null && restoreHitbox) {
+			clientPlayer.refreshDimensions();
 		}
 		FakeLagState.reset();
 		nativeState.reset();
@@ -1218,6 +1187,9 @@ public final class CheatController {
 		runOnServer(server, playerId, serverPlayer -> {
 			if (restoreAutomation) {
 				automation.reset(serverPlayer);
+			}
+			if (restoreHitbox) {
+				serverPlayer.refreshDimensions();
 			}
 			if (fly != null) {
 				restoreFly(serverPlayer, fly);

@@ -79,7 +79,6 @@ public final class ServerAutomationSmoke {
 		requirePersistentField("gapSwap", new InventoryUtils.Swap(0, 1));
 		requirePersistentField("eatSwap", new InventoryUtils.Swap(0, 1));
 		requirePersistentField("totemSwap", new InventoryUtils.Swap(0, 1));
-		requirePersistentField("previousHitboxScale", 1.0F);
 	}
 
 	private static void requirePersistentField(String name, Object value) throws ReflectiveOperationException {

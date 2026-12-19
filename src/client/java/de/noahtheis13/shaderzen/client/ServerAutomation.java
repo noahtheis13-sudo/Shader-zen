@@ -14,8 +14,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
@@ -36,7 +34,6 @@ public final class ServerAutomation {
 			| NativeCheatState.AUTO_STUN_SLAM_ENABLED
 			| NativeCheatState.AUTO_EAT_ENABLED
 			| NativeCheatState.AUTO_TOTEM_ENABLED
-			| NativeCheatState.HITBOX_SIZE_ENABLED
 			| NativeCheatState.AUTO_ATTACK_ENABLED
 			| NativeCheatState.AUTO_CRAFT_ENABLED
 			| NativeCheatState.AUTO_GAP_ENABLED;
@@ -53,7 +50,6 @@ public final class ServerAutomation {
 	private InventoryUtils.Swap eatSwap;
 	private boolean totemActive;
 	private InventoryUtils.Swap totemSwap;
-	private Float previousHitboxScale;
 
 	public ServerAutomation(CheatConfig config) {
 		this.config = config;
@@ -71,7 +67,6 @@ public final class ServerAutomation {
 		return hasActiveFoodAutomation()
 				|| totemActive
 				|| totemSwap != null
-				|| previousHitboxScale != null
 				|| attackProgress != 0
 				|| craftCooldown != 0
 				|| eatCooldown != 0
@@ -84,7 +79,6 @@ public final class ServerAutomation {
 	}
 
 	public void tick(ServerPlayer player, long flags) {
-		tickHitbox(player, flags);
 		if (!canAutomate(player.isAlive(), player.isSpectator())) {
 			resetAutomation(player);
 			return;
@@ -124,7 +118,6 @@ public final class ServerAutomation {
 
 	public void reset(ServerPlayer player) {
 		resetAutomation(player);
-		restoreHitbox(player);
 	}
 
 	private void resetAutomation(ServerPlayer player) {
@@ -519,33 +512,5 @@ public final class ServerAutomation {
 			menu.quickMoveStack(player, 0);
 		}
 		InventoryUtils.sync(player);
-	}
-
-	private void tickHitbox(ServerPlayer player, long flags) {
-		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
-		if (scale == null) {
-			return;
-		}
-		if ((flags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0) {
-			if (previousHitboxScale == null) {
-				previousHitboxScale = (float) scale.getBaseValue();
-			}
-			scale.setBaseValue(config.hitboxScale());
-			player.refreshDimensions();
-		} else {
-			restoreHitbox(player);
-		}
-	}
-
-	private void restoreHitbox(ServerPlayer player) {
-		if (previousHitboxScale == null) {
-			return;
-		}
-		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
-		if (scale != null) {
-			scale.setBaseValue(previousHitboxScale);
-			player.refreshDimensions();
-		}
-		previousHitboxScale = null;
 	}
 }
