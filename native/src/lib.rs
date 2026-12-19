@@ -82,7 +82,7 @@ struct ReachSnapshot {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct SpeedSnapshot {
-    walking_speed: jfloat,
+    movement_speed: jfloat,
     flying_speed: jfloat,
 }
 
@@ -366,11 +366,11 @@ impl CheatState {
         self.fly_enabled
     }
 
-    fn toggle_speed(&mut self, walking_speed: jfloat, flying_speed: jfloat) -> bool {
+    fn toggle_speed(&mut self, movement_speed: jfloat, flying_speed: jfloat) -> bool {
         self.speed_enabled = !self.speed_enabled;
         self.speed_snapshot = if self.speed_enabled {
             Some(SpeedSnapshot {
-                walking_speed,
+                movement_speed,
                 flying_speed,
             })
         } else {
@@ -607,14 +607,14 @@ impl CheatState {
         &mut self,
         no_physics: bool,
         mayfly: bool,
-        walking_speed: jfloat,
+        movement_speed: jfloat,
         flying_speed: jfloat,
         night_vision_duration: jint,
     ) -> jint {
         self.tick_with_auto_click(
             no_physics,
             mayfly,
-            walking_speed,
+            movement_speed,
             flying_speed,
             night_vision_duration,
             true,
@@ -625,7 +625,7 @@ impl CheatState {
         &mut self,
         no_physics: bool,
         mayfly: bool,
-        walking_speed: jfloat,
+        movement_speed: jfloat,
         flying_speed: jfloat,
         night_vision_duration: jint,
         auto_click_allowed: bool,
@@ -672,9 +672,9 @@ impl CheatState {
         if self.speed_enabled {
             let speed_multiplier = self.speed_multiplier();
             if let Some(snapshot) = self.speed_snapshot {
-                let expected_walking = snapshot.walking_speed * speed_multiplier;
+                let expected_movement = snapshot.movement_speed * speed_multiplier;
                 let expected_flying = snapshot.flying_speed * speed_multiplier;
-                if walking_speed.to_bits() != expected_walking.to_bits()
+                if movement_speed.to_bits() != expected_movement.to_bits()
                     || flying_speed.to_bits() != expected_flying.to_bits()
                 {
                     actions |= REAPPLY_SPEED;
@@ -705,9 +705,9 @@ unsafe fn state_from_handle<'a>(handle: jlong) -> Option<&'a mut CheatState> {
 }
 
 fn pack_speed_snapshot(snapshot: SpeedSnapshot) -> jlong {
-    let walking = snapshot.walking_speed.to_bits() as u64;
+    let movement = snapshot.movement_speed.to_bits() as u64;
     let flying = snapshot.flying_speed.to_bits() as u64;
-    ((walking << 32) | flying) as jlong
+    ((movement << 32) | flying) as jlong
 }
 
 fn pack_reach_snapshot(snapshot: ReachSnapshot) -> jlong {
@@ -775,11 +775,11 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
     _env: *mut c_void,
     _class: *mut c_void,
     handle: jlong,
-    walking_speed: jfloat,
+    movement_speed: jfloat,
     flying_speed: jfloat,
 ) -> jboolean {
     unsafe { state_from_handle(handle) }
-        .map(|state| state.toggle_speed(walking_speed, flying_speed) as jboolean)
+        .map(|state| state.toggle_speed(movement_speed, flying_speed) as jboolean)
         .unwrap_or(0)
 }
 
@@ -1226,7 +1226,7 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
     handle: jlong,
     no_physics: jboolean,
     mayfly: jboolean,
-    walking_speed: jfloat,
+    movement_speed: jfloat,
     flying_speed: jfloat,
     night_vision_duration: jint,
     auto_click_allowed: jboolean,
@@ -1236,7 +1236,7 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
             state.tick_with_auto_click(
                 no_physics != 0,
                 mayfly != 0,
-                walking_speed,
+                movement_speed,
                 flying_speed,
                 night_vision_duration,
                 auto_click_allowed != 0,
@@ -1333,13 +1333,25 @@ mod tests {
         assert_eq!(
             state.speed_snapshot,
             Some(SpeedSnapshot {
-                walking_speed: 0.1,
+                movement_speed: 0.1,
                 flying_speed: 0.05
             })
         );
         assert!(!state.toggle_speed(0.25, 0.125));
         assert_eq!(state.speed_snapshot, None);
         assert_eq!(state.flag_bits() & (SPEED_ENABLED | SPEED_SNAPSHOT), 0);
+    }
+
+    #[test]
+    fn speed_reapply_checks_movement_and_flying_values() {
+        let mut state = CheatState::new();
+        state.toggle_speed(0.1, 0.05);
+        state.ticks_until_reapply = 1;
+        assert_eq!(state.tick(false, true, 0.25, 0.125, -1) & REAPPLY_SPEED, 0);
+        state.ticks_until_reapply = 1;
+        assert_ne!(state.tick(false, true, 0.1, 0.125, -1) & REAPPLY_SPEED, 0);
+        state.ticks_until_reapply = 1;
+        assert_ne!(state.tick(false, true, 0.25, 0.05, -1) & REAPPLY_SPEED, 0);
     }
 
     #[test]
@@ -1632,11 +1644,11 @@ mod tests {
     #[test]
     fn speed_snapshot_packing_preserves_float_bits() {
         let snapshot = SpeedSnapshot {
-            walking_speed: 0.1,
+            movement_speed: 0.1,
             flying_speed: 0.05,
         };
         let packed = pack_speed_snapshot(snapshot) as u64;
-        assert_eq!((packed >> 32) as u32, snapshot.walking_speed.to_bits());
+        assert_eq!((packed >> 32) as u32, snapshot.movement_speed.to_bits());
         assert_eq!(packed as u32, snapshot.flying_speed.to_bits());
     }
 

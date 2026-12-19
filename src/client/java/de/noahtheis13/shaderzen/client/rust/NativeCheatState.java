@@ -76,8 +76,8 @@ public final class NativeCheatState implements AutoCloseable {
 		return nativeToggleFly(requireHandle(), mayfly, flying);
 	}
 
-	public boolean toggleSpeed(float walkingSpeed, float flyingSpeed) {
-		return nativeToggleSpeed(requireHandle(), walkingSpeed, flyingSpeed);
+	public boolean toggleSpeed(float movementSpeed, float flyingSpeed) {
+		return nativeToggleSpeed(requireHandle(), movementSpeed, flyingSpeed);
 	}
 
 	public boolean toggleFullbright() {
@@ -267,25 +267,25 @@ public final class NativeCheatState implements AutoCloseable {
 			return null;
 		}
 		long snapshot = nativeSpeedSnapshot(requireHandle());
-		float walkingSpeed = Float.intBitsToFloat((int) (snapshot >>> 32));
+		float movementSpeed = Float.intBitsToFloat((int) (snapshot >>> 32));
 		float flyingSpeed = Float.intBitsToFloat((int) snapshot);
-		return new SpeedSnapshot(walkingSpeed, flyingSpeed);
+		return new SpeedSnapshot(movementSpeed, flyingSpeed);
 	}
 
 	public int tick(
 			boolean noPhysics,
 			boolean mayfly,
-			float walkingSpeed,
+			float movementSpeed,
 			float flyingSpeed,
 			int nightVisionDuration
 	) {
-		return tick(noPhysics, mayfly, walkingSpeed, flyingSpeed, nightVisionDuration, true);
+		return tick(noPhysics, mayfly, movementSpeed, flyingSpeed, nightVisionDuration, true);
 	}
 
 	public int tick(
 			boolean noPhysics,
 			boolean mayfly,
-			float walkingSpeed,
+			float movementSpeed,
 			float flyingSpeed,
 			int nightVisionDuration,
 			boolean autoClickAllowed
@@ -294,7 +294,7 @@ public final class NativeCheatState implements AutoCloseable {
 				requireHandle(),
 				noPhysics,
 				mayfly,
-				walkingSpeed,
+				movementSpeed,
 				flyingSpeed,
 				nightVisionDuration,
 				autoClickAllowed
@@ -330,7 +330,7 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native boolean nativeToggleFly(long handle, boolean mayfly, boolean flying);
 
-	private static native boolean nativeToggleSpeed(long handle, float walkingSpeed, float flyingSpeed);
+	private static native boolean nativeToggleSpeed(long handle, float movementSpeed, float flyingSpeed);
 
 	private static native boolean nativeToggleFullbright(long handle);
 
@@ -425,7 +425,7 @@ public final class NativeCheatState implements AutoCloseable {
 			long handle,
 			boolean noPhysics,
 			boolean mayfly,
-			float walkingSpeed,
+			float movementSpeed,
 			float flyingSpeed,
 			int nightVisionDuration,
 			boolean autoClickAllowed
@@ -447,6 +447,6 @@ public final class NativeCheatState implements AutoCloseable {
 	public record AttributeSnapshot(float value) {
 	}
 
-	public record SpeedSnapshot(float walkingSpeed, float flyingSpeed) {
+	public record SpeedSnapshot(float movementSpeed, float flyingSpeed) {
 	}
 }

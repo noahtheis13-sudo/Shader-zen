@@ -182,7 +182,7 @@ public final class NativeCheatStateSmoke {
 			require(state.flySnapshot() != null, "Fly snapshot present");
 			require(!state.flySnapshot().mayfly() && !state.flySnapshot().flying(), "Fly snapshot values");
 			require(state.speedSnapshot() != null, "Speed snapshot present");
-			require(Float.compare(state.speedSnapshot().walkingSpeed(), 0.1F) == 0, "Walking snapshot");
+			require(Float.compare(state.speedSnapshot().movementSpeed(), 0.1F) == 0, "Movement snapshot");
 			require(Float.compare(state.speedSnapshot().flyingSpeed(), 0.05F) == 0, "Flying snapshot");
 			state.setSpeedLevel(2);
 			state.setAutoClickCps(1);

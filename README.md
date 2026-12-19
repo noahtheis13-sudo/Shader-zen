@@ -26,7 +26,7 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 | Funktion | Verhalten | Einstellbare Werte |
 | --- | --- | --- |
 | Fly | Aktiviert kreativen Flug und stellt beim Ausschalten die vorherigen Flugrechte wieder her. | an/aus |
-| Speed | Vervielfacht Lauf- und Fluggeschwindigkeit. | **1,5×, 2,5×, 5×, 10×** |
+| Speed | Vervielfacht die Laufgeschwindigkeit über den Basiswert von `Attributes.MOVEMENT_SPEED` und separat die Fluggeschwindigkeit über `Abilities`. Beim Ausschalten werden beide Ausgangswerte wiederhergestellt. | **1,5×, 2,5×, 5×, 10×** |
 | Fullbright | Nutzt synchronisierte Nachtsicht und stellt einen vorherigen Effekt wieder her. | an/aus |
 | No Fog | Verwendet beim Rendern den vorhandenen leeren Fog-Buffer für Welt und Umgebung, ohne den globalen vanilla Fog-Schalter zu verändern. Deaktivierung und Panik stellen den normalen Buffer im nächsten Frame wieder her. | an/aus |
 | AutoRespawn | Sendet auf dem Todesbildschirm `LocalPlayer.respawn()` und wiederholt den Versuch höchstens alle **20 Ticks**, falls der Bildschirm offen bleibt. Im Hardcore-Modus bleibt die Funktion inaktiv. | an/aus |
