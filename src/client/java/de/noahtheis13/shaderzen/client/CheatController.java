@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
@@ -35,11 +36,22 @@ public final class CheatController {
 			| NativeCheatState.STEP_ENABLED
 			| NativeCheatState.FAKE_LAG_ENABLED
 			| NativeCheatState.ENTITY_ESP_ENABLED
-			| NativeCheatState.BLOCK_ESP_ENABLED;
+			| NativeCheatState.BLOCK_ESP_ENABLED
+			| NativeCheatState.AUTO_CRIT_ENABLED
+			| NativeCheatState.AUTO_BREACH_SWAP_ENABLED
+			| NativeCheatState.AUTO_MACE_ENABLED
+			| NativeCheatState.AUTO_EAT_ENABLED
+			| NativeCheatState.AUTO_TOTEM_ENABLED
+			| NativeCheatState.INV_MOVE_ENABLED
+			| NativeCheatState.HITBOX_SIZE_ENABLED
+			| NativeCheatState.AUTO_ATTACK_ENABLED
+			| NativeCheatState.AUTO_CRAFT_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
+	private final ServerAutomation automation;
 	private MobEffectInstance previousNightVision;
+	private Float previousClientHitboxScale;
 	private boolean previousAttackKeyDown;
 	private boolean previousSprintKeyDown;
 	private UUID trackedPlayerId;
@@ -48,6 +60,7 @@ public final class CheatController {
 
 	public CheatController(CheatConfig config) {
 		this.config = config;
+		this.automation = new ServerAutomation(config);
 		nativeState.setSpeedLevel(config.speedLevelIndex());
 		nativeState.setAutoClickCps(config.autoClickCps());
 		FakeLagState.setDelayTicks(config.fakeLagTicks());
@@ -398,6 +411,75 @@ public final class CheatController {
 		showStatus(player, "auto_click", enabled);
 	}
 
+	public void toggleAutoCrit(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_crit", nativeState::toggleAutoCrit);
+	}
+
+	public void toggleAutoBreachSwap(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_breach_swap", nativeState::toggleAutoBreachSwap);
+	}
+
+	public void toggleAutoMace(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_mace", nativeState::toggleAutoMace);
+	}
+
+	public void toggleAutoEat(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_eat", nativeState::toggleAutoEat);
+	}
+
+	public void toggleAutoTotem(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_totem", nativeState::toggleAutoTotem);
+	}
+
+	public void toggleInvMove(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleInvMove();
+		InvMoveState.setEnabled(enabled);
+		showStatus(player, "inv_move", enabled);
+	}
+
+	public void toggleHitboxSize(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		if ((nativeState.flags() & NativeCheatState.HITBOX_SIZE_ENABLED) == 0) {
+			previousClientHitboxScale = baseValue(
+					player.getAttribute(Attributes.SCALE),
+					(float) Attributes.SCALE.value().getDefaultValue()
+			);
+		}
+		boolean enabled = nativeState.toggleHitboxSize();
+		if (enabled) {
+			applyClientHitbox(player);
+		} else {
+			restoreClientHitbox(player);
+		}
+		showStatus(player, "hitbox_size", enabled);
+	}
+
+	public void toggleAutoAttack(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_attack", nativeState::toggleAutoAttack);
+	}
+
+	public void toggleAutoCraft(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_craft", nativeState::toggleAutoCraft);
+	}
+
+	private void toggleSimple(Minecraft minecraft, String feature, Supplier<Boolean> toggle) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		showStatus(player, feature, toggle.get());
+	}
+
 	public void cycleReachLevel(Minecraft minecraft) {
 		LocalPlayer player = minecraft.player;
 		if (player == null) {
@@ -498,7 +580,8 @@ public final class CheatController {
 				&& (!Objects.equals(trackedPlayerId, currentPlayerId) || trackedServer != currentServer)) {
 			reset();
 		}
-		if ((nativeState.flags() & ENABLED_FEATURES) == 0) {
+		long activeFlags = nativeState.flags();
+		if ((activeFlags & ENABLED_FEATURES) == 0 && !automation.hasPersistentState()) {
 			return;
 		}
 		if (player == null || currentServer == null || !minecraft.hasSingleplayerServer()) {
@@ -525,6 +608,13 @@ public final class CheatController {
 		FakeLagState.tick(minecraft.getConnection(), minecraft.level.getGameTime());
 		handleAutoClick(minecraft, actions);
 		handleAutoSprint(minecraft);
+		long currentFlags = activeFlags;
+		if ((currentFlags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0) {
+			applyClientHitbox(player);
+		}
+		if (ServerAutomation.requiresServerTick(currentFlags) || automation.hasPersistentState()) {
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> automation.tick(serverPlayer, currentFlags));
+		}
 		if ((actions & NativeCheatState.REAPPLY_REACH) != 0) {
 			applyReach(player);
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
@@ -676,7 +766,12 @@ public final class CheatController {
 	}
 
 	private void handleAutoClick(Minecraft minecraft, int actions) {
-		if ((nativeState.flags() & NativeCheatState.AUTO_CLICK_ENABLED) == 0) {
+		long flags = nativeState.flags();
+		if ((flags & NativeCheatState.AUTO_CLICK_ENABLED) == 0) {
+			return;
+		}
+		if ((flags & NativeCheatState.AUTO_ATTACK_ENABLED) != 0) {
+			minecraft.options.keyAttack.setDown(false);
 			return;
 		}
 		if (minecraft.gui.screen() != null) {
@@ -699,6 +794,30 @@ public final class CheatController {
 			return;
 		}
 		minecraft.options.keySprint.setDown(true);
+	}
+
+	private void applyClientHitbox(LocalPlayer player) {
+		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
+		if (scale == null) {
+			return;
+		}
+		if (previousClientHitboxScale == null) {
+			previousClientHitboxScale = (float) scale.getBaseValue();
+		}
+		scale.setBaseValue(config.hitboxScale());
+		player.refreshDimensions();
+	}
+
+	private void restoreClientHitbox(LocalPlayer player) {
+		if (previousClientHitboxScale == null) {
+			return;
+		}
+		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
+		if (scale != null) {
+			scale.setBaseValue(previousClientHitboxScale);
+			player.refreshDimensions();
+		}
+		previousClientHitboxScale = null;
 	}
 
 	private void applySpeed() {
@@ -834,6 +953,7 @@ public final class CheatController {
 		boolean restoreXray = (flags & NativeCheatState.XRAY_ENABLED) != 0;
 		boolean restoreAutoClick = (flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0;
 		boolean restoreAutoSprint = (flags & NativeCheatState.AUTO_SPRINT_ENABLED) != 0;
+		boolean restoreAutomation = ServerAutomation.requiresServerTick(flags) || automation.hasPersistentState();
 		IntegratedServer server = trackedServer;
 		UUID playerId = trackedPlayerId;
 		LocalPlayer clientPlayer = minecraft.player;
@@ -841,6 +961,15 @@ public final class CheatController {
 				&& trackedServer == minecraft.getSingleplayerServer()
 				&& Objects.equals(playerId, clientPlayer.getUUID());
 
+		InvMoveState.setEnabled(false);
+		if (clientPlayer != null) {
+			CombatAttackState.finish(minecraft, clientPlayer);
+		}
+		if (sameClient) {
+			restoreClientHitbox(clientPlayer);
+		} else {
+			previousClientHitboxScale = null;
+		}
 		FakeLagState.reset(releaseFakeLag);
 		nativeState.reset();
 		if (sameClient && noclip != null) {
@@ -875,10 +1004,13 @@ public final class CheatController {
 		trackedPlayerId = null;
 		trackedServer = null;
 
-		if ((flags & ENABLED_FEATURES) == 0) {
+		if ((flags & ENABLED_FEATURES) == 0 && !restoreAutomation) {
 			return;
 		}
 		runOnServer(server, playerId, serverPlayer -> {
+			if (restoreAutomation) {
+				automation.reset(serverPlayer);
+			}
 			if (fly != null) {
 				restoreFly(serverPlayer, fly);
 			}

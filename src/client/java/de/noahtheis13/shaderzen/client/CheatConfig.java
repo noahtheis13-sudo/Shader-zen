@@ -28,6 +28,12 @@ public final class CheatConfig {
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
 	private static final float[] ENTITY_ESP_RANGE_LEVELS = {16.0F, 32.0F, 64.0F};
 	private static final int[] BLOCK_ESP_RANGE_LEVELS = {8, 12, 16, 24};
+	private static final float[] AUTO_ATTACK_RANGE_LEVELS = {3.0F, 4.0F, 5.0F, 6.0F, 8.0F};
+	private static final int[] AUTO_ATTACK_CPS_LEVELS = {2, 4, 6, 8, 12, 16, 20};
+	private static final int[] AUTO_EAT_FOOD_LEVELS = {8, 12, 16, 18, 20};
+	private static final float[] AUTO_TOTEM_HEALTH_LEVELS = {4.0F, 8.0F, 12.0F, 16.0F, 20.0F};
+	private static final float[] HITBOX_SCALE_LEVELS = {0.5F, 0.75F, 1.0F, 1.25F, 1.5F, 2.0F};
+	private static final int[] AUTO_CRAFT_INTERVAL_LEVELS = {5, 10, 20, 40, 60};
 
 	private final Path path;
 	private final int speedLevelCount;
@@ -40,6 +46,13 @@ public final class CheatConfig {
 	private int fakeLagTickLevelIndex;
 	private int entityEspRangeLevelIndex;
 	private int blockEspRangeLevelIndex;
+	private int autoAttackRangeLevelIndex;
+	private int autoAttackCpsIndex;
+	private int autoEatFoodLevelIndex;
+	private int autoTotemHealthLevelIndex;
+	private int hitboxScaleLevelIndex;
+	private int autoCraftIntervalLevelIndex;
+	private String autoCraftRecipe;
 	private boolean hudEnabled;
 	private List<String> xrayBlockIds;
 	private long revision;
@@ -151,6 +164,75 @@ public final class CheatConfig {
 		return blockEspRangeLevelIndex;
 	}
 
+	public float autoAttackRange() {
+		return AUTO_ATTACK_RANGE_LEVELS[autoAttackRangeLevelIndex];
+	}
+
+	public int cycleAutoAttackRange() {
+		autoAttackRangeLevelIndex = (autoAttackRangeLevelIndex + 1) % AUTO_ATTACK_RANGE_LEVELS.length;
+		save();
+		return autoAttackRangeLevelIndex;
+	}
+
+	public int autoAttackCps() {
+		return AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex];
+	}
+
+	public int cycleAutoAttackCps() {
+		autoAttackCpsIndex = (autoAttackCpsIndex + 1) % AUTO_ATTACK_CPS_LEVELS.length;
+		save();
+		return autoAttackCpsIndex;
+	}
+
+	public int autoEatFoodLevel() {
+		return AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex];
+	}
+
+	public int cycleAutoEatFoodLevel() {
+		autoEatFoodLevelIndex = (autoEatFoodLevelIndex + 1) % AUTO_EAT_FOOD_LEVELS.length;
+		save();
+		return autoEatFoodLevelIndex;
+	}
+
+	public float autoTotemHealth() {
+		return AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex];
+	}
+
+	public int cycleAutoTotemHealth() {
+		autoTotemHealthLevelIndex = (autoTotemHealthLevelIndex + 1) % AUTO_TOTEM_HEALTH_LEVELS.length;
+		save();
+		return autoTotemHealthLevelIndex;
+	}
+
+	public float hitboxScale() {
+		return HITBOX_SCALE_LEVELS[hitboxScaleLevelIndex];
+	}
+
+	public int cycleHitboxScale() {
+		hitboxScaleLevelIndex = (hitboxScaleLevelIndex + 1) % HITBOX_SCALE_LEVELS.length;
+		save();
+		return hitboxScaleLevelIndex;
+	}
+
+	public int autoCraftIntervalTicks() {
+		return AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex];
+	}
+
+	public int cycleAutoCraftInterval() {
+		autoCraftIntervalLevelIndex = (autoCraftIntervalLevelIndex + 1) % AUTO_CRAFT_INTERVAL_LEVELS.length;
+		save();
+		return autoCraftIntervalLevelIndex;
+	}
+
+	public String autoCraftRecipe() {
+		return autoCraftRecipe;
+	}
+
+	public void setAutoCraftRecipe(String recipe) {
+		autoCraftRecipe = normalizeIdentifier(recipe);
+		save();
+	}
+
 	public boolean hudEnabled() {
 		return hudEnabled;
 	}
@@ -193,6 +275,15 @@ public final class CheatConfig {
 			fakeLagTickLevelIndex = loadedIndex(json, "fakeLagTickLevelIndex", 1, FAKE_LAG_TICK_LEVELS.length);
 			entityEspRangeLevelIndex = loadedIndex(json, "entityEspRangeLevelIndex", 1, ENTITY_ESP_RANGE_LEVELS.length);
 			blockEspRangeLevelIndex = loadedIndex(json, "blockEspRangeLevelIndex", 1, BLOCK_ESP_RANGE_LEVELS.length);
+			autoAttackRangeLevelIndex = loadedIndex(json, "autoAttackRangeLevelIndex", 1, AUTO_ATTACK_RANGE_LEVELS.length);
+			autoAttackCpsIndex = loadedIndex(json, "autoAttackCpsIndex", 3, AUTO_ATTACK_CPS_LEVELS.length);
+			autoEatFoodLevelIndex = loadedIndex(json, "autoEatFoodLevelIndex", 2, AUTO_EAT_FOOD_LEVELS.length);
+			autoTotemHealthLevelIndex = loadedIndex(json, "autoTotemHealthLevelIndex", 1, AUTO_TOTEM_HEALTH_LEVELS.length);
+			hitboxScaleLevelIndex = loadedIndex(json, "hitboxScaleLevelIndex", 3, HITBOX_SCALE_LEVELS.length);
+			autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
+			if (json.has("autoCraftRecipe")) {
+				autoCraftRecipe = normalizeIdentifier(json.get("autoCraftRecipe").getAsString());
+			}
 			hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 			if (json.has("xrayBlocks")) {
 				List<String> identifiers = new ArrayList<>();
@@ -221,6 +312,13 @@ public final class CheatConfig {
 		json.addProperty("fakeLagTickLevelIndex", fakeLagTickLevelIndex);
 		json.addProperty("entityEspRangeLevelIndex", entityEspRangeLevelIndex);
 		json.addProperty("blockEspRangeLevelIndex", blockEspRangeLevelIndex);
+		json.addProperty("autoAttackRangeLevelIndex", autoAttackRangeLevelIndex);
+		json.addProperty("autoAttackCpsIndex", autoAttackCpsIndex);
+		json.addProperty("autoEatFoodLevelIndex", autoEatFoodLevelIndex);
+		json.addProperty("autoTotemHealthLevelIndex", autoTotemHealthLevelIndex);
+		json.addProperty("hitboxScaleLevelIndex", hitboxScaleLevelIndex);
+		json.addProperty("autoCraftIntervalLevelIndex", autoCraftIntervalLevelIndex);
+		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
 		JsonArray xrayBlocks = new JsonArray();
 		for (String blockId : xrayBlockIds) {
@@ -248,6 +346,13 @@ public final class CheatConfig {
 		fakeLagTickLevelIndex = 1;
 		entityEspRangeLevelIndex = 1;
 		blockEspRangeLevelIndex = 1;
+		autoAttackRangeLevelIndex = 1;
+		autoAttackCpsIndex = 3;
+		autoEatFoodLevelIndex = 2;
+		autoTotemHealthLevelIndex = 1;
+		hitboxScaleLevelIndex = 3;
+		autoCraftIntervalLevelIndex = 2;
+		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
 		xrayBlockIds = defaultXrayBlockIds();
 	}
@@ -268,17 +373,24 @@ public final class CheatConfig {
 		List<String> identifiers = new ArrayList<>();
 		for (String blockId : blockIds) {
 			if (blockId != null && !blockId.isBlank()) {
-				try {
-					identifiers.add(Identifier.parse(blockId.trim()).toString());
-				} catch (RuntimeException exception) {
-					throw new IllegalArgumentException("Invalid block ID", exception);
-				}
+				identifiers.add(normalizeIdentifier(blockId));
 			}
 		}
 		if (identifiers.isEmpty()) {
 			throw new IllegalArgumentException("At least one block ID is required");
 		}
 		return List.copyOf(new LinkedHashSet<>(identifiers));
+	}
+
+	private static String normalizeIdentifier(String value) {
+		if (value == null || value.isBlank()) {
+			throw new IllegalArgumentException("Identifier must not be empty");
+		}
+		try {
+			return Identifier.parse(value.trim()).toString();
+		} catch (RuntimeException exception) {
+			throw new IllegalArgumentException("Invalid identifier", exception);
+		}
 	}
 
 	private static List<String> defaultXrayBlockIds() {

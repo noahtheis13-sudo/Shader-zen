@@ -7,13 +7,14 @@ Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x6
 Es gibt nur noch zwei registrierte Tasten:
 
 - **`F6`** öffnet und schließt das zentrale **Shader-Zen-Menü**.
-- **`M`** deaktiviert sofort alle Cheats (**Panik**) und stellt die ursprünglichen Spielwerte wieder her. Im Menü gibt es zusätzlich einen dauerhaften **Panik-Button**. Während das Blocklisten-Textfeld fokussiert ist, kann `M` normal als Buchstabe eingegeben werden.
+- **`M`** deaktiviert sofort alle Cheats (**Panik**) und stellt die ursprünglichen Spielwerte wieder her. Im Menü gibt es zusätzlich einen dauerhaften **Panik-Button**. Während eines der Textfelder fokussiert ist, kann `M` normal als Buchstabe eingegeben werden.
 
-Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält drei Reiter:
+Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält vier Reiter:
 
 1. **Cheats:** alle Funktionen einschließlich HUD einzeln ein- und ausschalten.
 2. **Werte:** alle Stufen durch Klicken wechseln; aktive Funktionen übernehmen neue Werte sofort.
 3. **Blöcke:** gemeinsame XRay-/Block-ESP-Liste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
+4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoTotem, InvMove, Hitbox Size, AutoAttack und AutoCraft sowie das AutoCraft-Zielrezept.
 
 Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
 
@@ -35,7 +36,16 @@ Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geä
 | FakeLag | Verzögert ausgehende Movement-Pakete in einer FIFO-Queue. | **5, 10, 20, 40 Ticks** |
 | Entity ESP | Zeigt Entitäten mit Name, Distanz und Markierung durch Wände. | **16, 32, 64 Blöcke** |
 | Block ESP | Zeigt Zielblöcke aus der XRay-Liste durch Wände. | **8, 12, 16, 24 Blöcke** |
-| AutoClick | Hält die Attack-Taste für Blöcke gedrückt und taktet Entitätsangriffe. | **4, 8, 12, 16, 20 CPS** |
+| AutoClick | Hält die Attack-Taste für Blöcke gedrückt und taktet Angriffe auf das Fadenkreuz-Ziel. Bei aktivem AutoAttack hat AutoAttack Vorrang. | **4, 8, 12, 16, 20 CPS** |
+| AutoCrit | Setzt vor manuellen und automatischen Angriffen kurzzeitig die vanilla Bedingungen für einen kritischen Treffer und stellt Sprint-/Fallzustand danach wieder her. | an/aus |
+| AutoBreachSwap | Wählt vor einem Angriff die beste Mace mit **Breach** und wechselt danach zurück. Manuell aus der Hotbar, bei AutoAttack auch aus dem Hauptinventar. | an/aus |
+| AutoMace | Wählt beim Fallen eine Mace für den Angriff; AutoBreachSwap hat Vorrang. Manuell aus der Hotbar, bei AutoAttack auch aus dem Hauptinventar. | an/aus |
+| AutoEat | Wählt das beste vorhandene Lebensmittel und isst automatisch unter der eingestellten Hungergrenze; der vorherige Stack wird danach zurückgetauscht. | **8, 12, 16, 18, 20 Hunger** |
+| AutoTotem | Tauscht bei niedriger Gesundheit ein vorhandenes Totem in die Offhand und stellt den Ausgangszustand nach der Gefahr oder beim Reset wieder her. | **4, 8, 12, 16, 20 HP** |
+| InvMove | Erlaubt Bewegungstasten in Inventar- und Container-Screens; fokussierte Textfelder bleiben davon ausgenommen. | an/aus |
+| Hitbox Size | Skaliert die eigene Entity-Hitbox über das vanilla `SCALE`-Attribut und stellt den vorherigen Wert wieder her. | **0,5×, 0,75×, 1×, 1,25×, 1,5×, 2×** |
+| AutoAttack | Greift das nächstgelegene gültige LivingEntity-Ziel im eingestellten Bereich an und respektiert Reichweite, Item-Cooldowns und Piercing-Waffen. | **3, 4, 5, 6, 8 Blöcke; 2, 4, 6, 8, 12, 16, 20 CPS** |
+| AutoCraft | Platziert ein freigeschaltetes Zielrezept im aktuell geöffneten 2×2- oder 3×3-Crafting-Menü und verschiebt das Ergebnis ins Inventar. | **5, 10, 20, 40, 60 Ticks; Rezept-ID** |
 | HUD | Zeigt aktive Cheats und ihre aktuellen Werte. | an/aus |
 
 Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf korrigiert. Beim Verlassen oder Wechseln der Welt werden aktive Funktionen zurückgesetzt. Auf Multiplayer-Servern zeigt die Mod einen Hinweis an und aktiviert keine Funktionen.
@@ -55,6 +65,13 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
   "fakeLagTickLevelIndex": 1,
   "entityEspRangeLevelIndex": 1,
   "blockEspRangeLevelIndex": 1,
+  "autoAttackRangeLevelIndex": 1,
+  "autoAttackCpsIndex": 3,
+  "autoEatFoodLevelIndex": 2,
+  "autoTotemHealthLevelIndex": 1,
+  "hitboxScaleLevelIndex": 3,
+  "autoCraftIntervalLevelIndex": 2,
+  "autoCraftRecipe": "minecraft:crafting_table",
   "hudEnabled": true,
   "xrayBlocks": [
     "minecraft:diamond_ore",
@@ -64,17 +81,23 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 }
 ```
 
+## Automation
+
+AutoAttack und die Inventar-Automationen laufen serverseitig im integrierten Singleplayer. AutoEat und AutoTotem verändern keine Item-Anzahl außer durch das normale Essen beziehungsweise Aktivieren des Totems. AutoCraft erstellt keine Rezepte frei: Das Rezept muss bekannt sein, die Zutaten müssen vorhanden sein und ein passendes Crafting-Menü muss geöffnet sein. Das Standardrezept ist `minecraft:crafting_table` und funktioniert im 2×2-Inventarmenü.
+
+Manuelle Mace- und Breach-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. AutoAttack darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. AutoClick und AutoAttack besitzen getrennte CPS-Einstellungen und Timer; ist AutoAttack aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
+
 ## FakeLag, ESP und Panik
 
 FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
 
 Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
 
-Panik deaktiviert alle nativen Flags, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her.
+Panik deaktiviert alle nativen Flags, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen.
 
 ## Java-/Rust-Aufteilung
 
-Rust besitzt die Aktivierungszustände einschließlich erweiterter 64-Bit-Flags, Snapshots, Speed-Stufen, Reapply-Timing und CPS-genaue AutoClick-Zeitsteuerung. Java übernimmt Fabric- und Minecraft-Aufrufe, Attribut- und Input-Steuerung, das Menü, die FakeLag-Queue, ESP-Projektion und Blocksuche, HUD, JSON-Konfiguration, XRay-Render-Mixin und JNI-Bridge. Die Windows-DLL liegt unter `natives/windows-x86_64/shaderzen_native.dll` im JAR, wird beim Start entpackt und mit `System.load` geladen.
+Rust besitzt die Aktivierungszustände einschließlich erweiterter 64-Bit-Flags, Snapshots, Speed-Stufen, Reapply-Timing und CPS-genaue AutoClick-Zeitsteuerung. Java übernimmt Fabric- und Minecraft-Aufrufe, Attribut- und Input-Steuerung, Kampf- und Inventar-Automationen, das Menü, die FakeLag-Queue, ESP-Projektion und Blocksuche, HUD, JSON-Konfiguration, Mixins und JNI-Bridge. Die Windows-DLL liegt unter `natives/windows-x86_64/shaderzen_native.dll` im JAR, wird beim Start entpackt und mit `System.load` geladen.
 
 ## Build
 

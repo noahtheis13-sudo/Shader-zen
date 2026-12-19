@@ -20,6 +20,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private final CheatConfig config;
 	private int page;
 	private EditBox blockListEditor;
+	private EditBox recipeEditor;
 	private Component listStatus;
 	private int listStatusColor = 0xFF55FF55;
 
@@ -36,18 +37,29 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildWidgets() {
 		blockListEditor = null;
-		int tabWidth = Math.min(100, (width - 40) / 3);
-		int tabsWidth = tabWidth * 3 + 8;
+		recipeEditor = null;
+		int tabWidth = Math.min(90, (width - 40) / 4);
+		int tabsWidth = tabWidth * 4 + 12;
 		int tabX = (width - tabsWidth) / 2;
-		addButton(tabX, 22, tabWidth, "menu.shaderzen.tab.features", () -> setPage(0));
-		addButton(tabX + tabWidth + 4, 22, tabWidth, "menu.shaderzen.tab.values", () -> setPage(1));
-		addButton(tabX + (tabWidth + 4) * 2, 22, tabWidth, "menu.shaderzen.tab.blocks", () -> setPage(2));
+		String[] tabs = {"features", "values", "blocks", "extras"};
+		for (int index = 0; index < tabs.length; index++) {
+			int pageIndex = index;
+			addButton(
+					tabX + index * (tabWidth + 4),
+					22,
+					tabWidth,
+					"menu.shaderzen.tab." + tabs[index],
+					() -> setPage(pageIndex)
+			);
+		}
 		if (page == 0) {
 			buildFeaturePage();
 		} else if (page == 1) {
 			buildValuePage();
-		} else {
+		} else if (page == 2) {
 			buildBlockListPage();
+		} else {
+			buildExtrasPage();
 		}
 		addButton(10, height - 25, 90, "menu.shaderzen.close", this::onClose);
 		addButton(width - 110, height - 25, 100, "menu.shaderzen.panic", () -> {
@@ -76,6 +88,8 @@ public final class ShaderZenMenuScreen extends Screen {
 			if (listStatus != null) {
 				graphics.centeredText(font, listStatus, width / 2, 108, listStatusColor);
 			}
+		} else if (page == 3 && listStatus != null) {
+			graphics.centeredText(font, listStatus, width / 2, 205, listStatusColor);
 		}
 	}
 
@@ -85,7 +99,8 @@ public final class ShaderZenMenuScreen extends Screen {
 			onClose();
 			return true;
 		}
-		boolean editing = blockListEditor != null && blockListEditor.isFocused();
+		boolean editing = (blockListEditor != null && blockListEditor.isFocused())
+				|| (recipeEditor != null && recipeEditor.isFocused());
 		if (!editing && event.shortcutKey() == InputConstants.KEY_M) {
 			controller.panic(minecraft);
 			rebuildWidgets();
@@ -134,43 +149,96 @@ public final class ShaderZenMenuScreen extends Screen {
 		int columnWidth = Math.min(190, (width - 30) / 2);
 		int left = (width - (columnWidth * 2 + 10)) / 2;
 		int right = left + columnWidth + 10;
-		int top = 52;
+		int top = 50;
 		addValue(left, top, "speed", () -> format(controller.speedMultiplier(), 1), () -> {
 			config.cycleSpeedLevel();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(left, top + 24, "reach", () -> format(config.reachMultiplier(), 2), () -> {
+		addValue(right, top, "reach", () -> format(config.reachMultiplier(), 2), () -> {
 			config.cycleReachLevel();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(left, top + 48, "fast_break", () -> format(config.fastBreakMultiplier(), 1), () -> {
+		addValue(left, top + 20, "fast_break", () -> format(config.fastBreakMultiplier(), 1), () -> {
 			config.cycleFastBreakLevel();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(left, top + 72, "high_jump", () -> format(config.highJumpMultiplier(), 2), () -> {
+		addValue(right, top + 20, "high_jump", () -> format(config.highJumpMultiplier(), 2), () -> {
 			config.cycleHighJumpLevel();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(left, top + 96, "step", () -> format(config.stepHeightBlocks(), 1), () -> {
+		addValue(left, top + 40, "step", () -> format(config.stepHeightBlocks(), 1), () -> {
 			config.cycleStepHeight();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(right, top, "auto_click_cps", () -> Integer.toString(config.autoClickCps()), () -> {
+		addValue(right, top + 40, "auto_click_cps", () -> Integer.toString(config.autoClickCps()), () -> {
 			config.cycleAutoClickCps();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(right, top + 24, "fake_lag_ticks", () -> Integer.toString(config.fakeLagTicks()), () -> {
+		addValue(left, top + 60, "fake_lag_ticks", () -> Integer.toString(config.fakeLagTicks()), () -> {
 			config.cycleFakeLagDelay();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(right, top + 48, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
+		addValue(right, top + 60, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
 			config.cycleEntityEspRange();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(right, top + 72, "block_esp_range", () -> Integer.toString(config.blockEspRange()), () -> {
+		addValue(left, top + 80, "block_esp_range", () -> Integer.toString(config.blockEspRange()), () -> {
 			config.cycleBlockEspRange();
 			controller.settingsChanged(minecraft);
 		});
+		addValue(right, top + 80, "auto_attack_range", () -> format(config.autoAttackRange(), 0), () -> {
+			config.cycleAutoAttackRange();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(left, top + 100, "auto_attack_cps", () -> Integer.toString(config.autoAttackCps()), () -> {
+			config.cycleAutoAttackCps();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, top + 100, "auto_eat_food", () -> Integer.toString(config.autoEatFoodLevel()), () -> {
+			config.cycleAutoEatFoodLevel();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(left, top + 120, "auto_totem_health", () -> format(config.autoTotemHealth(), 0), () -> {
+			config.cycleAutoTotemHealth();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, top + 120, "hitbox_scale", () -> format(config.hitboxScale(), 2), () -> {
+			config.cycleHitboxScale();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(left, top + 140, "auto_craft_interval", () -> Integer.toString(config.autoCraftIntervalTicks()), () -> {
+			config.cycleAutoCraftInterval();
+			controller.settingsChanged(minecraft);
+		});
+	}
+
+	private void buildExtrasPage() {
+		int columnWidth = Math.min(190, (width - 30) / 2);
+		int left = (width - (columnWidth * 2 + 10)) / 2;
+		int right = left + columnWidth + 10;
+		int top = 50;
+		addToggle(left, top, "auto_crit", NativeCheatState.AUTO_CRIT_ENABLED, controller::toggleAutoCrit);
+		addToggle(left, top + 20, "auto_breach_swap", NativeCheatState.AUTO_BREACH_SWAP_ENABLED, controller::toggleAutoBreachSwap);
+		addToggle(left, top + 40, "auto_mace", NativeCheatState.AUTO_MACE_ENABLED, controller::toggleAutoMace);
+		addToggle(left, top + 60, "auto_eat", NativeCheatState.AUTO_EAT_ENABLED, controller::toggleAutoEat);
+		addToggle(left, top + 80, "auto_totem", NativeCheatState.AUTO_TOTEM_ENABLED, controller::toggleAutoTotem);
+		addToggle(right, top, "inv_move", NativeCheatState.INV_MOVE_ENABLED, controller::toggleInvMove);
+		addToggle(right, top + 20, "hitbox_size", NativeCheatState.HITBOX_SIZE_ENABLED, controller::toggleHitboxSize);
+		addToggle(right, top + 40, "auto_attack", NativeCheatState.AUTO_ATTACK_ENABLED, controller::toggleAutoAttack);
+		addToggle(right, top + 60, "auto_craft", NativeCheatState.AUTO_CRAFT_ENABLED, controller::toggleAutoCraft);
+		recipeEditor = new EditBox(
+				font,
+				20,
+				158,
+				width - 40,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.recipe_label")
+		);
+		recipeEditor.setMaxLength(256);
+		recipeEditor.setHint(Component.translatable("menu.shaderzen.recipe_hint"));
+		recipeEditor.setValue(config.autoCraftRecipe());
+		addRenderableWidget(recipeEditor);
+		addButton(20, 182, 150, "menu.shaderzen.save_recipe", this::saveRecipe);
 	}
 
 	private void buildBlockListPage() {
@@ -196,6 +264,18 @@ public final class ShaderZenMenuScreen extends Screen {
 			listStatusColor = 0xFF55FF55;
 			rebuildWidgets();
 		});
+	}
+
+	private void saveRecipe() {
+		try {
+			config.setAutoCraftRecipe(recipeEditor.getValue());
+			controller.settingsChanged(minecraft);
+			listStatus = Component.translatable("menu.shaderzen.recipe_saved");
+			listStatusColor = 0xFF55FF55;
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.recipe_invalid");
+			listStatusColor = 0xFFFF5555;
+		}
 	}
 
 	private void saveBlockList() {

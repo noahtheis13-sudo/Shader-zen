@@ -4,7 +4,10 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"XrayBlockStateMixin",
-		"FakeLagPacketMixin"
+		"FakeLagPacketMixin",
+		"CombatAttackMixin",
+		"InvMoveMixin",
+		"KeyMappingAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

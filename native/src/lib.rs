@@ -40,6 +40,15 @@ const REAPPLY_STEP: jint = 536870912;
 const FAKE_LAG_ENABLED: jlong = 1_i64 << 32;
 const ENTITY_ESP_ENABLED: jlong = 2_i64 << 32;
 const BLOCK_ESP_ENABLED: jlong = 4_i64 << 32;
+const AUTO_CRIT_ENABLED: jlong = 8_i64 << 32;
+const AUTO_BREACH_SWAP_ENABLED: jlong = 16_i64 << 32;
+const AUTO_MACE_ENABLED: jlong = 32_i64 << 32;
+const AUTO_EAT_ENABLED: jlong = 64_i64 << 32;
+const AUTO_TOTEM_ENABLED: jlong = 128_i64 << 32;
+const INV_MOVE_ENABLED: jlong = 256_i64 << 32;
+const HITBOX_SIZE_ENABLED: jlong = 512_i64 << 32;
+const AUTO_ATTACK_ENABLED: jlong = 1024_i64 << 32;
+const AUTO_CRAFT_ENABLED: jlong = 2048_i64 << 32;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -86,6 +95,15 @@ struct CheatState {
     fake_lag_enabled: bool,
     entity_esp_enabled: bool,
     block_esp_enabled: bool,
+    auto_crit_enabled: bool,
+    auto_breach_swap_enabled: bool,
+    auto_mace_enabled: bool,
+    auto_eat_enabled: bool,
+    auto_totem_enabled: bool,
+    inv_move_enabled: bool,
+    hitbox_size_enabled: bool,
+    auto_attack_enabled: bool,
+    auto_craft_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
     reach_snapshot: Option<ReachSnapshot>,
@@ -118,6 +136,15 @@ impl CheatState {
             fake_lag_enabled: false,
             entity_esp_enabled: false,
             block_esp_enabled: false,
+            auto_crit_enabled: false,
+            auto_breach_swap_enabled: false,
+            auto_mace_enabled: false,
+            auto_eat_enabled: false,
+            auto_totem_enabled: false,
+            inv_move_enabled: false,
+            hitbox_size_enabled: false,
+            auto_attack_enabled: false,
+            auto_craft_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
             reach_snapshot: None,
@@ -209,6 +236,33 @@ impl CheatState {
         if self.block_esp_enabled {
             flags |= BLOCK_ESP_ENABLED;
         }
+        if self.auto_crit_enabled {
+            flags |= AUTO_CRIT_ENABLED;
+        }
+        if self.auto_breach_swap_enabled {
+            flags |= AUTO_BREACH_SWAP_ENABLED;
+        }
+        if self.auto_mace_enabled {
+            flags |= AUTO_MACE_ENABLED;
+        }
+        if self.auto_eat_enabled {
+            flags |= AUTO_EAT_ENABLED;
+        }
+        if self.auto_totem_enabled {
+            flags |= AUTO_TOTEM_ENABLED;
+        }
+        if self.inv_move_enabled {
+            flags |= INV_MOVE_ENABLED;
+        }
+        if self.hitbox_size_enabled {
+            flags |= HITBOX_SIZE_ENABLED;
+        }
+        if self.auto_attack_enabled {
+            flags |= AUTO_ATTACK_ENABLED;
+        }
+        if self.auto_craft_enabled {
+            flags |= AUTO_CRAFT_ENABLED;
+        }
         flags
     }
 
@@ -228,6 +282,15 @@ impl CheatState {
             || self.fake_lag_enabled
             || self.entity_esp_enabled
             || self.block_esp_enabled
+            || self.auto_crit_enabled
+            || self.auto_breach_swap_enabled
+            || self.auto_mace_enabled
+            || self.auto_eat_enabled
+            || self.auto_totem_enabled
+            || self.inv_move_enabled
+            || self.hitbox_size_enabled
+            || self.auto_attack_enabled
+            || self.auto_craft_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -386,6 +449,60 @@ impl CheatState {
         self.block_esp_enabled = !self.block_esp_enabled;
         self.ticks_until_reapply = REAPPLY_INTERVAL;
         self.block_esp_enabled
+    }
+
+    fn toggle_auto_crit(&mut self) -> bool {
+        self.auto_crit_enabled = !self.auto_crit_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_crit_enabled
+    }
+
+    fn toggle_auto_breach_swap(&mut self) -> bool {
+        self.auto_breach_swap_enabled = !self.auto_breach_swap_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_breach_swap_enabled
+    }
+
+    fn toggle_auto_mace(&mut self) -> bool {
+        self.auto_mace_enabled = !self.auto_mace_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_mace_enabled
+    }
+
+    fn toggle_auto_eat(&mut self) -> bool {
+        self.auto_eat_enabled = !self.auto_eat_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_eat_enabled
+    }
+
+    fn toggle_auto_totem(&mut self) -> bool {
+        self.auto_totem_enabled = !self.auto_totem_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_totem_enabled
+    }
+
+    fn toggle_inv_move(&mut self) -> bool {
+        self.inv_move_enabled = !self.inv_move_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.inv_move_enabled
+    }
+
+    fn toggle_hitbox_size(&mut self) -> bool {
+        self.hitbox_size_enabled = !self.hitbox_size_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.hitbox_size_enabled
+    }
+
+    fn toggle_auto_attack(&mut self) -> bool {
+        self.auto_attack_enabled = !self.auto_attack_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_attack_enabled
+    }
+
+    fn toggle_auto_craft(&mut self) -> bool {
+        self.auto_craft_enabled = !self.auto_craft_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_craft_enabled
     }
 
     #[cfg(test)]
@@ -790,6 +907,105 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 }
 
 #[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoCrit(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_crit() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoBreachSwap(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_breach_swap() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoMace(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_mace() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoEat(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_eat() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoTotem(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_totem() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleInvMove(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_inv_move() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleHitboxSize(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_hitbox_size() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoAttack(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_attack() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoCraft(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_craft() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNoclipSnapshot(
     _env: *mut c_void,
     _class: *mut c_void,
@@ -1145,6 +1361,49 @@ mod tests {
         assert_ne!(state.extended_flag_bits() & BLOCK_ESP_ENABLED, 0);
         assert!(!state.toggle_block_esp());
         assert_eq!(state.extended_flag_bits() & BLOCK_ESP_ENABLED, 0);
+    }
+
+    #[test]
+    fn automation_toggles_use_extended_flags() {
+        let mut state = CheatState::new();
+        let toggles: [(fn(&mut CheatState) -> bool, jlong); 9] = [
+            (CheatState::toggle_auto_crit, AUTO_CRIT_ENABLED),
+            (
+                CheatState::toggle_auto_breach_swap,
+                AUTO_BREACH_SWAP_ENABLED,
+            ),
+            (CheatState::toggle_auto_mace, AUTO_MACE_ENABLED),
+            (CheatState::toggle_auto_eat, AUTO_EAT_ENABLED),
+            (CheatState::toggle_auto_totem, AUTO_TOTEM_ENABLED),
+            (CheatState::toggle_inv_move, INV_MOVE_ENABLED),
+            (CheatState::toggle_hitbox_size, HITBOX_SIZE_ENABLED),
+            (CheatState::toggle_auto_attack, AUTO_ATTACK_ENABLED),
+            (CheatState::toggle_auto_craft, AUTO_CRAFT_ENABLED),
+        ];
+        for (toggle, flag) in toggles {
+            assert!(toggle(&mut state));
+            assert_ne!(state.extended_flag_bits() & flag, 0);
+            assert!(!toggle(&mut state));
+            assert_eq!(state.extended_flag_bits() & flag, 0);
+        }
+    }
+
+    #[test]
+    fn reset_clears_automation_flags() {
+        let mut state = CheatState::new();
+        state.toggle_auto_crit();
+        state.toggle_auto_breach_swap();
+        state.toggle_auto_mace();
+        state.toggle_auto_eat();
+        state.toggle_auto_totem();
+        state.toggle_inv_move();
+        state.toggle_hitbox_size();
+        state.toggle_auto_attack();
+        state.toggle_auto_craft();
+        assert!(state.any_enabled());
+        state.reset();
+        assert_eq!(state.extended_flag_bits(), 0);
+        assert!(!state.any_enabled());
     }
 
     #[test]

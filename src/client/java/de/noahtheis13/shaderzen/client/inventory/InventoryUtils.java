@@ -1,0 +1,92 @@
+package de.noahtheis13.shaderzen.client.inventory;
+
+import java.util.function.Predicate;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+public final class InventoryUtils {
+	private InventoryUtils() {
+	}
+
+	public static int findItem(Player player, Predicate<ItemStack> predicate, int slotLimit) {
+		Inventory inventory = player.getInventory();
+		int limit = Math.min(slotLimit, inventory.getContainerSize());
+		for (int slot = 0; slot < limit; slot++) {
+			if (predicate.test(inventory.getItem(slot))) {
+				return slot;
+			}
+		}
+		return -1;
+	}
+
+	public static int findMace(Player player, boolean breachOnly, boolean hotbarOnly) {
+		Inventory inventory = player.getInventory();
+		int limit = Math.min(hotbarOnly ? Inventory.getSelectionSize() : 36, inventory.getContainerSize());
+		int bestSlot = -1;
+		int bestScore = -1;
+		for (int slot = 0; slot < limit; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (!stack.is(Items.MACE)) {
+				continue;
+			}
+			int breach = enchantmentLevel(stack, Enchantments.BREACH);
+			if (breachOnly && breach == 0) {
+				continue;
+			}
+			int score = breach * 100 + enchantmentLevel(stack, Enchantments.DENSITY) * 10;
+			if (score > bestScore) {
+				bestScore = score;
+				bestSlot = slot;
+			}
+		}
+		return bestSlot;
+	}
+
+	public static Swap swap(Player player, int sourceSlot, int targetSlot) {
+		if (sourceSlot == targetSlot) {
+			return null;
+		}
+		Inventory inventory = player.getInventory();
+		ItemStack source = inventory.getItem(sourceSlot);
+		ItemStack target = inventory.getItem(targetSlot);
+		inventory.setItem(targetSlot, source);
+		inventory.setItem(sourceSlot, target);
+		inventory.setChanged();
+		return new Swap(sourceSlot, targetSlot, source, target);
+	}
+
+	public static void sync(ServerPlayer player) {
+		player.getInventory().setChanged();
+		player.containerMenu.broadcastFullState();
+	}
+
+	private static int enchantmentLevel(ItemStack stack, net.minecraft.resources.ResourceKey<Enchantment> key) {
+		ItemEnchantments enchantments = stack.get(DataComponents.ENCHANTMENTS);
+		if (enchantments == null) {
+			return 0;
+		}
+		for (Holder<Enchantment> holder : enchantments.keySet()) {
+			if (holder.unwrapKey().filter(key::equals).isPresent()) {
+				return enchantments.getLevel(holder);
+			}
+		}
+		return 0;
+	}
+
+	public record Swap(int sourceSlot, int targetSlot, ItemStack sourceStack, ItemStack targetStack) {
+		public void restore(Player player) {
+			Inventory inventory = player.getInventory();
+			inventory.setItem(targetSlot, targetStack);
+			inventory.setItem(sourceSlot, sourceStack);
+			inventory.setChanged();
+		}
+	}
+}

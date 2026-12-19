@@ -95,6 +95,50 @@ public final class CheatHud implements HudElement {
 					Integer.toString(config.autoClickCps())
 			), 0xFFFF5555));
 		}
+		if ((flags & NativeCheatState.AUTO_CRIT_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.auto_crit"), 0xFFFFFF55));
+		}
+		if ((flags & NativeCheatState.AUTO_BREACH_SWAP_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.auto_breach_swap"), 0xFFFFAA55));
+		}
+		if ((flags & NativeCheatState.AUTO_MACE_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.auto_mace"), 0xFFFFAA55));
+		}
+		if ((flags & NativeCheatState.AUTO_EAT_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.auto_eat",
+					Integer.toString(config.autoEatFoodLevel())
+			), 0xFF55FF55));
+		}
+		if ((flags & NativeCheatState.AUTO_TOTEM_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.auto_totem",
+					format(config.autoTotemHealth())
+			), 0xFFFF55FF));
+		}
+		if ((flags & NativeCheatState.INV_MOVE_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.inv_move"), 0xFF55AAAA));
+		}
+		if ((flags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.hitbox_size",
+					String.format(Locale.ROOT, "%.2f", config.hitboxScale())
+			), 0xFFAA55FF));
+		}
+		if ((flags & NativeCheatState.AUTO_ATTACK_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.auto_attack",
+					format(config.autoAttackRange()),
+					Integer.toString(config.autoAttackCps())
+			), 0xFFFF5555));
+		}
+		if ((flags & NativeCheatState.AUTO_CRAFT_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.auto_craft",
+					config.autoCraftRecipe(),
+					Integer.toString(config.autoCraftIntervalTicks())
+			), 0xFF55AAFF));
+		}
 		lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);
@@ -105,6 +149,10 @@ public final class CheatHud implements HudElement {
 			graphics.text(minecraft.font, line.text(), 5, y, line.color(), true);
 			y += minecraft.font.lineHeight;
 		}
+	}
+
+	private static String format(float value) {
+		return String.format(Locale.ROOT, "%.0f", value);
 	}
 
 	private record HudLine(Component text, int color) {

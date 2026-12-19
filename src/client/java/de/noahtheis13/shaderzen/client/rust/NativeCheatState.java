@@ -38,6 +38,15 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final long FAKE_LAG_ENABLED = 1L << 32;
 	public static final long ENTITY_ESP_ENABLED = 2L << 32;
 	public static final long BLOCK_ESP_ENABLED = 4L << 32;
+	public static final long AUTO_CRIT_ENABLED = 8L << 32;
+	public static final long AUTO_BREACH_SWAP_ENABLED = 16L << 32;
+	public static final long AUTO_MACE_ENABLED = 32L << 32;
+	public static final long AUTO_EAT_ENABLED = 64L << 32;
+	public static final long AUTO_TOTEM_ENABLED = 128L << 32;
+	public static final long INV_MOVE_ENABLED = 256L << 32;
+	public static final long HITBOX_SIZE_ENABLED = 512L << 32;
+	public static final long AUTO_ATTACK_ENABLED = 1024L << 32;
+	public static final long AUTO_CRAFT_ENABLED = 2048L << 32;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -118,6 +127,42 @@ public final class NativeCheatState implements AutoCloseable {
 
 	public boolean toggleBlockEsp() {
 		return nativeToggleBlockEsp(requireHandle());
+	}
+
+	public boolean toggleAutoCrit() {
+		return nativeToggleAutoCrit(requireHandle());
+	}
+
+	public boolean toggleAutoBreachSwap() {
+		return nativeToggleAutoBreachSwap(requireHandle());
+	}
+
+	public boolean toggleAutoMace() {
+		return nativeToggleAutoMace(requireHandle());
+	}
+
+	public boolean toggleAutoEat() {
+		return nativeToggleAutoEat(requireHandle());
+	}
+
+	public boolean toggleAutoTotem() {
+		return nativeToggleAutoTotem(requireHandle());
+	}
+
+	public boolean toggleInvMove() {
+		return nativeToggleInvMove(requireHandle());
+	}
+
+	public boolean toggleHitboxSize() {
+		return nativeToggleHitboxSize(requireHandle());
+	}
+
+	public boolean toggleAutoAttack() {
+		return nativeToggleAutoAttack(requireHandle());
+	}
+
+	public boolean toggleAutoCraft() {
+		return nativeToggleAutoCraft(requireHandle());
 	}
 
 	public float speedMultiplier() {
@@ -284,6 +329,24 @@ public final class NativeCheatState implements AutoCloseable {
 	private static native boolean nativeToggleEntityEsp(long handle);
 
 	private static native boolean nativeToggleBlockEsp(long handle);
+
+	private static native boolean nativeToggleAutoCrit(long handle);
+
+	private static native boolean nativeToggleAutoBreachSwap(long handle);
+
+	private static native boolean nativeToggleAutoMace(long handle);
+
+	private static native boolean nativeToggleAutoEat(long handle);
+
+	private static native boolean nativeToggleAutoTotem(long handle);
+
+	private static native boolean nativeToggleInvMove(long handle);
+
+	private static native boolean nativeToggleHitboxSize(long handle);
+
+	private static native boolean nativeToggleAutoAttack(long handle);
+
+	private static native boolean nativeToggleAutoCraft(long handle);
 
 	private static native float nativeSpeedMultiplier(long handle);
 

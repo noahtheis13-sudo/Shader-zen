@@ -34,6 +34,14 @@ public final class CheatConfigSmoke {
 			require(Float.compare(config.entityEspRange(), 64.0F) == 0, "Updated Entity ESP range");
 			require(config.blockEspRange() == 16, "Updated Block ESP range");
 			require(config.revision() == 10, "Revision tracks every setting change");
+			require(config.cycleAutoAttackRange() == 2, "Cycle AutoAttack range");
+			require(config.cycleAutoAttackCps() == 4, "Cycle AutoAttack CPS");
+			require(config.cycleAutoEatFoodLevel() == 3, "Cycle AutoEat threshold");
+			require(config.cycleAutoTotemHealth() == 2, "Cycle AutoTotem threshold");
+			require(config.cycleHitboxScale() == 4, "Cycle hitbox scale");
+			require(config.cycleAutoCraftInterval() == 3, "Cycle AutoCraft interval");
+			config.setAutoCraftRecipe(" stone_bricks ");
+			require(config.revision() == 17, "Revision tracks automation settings");
 
 			CheatConfig loaded = new CheatConfig(file, 4);
 			require(loaded.speedLevelIndex() == 2, "Load speed level");
@@ -45,6 +53,13 @@ public final class CheatConfigSmoke {
 			require(loaded.fakeLagTicks() == 20, "Load FakeLag delay");
 			require(Float.compare(loaded.entityEspRange(), 64.0F) == 0, "Load Entity ESP range");
 			require(loaded.blockEspRange() == 16, "Load Block ESP range");
+			require(Float.compare(loaded.autoAttackRange(), 5.0F) == 0, "Load AutoAttack range");
+			require(loaded.autoAttackCps() == 12, "Load AutoAttack CPS");
+			require(loaded.autoEatFoodLevel() == 18, "Load AutoEat threshold");
+			require(Float.compare(loaded.autoTotemHealth(), 12.0F) == 0, "Load AutoTotem threshold");
+			require(Float.compare(loaded.hitboxScale(), 1.5F) == 0, "Load hitbox scale");
+			require(loaded.autoCraftIntervalTicks() == 40, "Load AutoCraft interval");
+			require(loaded.autoCraftRecipe().equals("minecraft:stone_bricks"), "Normalize AutoCraft recipe");
 			require(!loaded.hudEnabled(), "Load HUD state");
 			require(loaded.cycleFastBreakLevel() == 0, "Wrap FastBreak level");
 			require(Float.compare(loaded.fastBreakMultiplier(), 2.0F) == 0, "Minimum FastBreak multiplier");
@@ -64,10 +79,17 @@ public final class CheatConfigSmoke {
 			require(loaded.cycleBlockEspRange() == 0, "Wrap Block ESP range");
 			require(loaded.blockEspRange() == 8, "Minimum Block ESP range");
 
-			Files.writeString(file, "{\"speedLevelIndex\":2,\"reachLevelIndex\":3,\"fastBreakLevelIndex\":2,\"highJumpLevelIndex\":2,\"stepHeightLevelIndex\":3,\"autoClickCpsIndex\":4,\"fakeLagTickLevelIndex\":3,\"entityEspRangeLevelIndex\":2,\"blockEspRangeLevelIndex\":3,\"hudEnabled\":false,\"xrayBlocks\":[\"diamond_ore\",\"minecraft:ancient_debris\",\"diamond_ore\"]}");
+			Files.writeString(file, "{\"speedLevelIndex\":2,\"reachLevelIndex\":3,\"fastBreakLevelIndex\":2,\"highJumpLevelIndex\":2,\"stepHeightLevelIndex\":3,\"autoClickCpsIndex\":4,\"fakeLagTickLevelIndex\":3,\"entityEspRangeLevelIndex\":2,\"blockEspRangeLevelIndex\":3,\"autoAttackRangeLevelIndex\":4,\"autoAttackCpsIndex\":6,\"autoEatFoodLevelIndex\":4,\"autoTotemHealthLevelIndex\":3,\"hitboxScaleLevelIndex\":5,\"autoCraftIntervalLevelIndex\":4,\"autoCraftRecipe\":\"stone_bricks\",\"hudEnabled\":false,\"xrayBlocks\":[\"diamond_ore\",\"minecraft:ancient_debris\",\"diamond_ore\"]}");
 			CheatConfig custom = new CheatConfig(file, 4);
 			List<String> expectedBlocks = List.of("minecraft:diamond_ore", "minecraft:ancient_debris");
 			require(custom.xrayBlockIds().equals(expectedBlocks), "Normalize XRay blocks");
+			require(Float.compare(custom.autoAttackRange(), 8.0F) == 0, "Custom AutoAttack range");
+			require(custom.autoAttackCps() == 20, "Custom AutoAttack CPS");
+			require(custom.autoEatFoodLevel() == 20, "Custom AutoEat threshold");
+			require(Float.compare(custom.autoTotemHealth(), 16.0F) == 0, "Custom AutoTotem threshold");
+			require(Float.compare(custom.hitboxScale(), 2.0F) == 0, "Custom hitbox scale");
+			require(custom.autoCraftIntervalTicks() == 60, "Custom AutoCraft interval");
+			require(custom.autoCraftRecipe().equals("minecraft:stone_bricks"), "Custom AutoCraft recipe");
 			long revision = custom.revision();
 			custom.setXrayBlockIds(List.of(" diamond_ore ", "minecraft:ancient_debris", "diamond_ore"));
 			require(custom.xrayBlockIds().equals(expectedBlocks), "Normalize menu XRay blocks");
@@ -88,6 +110,14 @@ public final class CheatConfigSmoke {
 			}
 			require(rejected, "Reject invalid block ID");
 			require(custom.xrayBlockIds().equals(expectedBlocks), "Invalid edit preserves block list");
+			rejected = false;
+			try {
+				custom.setAutoCraftRecipe("not a valid recipe");
+			} catch (IllegalArgumentException exception) {
+				rejected = true;
+			}
+			require(rejected, "Reject invalid AutoCraft recipe");
+			require(custom.autoCraftRecipe().equals("minecraft:stone_bricks"), "Invalid recipe preserves previous value");
 			custom.resetXrayBlockIds();
 			require(custom.xrayBlockIds().contains("minecraft:coal_ore"), "Reset default block list");
 			custom.setXrayBlockIds(expectedBlocks);
@@ -99,8 +129,15 @@ public final class CheatConfigSmoke {
 			require(reloaded.fakeLagTicks() == 40, "Persist FakeLag delay");
 			require(Float.compare(reloaded.entityEspRange(), 64.0F) == 0, "Persist Entity ESP range");
 			require(reloaded.blockEspRange() == 24, "Persist Block ESP range");
+			require(Float.compare(reloaded.autoAttackRange(), 8.0F) == 0, "Persist AutoAttack range");
+			require(reloaded.autoAttackCps() == 20, "Persist AutoAttack CPS");
+			require(reloaded.autoEatFoodLevel() == 20, "Persist AutoEat threshold");
+			require(Float.compare(reloaded.autoTotemHealth(), 16.0F) == 0, "Persist AutoTotem threshold");
+			require(Float.compare(reloaded.hitboxScale(), 2.0F) == 0, "Persist hitbox scale");
+			require(reloaded.autoCraftIntervalTicks() == 60, "Persist AutoCraft interval");
+			require(reloaded.autoCraftRecipe().equals("minecraft:stone_bricks"), "Persist AutoCraft recipe");
 
-			Files.writeString(file, "{\"speedLevelIndex\":99,\"reachLevelIndex\":-99,\"fastBreakLevelIndex\":99,\"highJumpLevelIndex\":-99,\"stepHeightLevelIndex\":99,\"autoClickCpsIndex\":99,\"fakeLagTickLevelIndex\":-99,\"entityEspRangeLevelIndex\":99,\"blockEspRangeLevelIndex\":-99,\"hudEnabled\":false}");
+			Files.writeString(file, "{\"speedLevelIndex\":99,\"reachLevelIndex\":-99,\"fastBreakLevelIndex\":99,\"highJumpLevelIndex\":-99,\"stepHeightLevelIndex\":99,\"autoClickCpsIndex\":99,\"fakeLagTickLevelIndex\":-99,\"entityEspRangeLevelIndex\":99,\"blockEspRangeLevelIndex\":-99,\"autoAttackRangeLevelIndex\":99,\"autoAttackCpsIndex\":-99,\"autoEatFoodLevelIndex\":99,\"autoTotemHealthLevelIndex\":-99,\"hitboxScaleLevelIndex\":99,\"autoCraftIntervalLevelIndex\":-99,\"autoCraftRecipe\":\"crafting_table\",\"hudEnabled\":false}");
 			CheatConfig clamped = new CheatConfig(file, 4);
 			require(clamped.speedLevelIndex() == 3, "Clamp persisted speed level");
 			require(Float.compare(clamped.reachMultiplier(), 1.25F) == 0, "Clamp persisted reach level");
@@ -111,6 +148,13 @@ public final class CheatConfigSmoke {
 			require(clamped.fakeLagTicks() == 5, "Clamp persisted FakeLag delay");
 			require(Float.compare(clamped.entityEspRange(), 64.0F) == 0, "Clamp persisted Entity ESP range");
 			require(clamped.blockEspRange() == 8, "Clamp persisted Block ESP range");
+			require(Float.compare(clamped.autoAttackRange(), 8.0F) == 0, "Clamp AutoAttack range");
+			require(clamped.autoAttackCps() == 2, "Clamp AutoAttack CPS");
+			require(clamped.autoEatFoodLevel() == 20, "Clamp AutoEat threshold");
+			require(Float.compare(clamped.autoTotemHealth(), 4.0F) == 0, "Clamp AutoTotem threshold");
+			require(Float.compare(clamped.hitboxScale(), 2.0F) == 0, "Clamp hitbox scale");
+			require(clamped.autoCraftIntervalTicks() == 5, "Clamp AutoCraft interval");
+			require(clamped.autoCraftRecipe().equals("minecraft:crafting_table"), "Normalize clamped recipe");
 			require(!clamped.hudEnabled(), "Keep persisted HUD state");
 			require(clamped.xrayBlockIds().contains("minecraft:diamond_ore"), "Default blocks after missing list");
 
@@ -133,6 +177,13 @@ public final class CheatConfigSmoke {
 		require(config.fakeLagTicks() == 10, "Default FakeLag delay");
 		require(Float.compare(config.entityEspRange(), 32.0F) == 0, "Default Entity ESP range");
 		require(config.blockEspRange() == 12, "Default Block ESP range");
+		require(Float.compare(config.autoAttackRange(), 4.0F) == 0, "Default AutoAttack range");
+		require(config.autoAttackCps() == 8, "Default AutoAttack CPS");
+		require(config.autoEatFoodLevel() == 16, "Default AutoEat threshold");
+		require(Float.compare(config.autoTotemHealth(), 8.0F) == 0, "Default AutoTotem threshold");
+		require(Float.compare(config.hitboxScale(), 1.25F) == 0, "Default hitbox scale");
+		require(config.autoCraftIntervalTicks() == 20, "Default AutoCraft interval");
+		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");
 		require(config.hudEnabled(), "Default HUD state");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
 	}

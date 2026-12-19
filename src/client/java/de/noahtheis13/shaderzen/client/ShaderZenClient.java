@@ -23,6 +23,7 @@ public class ShaderZenClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		CombatAttackState.initialize(controller::flags);
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.shaderzen.menu",
 				InputConstants.Type.KEYBOARD,
