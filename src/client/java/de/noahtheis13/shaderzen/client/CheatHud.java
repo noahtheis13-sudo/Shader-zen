@@ -119,6 +119,12 @@ public final class CheatHud implements HudElement {
 					Integer.toString(config.autoEatFoodLevel())
 			), 0xFF55FF55));
 		}
+		if ((flags & NativeCheatState.AUTO_GAP_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.auto_gap",
+					Integer.toString(config.autoGapHealth())
+			), 0xFFFFAA55));
+		}
 		if ((flags & NativeCheatState.ANTI_HUNGER_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.anti_hunger"), 0xFF55FF55));
 		}

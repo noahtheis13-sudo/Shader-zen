@@ -24,6 +24,7 @@ public final class InventoryUtilsSmoke {
 		restoresReplacementStack();
 		restoresConsumedStackAsEmpty();
 		findsAxesWithinSlotLimits();
+		findsBestGap();
 		System.out.println("Inventory smoke test passed.");
 	}
 
@@ -61,6 +62,20 @@ public final class InventoryUtilsSmoke {
 		inventory.setItem(8, ItemStack.EMPTY);
 		require(InventoryUtils.findAxe(inventory, true) == -1, "Exclude main inventory from hotbar search");
 		require(InventoryUtils.findAxe(inventory, false) == 9, "Include main inventory in full search");
+	}
+
+	private static void findsBestGap() {
+		Inventory inventory = new Inventory(null, new EntityEquipment());
+		inventory.setItem(2, new ItemStack(Items.GOLDEN_APPLE));
+		inventory.setItem(7, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
+		inventory.setItem(9, new ItemStack(Items.GOLDEN_APPLE));
+		require(InventoryUtils.findBestGap(inventory) == 7, "Prefer enchanted golden apples");
+		inventory.setItem(7, ItemStack.EMPTY);
+		require(InventoryUtils.findBestGap(inventory) == 2, "Fall back to first normal golden apple");
+		inventory.setItem(2, ItemStack.EMPTY);
+		inventory.setItem(9, ItemStack.EMPTY);
+		inventory.setItem(36, new ItemStack(Items.GOLDEN_APPLE));
+		require(InventoryUtils.findBestGap(inventory) == -1, "Exclude equipment slots and unrelated items");
 	}
 
 	private static void require(boolean condition, String message) {

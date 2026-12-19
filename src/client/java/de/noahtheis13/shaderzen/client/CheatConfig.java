@@ -36,6 +36,8 @@ public final class CheatConfig {
 	public static final int AUTO_TOTEM_HEALTH_MAX = 20;
 	public static final int AUTO_CRAFT_INTERVAL_MIN = 1;
 	public static final int AUTO_CRAFT_INTERVAL_MAX = 100;
+	public static final int AUTO_GAP_HEALTH_MIN = 1;
+	public static final int AUTO_GAP_HEALTH_MAX = 20;
 	private static final int[] AUTO_CLICK_CPS_LEVELS = {4, 8, 12, 16, 20};
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
 	private static final float[] ENTITY_ESP_RANGE_LEVELS = {16.0F, 32.0F, 64.0F};
@@ -72,6 +74,7 @@ public final class CheatConfig {
 	private int hitboxScaleLevelIndex;
 	private int autoCraftIntervalLevelIndex;
 	private int autoCraftIntervalValue;
+	private int autoGapHealthValue;
 	private int aimAssistRangeLevelIndex;
 	private int aimAssistStrengthLevelIndex;
 	private String autoCraftRecipe;
@@ -318,6 +321,20 @@ public final class CheatConfig {
 		return autoCraftIntervalLevelIndex;
 	}
 
+	public int autoGapHealth() {
+		return autoGapHealthValue;
+	}
+
+	public int setAutoGapHealth(int health) {
+		int newValue = clampValue(health, AUTO_GAP_HEALTH_MIN, AUTO_GAP_HEALTH_MAX);
+		if (newValue == autoGapHealthValue) {
+			return autoGapHealthValue;
+		}
+		autoGapHealthValue = newValue;
+		save();
+		return autoGapHealthValue;
+	}
+
 	public float aimAssistRange() {
 		return AIM_ASSIST_RANGE_LEVELS[aimAssistRangeLevelIndex];
 	}
@@ -441,6 +458,13 @@ public final class CheatConfig {
 					AUTO_CRAFT_INTERVAL_MIN,
 					AUTO_CRAFT_INTERVAL_MAX
 			);
+			autoGapHealthValue = loadedValue(
+					json,
+					"autoGapHealth",
+					8,
+					AUTO_GAP_HEALTH_MIN,
+					AUTO_GAP_HEALTH_MAX
+			);
 			autoAttackCpsIndex = closestLevelIndex(AUTO_ATTACK_CPS_LEVELS, autoAttackCpsValue);
 			autoEatFoodLevelIndex = closestLevelIndex(AUTO_EAT_FOOD_LEVELS, autoEatFoodValue);
 			autoTotemHealthLevelIndex = closestLevelIndex(AUTO_TOTEM_HEALTH_LEVELS, autoTotemHealthValue);
@@ -488,6 +512,7 @@ public final class CheatConfig {
 		json.addProperty("hitboxScaleLevelIndex", hitboxScaleLevelIndex);
 		json.addProperty("autoCraftIntervalTicks", autoCraftIntervalValue);
 		json.addProperty("autoCraftIntervalLevelIndex", autoCraftIntervalLevelIndex);
+		json.addProperty("autoGapHealth", autoGapHealthValue);
 		json.addProperty("aimAssistRangeLevelIndex", aimAssistRangeLevelIndex);
 		json.addProperty("aimAssistStrengthLevelIndex", aimAssistStrengthLevelIndex);
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
@@ -530,6 +555,7 @@ public final class CheatConfig {
 		hitboxScaleLevelIndex = 3;
 		autoCraftIntervalLevelIndex = 2;
 		autoCraftIntervalValue = AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex];
+		autoGapHealthValue = 8;
 		aimAssistRangeLevelIndex = 2;
 		aimAssistStrengthLevelIndex = 2;
 		autoCraftRecipe = "minecraft:crafting_table";

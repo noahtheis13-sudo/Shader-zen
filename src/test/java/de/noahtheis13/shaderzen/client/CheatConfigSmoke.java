@@ -226,6 +226,17 @@ public final class CheatConfigSmoke {
 			require(Float.compare(extendedReloaded.autoTotemHealth(), 11.0F) == 0, "Persist arbitrary AutoTotem HP");
 			require(extendedReloaded.autoCraftIntervalTicks() == 37, "Persist arbitrary AutoCraft interval");
 
+			Files.writeString(file, "{\"autoGapHealth\":13}");
+			CheatConfig gapConfig = new CheatConfig(file, 4);
+			require(gapConfig.autoGapHealth() == 13, "Load direct AutoGap health");
+			require(gapConfig.setAutoGapHealth(0) == 1, "Clamp AutoGap slider minimum");
+			require(gapConfig.setAutoGapHealth(99) == 20, "Clamp AutoGap slider maximum");
+			gapConfig.setAutoGapHealth(13);
+			long gapRevision = gapConfig.revision();
+			gapConfig.setAutoGapHealth(13);
+			require(gapConfig.revision() == gapRevision, "Unchanged AutoGap health does not save again");
+			require(new CheatConfig(file, 4).autoGapHealth() == 13, "Persist arbitrary AutoGap health");
+
 			Files.writeString(file, "not json");
 			requireDefaults(new CheatConfig(file, 4));
 		} finally {
@@ -251,6 +262,7 @@ public final class CheatConfigSmoke {
 		require(Float.compare(config.autoTotemHealth(), 8.0F) == 0, "Default AutoTotem threshold");
 		require(Float.compare(config.hitboxScale(), 1.25F) == 0, "Default hitbox scale");
 		require(config.autoCraftIntervalTicks() == 20, "Default AutoCraft interval");
+		require(config.autoGapHealth() == 8, "Default AutoGap health");
 		require(Float.compare(config.aimAssistRange(), 6.0F) == 0, "Default Aim Assist range");
 		require(Float.compare(config.aimAssistStrength(), 0.20F) == 0, "Default Aim Assist strength");
 		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");

@@ -309,7 +309,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		int activeCount = Long.bitCount(controller.flags() & CheatController.ENABLED_FEATURES);
 		if (windowWidth > 480) {
-			Component status = Component.translatable("menu.shaderzen.active_count", activeCount, 30);
+			Component status = Component.translatable("menu.shaderzen.active_count", activeCount, 31);
 			int statusWidth = font.width(status) + 16;
 			int statusX = windowX + windowWidth - statusWidth - 14;
 			graphics.fill(statusX, windowY + 15, statusX + statusWidth, windowY + 37,
@@ -440,7 +440,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int y = pageY();
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.movement");
-		addCard(right, rightY, columnWidth, 7, "menu.shaderzen.section.automation");
+		addCard(right, rightY, columnWidth, 8, "menu.shaderzen.section.automation");
 		addValue(left, y, 0, "speed", () -> format(controller.speedMultiplier(), 1), () -> {
 			config.cycleSpeedLevel();
 			controller.settingsChanged(minecraft);
@@ -507,12 +507,17 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleHitboxScale();
 			controller.settingsChanged(minecraft);
 		});
+		addRange(right, rightY, 7, "auto_gap_health", CheatConfig.AUTO_GAP_HEALTH_MIN, CheatConfig.AUTO_GAP_HEALTH_MAX,
+				config.autoGapHealth(), value -> {
+					config.setAutoGapHealth(value);
+					controller.settingsChanged(minecraft);
+				});
 	}
 
 	private void buildExtrasPage() {
 		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(6) + ROW_GAP;
-		addCard(left, y, columnWidth, 6, "menu.shaderzen.section.automation");
+		int rightY = twoColumns ? y : y + cardHeight(7) + ROW_GAP;
+		addCard(left, y, columnWidth, 7, "menu.shaderzen.section.automation");
 		addCard(right, rightY, columnWidth, 7, "menu.shaderzen.section.combat_world");
 		addToggle(left, y, 0, "auto_crit", NativeCheatState.AUTO_CRIT_ENABLED, controller::toggleAutoCrit);
 		addToggle(left, y, 1, "auto_breach_swap", NativeCheatState.AUTO_BREACH_SWAP_ENABLED, controller::toggleAutoBreachSwap);
@@ -520,6 +525,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(left, y, 3, "auto_eat", NativeCheatState.AUTO_EAT_ENABLED, controller::toggleAutoEat);
 		addToggle(left, y, 4, "auto_totem", NativeCheatState.AUTO_TOTEM_ENABLED, controller::toggleAutoTotem);
 		addToggle(left, y, 5, "no_fog", NativeCheatState.NO_FOG_ENABLED, controller::toggleNoFog);
+		addToggle(left, y, 6, "auto_gap", NativeCheatState.AUTO_GAP_ENABLED, controller::toggleAutoGap);
 		addToggle(right, rightY, 0, "inv_move", NativeCheatState.INV_MOVE_ENABLED, controller::toggleInvMove);
 		addToggle(right, rightY, 1, "hitbox_size", NativeCheatState.HITBOX_SIZE_ENABLED, controller::toggleHitboxSize);
 		addToggle(right, rightY, 2, "auto_attack", NativeCheatState.AUTO_ATTACK_ENABLED, controller::toggleAutoAttack);
@@ -527,9 +533,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 4, "anti_hunger", NativeCheatState.ANTI_HUNGER_ENABLED, controller::toggleAntiHunger);
 		addToggle(right, rightY, 5, "auto_respawn", NativeCheatState.AUTO_RESPAWN_ENABLED, controller::toggleAutoRespawn);
 		addToggle(right, rightY, 6, "anti_afk", NativeCheatState.ANTI_AFK_ENABLED, controller::toggleAntiAfk);
-		int recipeY = twoColumns
-				? y + Math.max(cardHeight(6), cardHeight(7)) + ROW_GAP
-				: rightY + cardHeight(7) + ROW_GAP;
+		int recipeY = rightY + cardHeight(7) + ROW_GAP;
 		addCardWithHeight(contentX, recipeY, contentWidth, 88, "menu.shaderzen.section.recipe");
 		recipeEditor = new EditBox(
 				font,

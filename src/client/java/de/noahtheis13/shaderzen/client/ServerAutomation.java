@@ -38,14 +38,18 @@ public final class ServerAutomation {
 			| NativeCheatState.AUTO_TOTEM_ENABLED
 			| NativeCheatState.HITBOX_SIZE_ENABLED
 			| NativeCheatState.AUTO_ATTACK_ENABLED
-			| NativeCheatState.AUTO_CRAFT_ENABLED;
+			| NativeCheatState.AUTO_CRAFT_ENABLED
+			| NativeCheatState.AUTO_GAP_ENABLED;
 
 	private final CheatConfig config;
 	private int attackProgress;
 	private int craftCooldown;
 	private int eatCooldown;
+	private int gapCooldown;
 	private int totemIdleTicks;
 	private boolean eating;
+	private boolean gapEating;
+	private InventoryUtils.Swap gapSwap;
 	private InventoryUtils.Swap eatSwap;
 	private boolean totemActive;
 	private InventoryUtils.Swap totemSwap;
@@ -60,7 +64,7 @@ public final class ServerAutomation {
 	}
 
 	public boolean hasPersistentState() {
-		return eating || totemActive || previousHitboxScale != null;
+		return eating || gapEating || gapSwap != null || totemActive || previousHitboxScale != null;
 	}
 
 	public void tick(ServerPlayer player, long flags) {
@@ -69,6 +73,14 @@ public final class ServerAutomation {
 			tickAutoAttack(player, flags);
 		} else {
 			attackProgress = 0;
+		}
+		if ((flags & NativeCheatState.AUTO_GAP_ENABLED) != 0) {
+			tickAutoGap(player);
+		} else {
+			if (gapEating || gapSwap != null) {
+				resetGap(player);
+			}
+			gapCooldown = 0;
 		}
 		if ((flags & NativeCheatState.AUTO_EAT_ENABLED) != 0) {
 			tickAutoEat(player);
@@ -91,6 +103,9 @@ public final class ServerAutomation {
 		if (eating) {
 			resetEat(player);
 		}
+		if (gapEating || gapSwap != null) {
+			resetGap(player);
+		}
 		if (totemActive) {
 			resetTotem(player);
 		}
@@ -98,6 +113,7 @@ public final class ServerAutomation {
 		attackProgress = 0;
 		craftCooldown = 0;
 		eatCooldown = 0;
+		gapCooldown = 0;
 		totemIdleTicks = 0;
 	}
 
@@ -253,6 +269,55 @@ public final class ServerAutomation {
 		return Float.isFinite(attackStrength) && attackStrength > 0.9F;
 	}
 
+	private void tickAutoGap(ServerPlayer player) {
+		if (gapEating) {
+			if (player.isUsingItem() && player.getUseItem().has(DataComponents.FOOD)) {
+				return;
+			}
+			resetGap(player);
+			gapCooldown = 100;
+			return;
+		}
+		if (gapCooldown > 0) {
+			gapCooldown--;
+			return;
+		}
+		if (player.isUsingItem() || player.getHealth() > config.autoGapHealth()) {
+			return;
+		}
+		int gapSlot = InventoryUtils.findBestGap(player);
+		if (gapSlot < 0) {
+			return;
+		}
+		int selectedSlot = player.getInventory().getSelectedSlot();
+		gapSwap = InventoryUtils.swap(player, gapSlot, selectedSlot);
+		InteractionResult result = player.gameMode.useItem(
+				player,
+				player.level(),
+				player.getMainHandItem(),
+				InteractionHand.MAIN_HAND
+		);
+		if (result.consumesAction() && player.isUsingItem()) {
+			gapEating = true;
+			InventoryUtils.sync(player);
+		} else {
+			resetGap(player);
+			gapCooldown = 20;
+		}
+	}
+
+	private void resetGap(ServerPlayer player) {
+		if (player.isUsingItem() && player.getUseItem().has(DataComponents.FOOD)) {
+			player.stopUsingItem();
+		}
+		if (gapSwap != null) {
+			gapSwap.restore(player);
+		}
+		gapSwap = null;
+		gapEating = false;
+		InventoryUtils.sync(player);
+	}
+
 	private void tickAutoEat(ServerPlayer player) {
 		if (eating) {
 			if (player.isUsingItem() && player.getUseItem().has(DataComponents.FOOD)) {
@@ -260,6 +325,9 @@ public final class ServerAutomation {
 			}
 			resetEat(player);
 			eatCooldown = 20;
+			return;
+		}
+		if (gapEating || gapSwap != null || gapCooldown > 0) {
 			return;
 		}
 		if (eatCooldown > 0) {

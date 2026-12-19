@@ -53,6 +53,7 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final long NO_FOG_ENABLED = 32768L << 32;
 	public static final long AUTO_RESPAWN_ENABLED = 65536L << 32;
 	public static final long ANTI_AFK_ENABLED = 131072L << 32;
+	public static final long AUTO_GAP_ENABLED = 262144L << 32;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -193,6 +194,10 @@ public final class NativeCheatState implements AutoCloseable {
 
 	public boolean toggleAntiAfk() {
 		return nativeToggleAntiAfk(requireHandle());
+	}
+
+	public boolean toggleAutoGap() {
+		return nativeToggleAutoGap(requireHandle());
 	}
 
 	public float speedMultiplier() {
@@ -389,6 +394,8 @@ public final class NativeCheatState implements AutoCloseable {
 	private static native boolean nativeToggleAutoRespawn(long handle);
 
 	private static native boolean nativeToggleAntiAfk(long handle);
+
+	private static native boolean nativeToggleAutoGap(long handle);
 
 	private static native float nativeSpeedMultiplier(long handle);
 

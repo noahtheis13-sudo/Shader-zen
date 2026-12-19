@@ -53,7 +53,8 @@ public final class CheatController {
 			| NativeCheatState.ANTI_HUNGER_ENABLED
 			| NativeCheatState.NO_FOG_ENABLED
 			| NativeCheatState.AUTO_RESPAWN_ENABLED
-			| NativeCheatState.ANTI_AFK_ENABLED;
+			| NativeCheatState.ANTI_AFK_ENABLED
+			| NativeCheatState.AUTO_GAP_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
@@ -525,6 +526,10 @@ public final class CheatController {
 		clientActivity.reset();
 	}
 
+	public void toggleAutoGap(Minecraft minecraft) {
+		toggleSimple(minecraft, "auto_gap", nativeState::toggleAutoGap);
+	}
+
 	private void toggleSimple(Minecraft minecraft, String feature, Supplier<Boolean> toggle) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {
@@ -690,6 +695,7 @@ public final class CheatController {
 		restoreFeature(minecraft, savedFlags, NativeCheatState.NO_FOG_ENABLED, this::toggleNoFog);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_RESPAWN_ENABLED, this::toggleAutoRespawn);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.ANTI_AFK_ENABLED, this::toggleAntiAfk);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_GAP_ENABLED, this::toggleAutoGap);
 	}
 
 	private void restoreFeature(Minecraft minecraft, long savedFlags, long flag, Consumer<Minecraft> toggle) {

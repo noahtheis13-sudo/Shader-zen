@@ -42,6 +42,27 @@ public final class InventoryUtils {
 		return -1;
 	}
 
+	public static int findBestGap(Player player) {
+		return findBestGap(player.getInventory());
+	}
+
+	static int findBestGap(Inventory inventory) {
+		int bestSlot = -1;
+		int bestScore = -1;
+		for (int slot = 0; slot < Math.min(36, inventory.getContainerSize()); slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			int score = stack.is(Items.ENCHANTED_GOLDEN_APPLE) ? 2 : stack.is(Items.GOLDEN_APPLE) ? 1 : 0;
+			if (score == 0) {
+				continue;
+			}
+			if (score > bestScore) {
+				bestScore = score;
+				bestSlot = slot;
+			}
+		}
+		return bestSlot;
+	}
+
 	public static int findMace(Player player, boolean breachOnly, boolean hotbarOnly) {
 		Inventory inventory = player.getInventory();
 		int limit = Math.min(hotbarOnly ? Inventory.getSelectionSize() : 36, inventory.getContainerSize());
