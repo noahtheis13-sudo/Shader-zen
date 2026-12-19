@@ -228,6 +228,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, top + 20, "hitbox_size", NativeCheatState.HITBOX_SIZE_ENABLED, controller::toggleHitboxSize);
 		addToggle(right, top + 40, "auto_attack", NativeCheatState.AUTO_ATTACK_ENABLED, controller::toggleAutoAttack);
 		addToggle(right, top + 60, "auto_craft", NativeCheatState.AUTO_CRAFT_ENABLED, controller::toggleAutoCraft);
+		addToggle(right, top + 80, "anti_hunger", NativeCheatState.ANTI_HUNGER_ENABLED, controller::toggleAntiHunger);
 		recipeEditor = new EditBox(
 				font,
 				20,

@@ -126,6 +126,9 @@ public final class NativeCheatStateSmoke {
 			require(state.toggleAimAssist(), "Enable AimAssist");
 			require((state.flags() & NativeCheatState.AIM_ASSIST_ENABLED) != 0, "AimAssist flag");
 			require(!state.toggleAimAssist(), "Disable AimAssist");
+			require(state.toggleAntiHunger(), "Enable AntiHunger");
+			require((state.flags() & NativeCheatState.ANTI_HUNGER_ENABLED) != 0, "AntiHunger flag");
+			require(!state.toggleAntiHunger(), "Disable AntiHunger");
 			require(state.flags() == 0, "Extended flags cleared after disabling");
 
 			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
@@ -227,6 +230,7 @@ public final class NativeCheatStateSmoke {
 			state.toggleAutoCraft();
 			state.toggleAutoStunSlam();
 			state.toggleAimAssist();
+			state.toggleAntiHunger();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
 			require(state.flySnapshot() == null && state.speedSnapshot() == null, "Reset clears fly and speed snapshots");

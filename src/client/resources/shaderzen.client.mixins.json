@@ -6,6 +6,8 @@
 		"XrayBlockStateMixin",
 		"FakeLagPacketMixin",
 		"CombatAttackMixin",
+		"AntiHungerPlayerMixin",
+		"AntiHungerFoodDataMixin",
 		"InvMoveMixin",
 		"KeyMappingAccessor"
 	],

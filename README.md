@@ -14,7 +14,7 @@ Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 1. **Cheats:** allgemeine Funktionen einschließlich HUD einzeln ein- und ausschalten.
 2. **Werte:** allgemeine Stufen durch Klicken wechseln; aktive Funktionen übernehmen neue Werte sofort.
 3. **Blöcke:** gemeinsame XRay-/Block-ESP-Liste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
-4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
+4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
 Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
@@ -44,6 +44,7 @@ Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geä
 | Auto Stun Slam | Führt gegen ein blockierendes Ziel während des Falls zuerst einen Axt- und danach einen Mace-Angriff aus. Voraussetzung ist die vanilla Mace-Bedingung (`fallDistance > 1,5`, kein Fall Flying), feste Reichweite **3,35 Blöcke** und vorhandene Axt plus Mace. Hat Vorrang vor AutoBreachSwap und AutoMace. | an/aus |
 | Aim Assist | Dreht die Kamera sanft zum besten sichtbaren, angreifbaren und nicht alliierten LivingEntity-Ziel im **90°-Sichtfeld**, maximal **12° pro Tick**; bei geöffneten Screens pausiert. | **3, 4, 6, 8, 12 Blöcke; 5, 10, 20, 35, 50 % Stärke** |
 | AutoEat | Wählt das beste vorhandene Lebensmittel und isst automatisch unter der eingestellten Hungergrenze; der vorherige Stack wird danach zurückgetauscht. | **8, 12, 16, 18, 20 Hunger** |
+| Anti Hunger | Verhindert Erschöpfung und pausiert den Hunger-Tick nur für den Singleplayer-Besitzer, ohne Hungerwerte künstlich zu setzen. Natürliche hungerbasierte Heilung und Verhungern pausieren ebenfalls; Essen bleibt möglich. | an/aus |
 | AutoTotem | Tauscht bei niedriger Gesundheit ein vorhandenes Totem in die Offhand und stellt den Ausgangszustand nach der Gefahr oder beim Reset wieder her. | **4, 8, 12, 16, 20 HP** |
 | InvMove | Erlaubt Bewegungstasten in Inventar- und Container-Screens; fokussierte Textfelder bleiben davon ausgenommen. | an/aus |
 | Hitbox Size | Skaliert die eigene Entity-Hitbox über das vanilla `SCALE`-Attribut und stellt den vorherigen Wert wieder her. | **0,5×, 0,75×, 1×, 1,25×, 1,5×, 2×** |
@@ -96,13 +97,15 @@ Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die 
 
 Aim Assist verändert nur die clientseitige Kamera und keine Angriffsreichweite oder Schadenswerte. Ziele werden nach bester Blickausrichtung und danach nach Distanz selektiert; Sichtlinie, Lebensstatus, Angreifbarkeit und Allianzprüfung werden bei jeder Zielsuche erneut geprüft.
 
+Anti Hunger fängt `Player.causeFoodExhaustion` und `FoodData.tick` über zwei Mixins ab. Die Sperre gilt nur, wenn der integrierte Server den Spieler über `isSingleplayerOwner` als Besitzer erkennt; andere Spieler bleiben unverändert. Vorhandene Hunger-, Sättigungs- und Erschöpfungswerte werden nicht überschrieben. Da der gesamte Hunger-Tick pausiert, pausieren auch die darin enthaltene natürliche Heilung und das Verhungern. Das direkte Essen über `FoodData.eat` bleibt möglich. Ausschalten, Weltwechsel und Panik setzen das volatile Java-Flag zurück, wodurch vanilla sofort wieder normal weiterläuft; der Server-Thread ruft dabei kein JNI auf.
+
 ## FakeLag, ESP und Panik
 
 FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
 
 Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
 
-Panik deaktiviert alle nativen Flags, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen.
+Panik deaktiviert alle nativen Flags einschließlich Anti Hunger, blendet beide ESP-Overlays aus, gibt wartende FakeLag-Pakete aus und stellt Kollisionen, Flugrechte, Geschwindigkeiten, Reichweiten, Fallschaden, Abbaugeschwindigkeit, Sprungkraft, Schrittstufe, Hitbox-Skalierung, Attack-/Sprint-Taste, Nachtsicht und Blockdarstellung wieder her. Laufende Essens-, Totem- und manuelle Kampf-Wechsel werden ebenfalls zurückgenommen.
 
 ## Java-/Rust-Aufteilung
 

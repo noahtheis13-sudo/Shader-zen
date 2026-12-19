@@ -51,6 +51,7 @@ const AUTO_ATTACK_ENABLED: jlong = 1024_i64 << 32;
 const AUTO_CRAFT_ENABLED: jlong = 2048_i64 << 32;
 const AUTO_STUN_SLAM_ENABLED: jlong = 4096_i64 << 32;
 const AIM_ASSIST_ENABLED: jlong = 8192_i64 << 32;
+const ANTI_HUNGER_ENABLED: jlong = 16384_i64 << 32;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -108,6 +109,7 @@ struct CheatState {
     auto_craft_enabled: bool,
     auto_stun_slam_enabled: bool,
     aim_assist_enabled: bool,
+    anti_hunger_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
     reach_snapshot: Option<ReachSnapshot>,
@@ -151,6 +153,7 @@ impl CheatState {
             auto_craft_enabled: false,
             auto_stun_slam_enabled: false,
             aim_assist_enabled: false,
+            anti_hunger_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
             reach_snapshot: None,
@@ -275,6 +278,9 @@ impl CheatState {
         if self.aim_assist_enabled {
             flags |= AIM_ASSIST_ENABLED;
         }
+        if self.anti_hunger_enabled {
+            flags |= ANTI_HUNGER_ENABLED;
+        }
         flags
     }
 
@@ -305,6 +311,7 @@ impl CheatState {
             || self.auto_craft_enabled
             || self.auto_stun_slam_enabled
             || self.aim_assist_enabled
+            || self.anti_hunger_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -529,6 +536,12 @@ impl CheatState {
         self.aim_assist_enabled = !self.aim_assist_enabled;
         self.ticks_until_reapply = REAPPLY_INTERVAL;
         self.aim_assist_enabled
+    }
+
+    fn toggle_anti_hunger(&mut self) -> bool {
+        self.anti_hunger_enabled = !self.anti_hunger_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.anti_hunger_enabled
     }
 
     #[cfg(test)]
@@ -1054,6 +1067,17 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 }
 
 #[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAntiHunger(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_anti_hunger() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNoclipSnapshot(
     _env: *mut c_void,
     _class: *mut c_void,
@@ -1414,7 +1438,7 @@ mod tests {
     #[test]
     fn automation_toggles_use_extended_flags() {
         let mut state = CheatState::new();
-        let toggles: [(fn(&mut CheatState) -> bool, jlong); 11] = [
+        let toggles: [(fn(&mut CheatState) -> bool, jlong); 12] = [
             (CheatState::toggle_auto_crit, AUTO_CRIT_ENABLED),
             (
                 CheatState::toggle_auto_breach_swap,
@@ -1429,6 +1453,7 @@ mod tests {
             (CheatState::toggle_auto_craft, AUTO_CRAFT_ENABLED),
             (CheatState::toggle_auto_stun_slam, AUTO_STUN_SLAM_ENABLED),
             (CheatState::toggle_aim_assist, AIM_ASSIST_ENABLED),
+            (CheatState::toggle_anti_hunger, ANTI_HUNGER_ENABLED),
         ];
         for (toggle, flag) in toggles {
             assert!(toggle(&mut state));
@@ -1452,6 +1477,7 @@ mod tests {
         state.toggle_auto_craft();
         state.toggle_auto_stun_slam();
         state.toggle_aim_assist();
+        state.toggle_anti_hunger();
         assert!(state.any_enabled());
         state.reset();
         assert_eq!(state.extended_flag_bits(), 0);
@@ -1523,6 +1549,7 @@ mod tests {
         state.toggle_block_esp();
         state.toggle_auto_stun_slam();
         state.toggle_aim_assist();
+        state.toggle_anti_hunger();
         state.reset();
         assert_eq!(state.flag_bits(), 0);
         assert_eq!(state.extended_flag_bits(), 0);

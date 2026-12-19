@@ -49,6 +49,7 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final long AUTO_CRAFT_ENABLED = 2048L << 32;
 	public static final long AUTO_STUN_SLAM_ENABLED = 4096L << 32;
 	public static final long AIM_ASSIST_ENABLED = 8192L << 32;
+	public static final long ANTI_HUNGER_ENABLED = 16384L << 32;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -173,6 +174,10 @@ public final class NativeCheatState implements AutoCloseable {
 
 	public boolean toggleAimAssist() {
 		return nativeToggleAimAssist(requireHandle());
+	}
+
+	public boolean toggleAntiHunger() {
+		return nativeToggleAntiHunger(requireHandle());
 	}
 
 	public float speedMultiplier() {
@@ -361,6 +366,8 @@ public final class NativeCheatState implements AutoCloseable {
 	private static native boolean nativeToggleAutoStunSlam(long handle);
 
 	private static native boolean nativeToggleAimAssist(long handle);
+
+	private static native boolean nativeToggleAntiHunger(long handle);
 
 	private static native float nativeSpeedMultiplier(long handle);
 

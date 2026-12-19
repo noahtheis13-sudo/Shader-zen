@@ -47,7 +47,8 @@ public final class CheatController {
 			| NativeCheatState.AUTO_ATTACK_ENABLED
 			| NativeCheatState.AUTO_CRAFT_ENABLED
 			| NativeCheatState.AUTO_STUN_SLAM_ENABLED
-			| NativeCheatState.AIM_ASSIST_ENABLED;
+			| NativeCheatState.AIM_ASSIST_ENABLED
+			| NativeCheatState.ANTI_HUNGER_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
@@ -482,6 +483,17 @@ public final class CheatController {
 		toggleSimple(minecraft, "aim_assist", nativeState::toggleAimAssist);
 	}
 
+	public void toggleAntiHunger(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleAntiHunger();
+		AntiHungerState.setEnabled(enabled);
+		showStatus(player, "anti_hunger", enabled);
+	}
+
 	private void toggleSimple(Minecraft minecraft, String feature, Supplier<Boolean> toggle) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {
@@ -592,6 +604,7 @@ public final class CheatController {
 			reset();
 		}
 		long activeFlags = nativeState.flags();
+		AntiHungerState.setEnabled((activeFlags & NativeCheatState.ANTI_HUNGER_ENABLED) != 0);
 		if ((activeFlags & ENABLED_FEATURES) == 0 && !automation.hasPersistentState()) {
 			return;
 		}
@@ -977,6 +990,7 @@ public final class CheatController {
 				&& Objects.equals(playerId, clientPlayer.getUUID());
 
 		InvMoveState.setEnabled(false);
+		AntiHungerState.setEnabled(false);
 		if (clientPlayer != null) {
 			CombatAttackState.finish(minecraft, clientPlayer);
 		}
