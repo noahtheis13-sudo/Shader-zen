@@ -1,17 +1,84 @@
 package de.noahtheis13.shaderzen.client;
 
+import de.noahtheis13.shaderzen.client.inventory.InventoryUtils;
+import java.lang.reflect.Field;
+
 public final class ServerAutomationSmoke {
 	private ServerAutomationSmoke() {
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws ReflectiveOperationException {
 		require(!ServerAutomation.hasFullAttackStrength(0.0F), "Reject fresh attack cooldown");
 		require(!ServerAutomation.hasFullAttackStrength(0.9F), "Reject vanilla strength boundary");
 		require(ServerAutomation.hasFullAttackStrength(0.9001F), "Accept full attack strength");
 		require(ServerAutomation.hasFullAttackStrength(1.0F), "Accept maximum attack strength");
 		require(!ServerAutomation.hasFullAttackStrength(Float.NaN), "Reject invalid attack strength");
 		require(!ServerAutomation.hasFullAttackStrength(Float.POSITIVE_INFINITY), "Reject infinite attack strength");
+		require(!ServerAutomation.hasRequiredAttackStrength(0.0F, true), "Normal attacks require full strength");
+		require(ServerAutomation.hasRequiredAttackStrength(0.0F, false), "Stun-Slam follow-up ignores refreshed cooldown");
+		require(ServerAutomation.hasRequiredAttackStrength(1.0F, true), "Full strength remains valid");
+		require(ServerAutomation.completeAttackProgress(19, true) == 19, "Attack progress below threshold");
+		require(ServerAutomation.completeAttackProgress(21, true) == 1, "Preserve fractional CPS progress");
+		require(ServerAutomation.completeAttackProgress(27, false) == 20, "Cap progress while no target exists");
+		for (int cps = 1; cps <= 20; cps++) {
+			int progress = 0;
+			int attacks = 0;
+			for (int tick = 0; tick < 200; tick++) {
+				int projected = progress + cps;
+				if (projected < 20) {
+					progress = projected;
+					continue;
+				}
+				progress = ServerAutomation.completeAttackProgress(projected, true);
+				attacks++;
+			}
+			require(attacks == cps * 10, "Exact attack count for " + cps + " CPS: " + attacks);
+			require(progress >= 0 && progress < 20, "Bounded attack progress for " + cps + " CPS");
+		}
+		for (int interval = 1; interval <= 100; interval++) {
+			int cooldown = 0;
+			int crafts = 0;
+			for (int tick = 0; tick < 200; tick++) {
+				if (cooldown > 0) {
+					cooldown--;
+					continue;
+				}
+				cooldown = ServerAutomation.craftDelayAfterAttempt(interval);
+				crafts++;
+			}
+			require(crafts == (200 + interval - 1) / interval,
+					"Exact craft count for interval " + interval + ": " + crafts);
+		}
+		require(!ServerAutomation.hasFoodInteractionConflict(false, false), "Allow inventory action without food use");
+		require(ServerAutomation.hasFoodInteractionConflict(true, false), "Block overlapping food swaps");
+		require(ServerAutomation.hasFoodInteractionConflict(false, true), "Block inventory action during item use");
+		require(ServerAutomation.hasFoodInteractionConflict(true, true), "Block combined food interaction conflict");
+		persistentStateIncludesEveryAutomationField();
 		System.out.println("Server automation smoke test passed.");
+	}
+
+	private static void persistentStateIncludesEveryAutomationField() throws ReflectiveOperationException {
+		require(!new ServerAutomation(null).hasPersistentState(), "Fresh automation has no persistent state");
+		requirePersistentField("attackProgress", 1);
+		requirePersistentField("craftCooldown", 1);
+		requirePersistentField("eatCooldown", 1);
+		requirePersistentField("gapCooldown", 1);
+		requirePersistentField("totemIdleTicks", 1);
+		requirePersistentField("eating", true);
+		requirePersistentField("gapEating", true);
+		requirePersistentField("totemActive", true);
+		requirePersistentField("gapSwap", new InventoryUtils.Swap(0, 1));
+		requirePersistentField("eatSwap", new InventoryUtils.Swap(0, 1));
+		requirePersistentField("totemSwap", new InventoryUtils.Swap(0, 1));
+		requirePersistentField("previousHitboxScale", 1.0F);
+	}
+
+	private static void requirePersistentField(String name, Object value) throws ReflectiveOperationException {
+		ServerAutomation automation = new ServerAutomation(null);
+		Field field = ServerAutomation.class.getDeclaredField(name);
+		field.setAccessible(true);
+		field.set(automation, value);
+		require(automation.hasPersistentState(), "Missing persistent state field: " + name);
 	}
 
 	private static void require(boolean condition, String message) {

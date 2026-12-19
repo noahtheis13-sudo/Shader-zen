@@ -1307,6 +1307,8 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 mod tests {
     use super::*;
 
+    type ToggleFn = fn(&mut CheatState) -> bool;
+
     #[test]
     fn fly_toggle_stores_and_clears_snapshot() {
         let mut state = CheatState::new();
@@ -1561,7 +1563,7 @@ mod tests {
     #[test]
     fn automation_toggles_use_extended_flags() {
         let mut state = CheatState::new();
-        let toggles: [(fn(&mut CheatState) -> bool, jlong); 16] = [
+        let toggles: [(ToggleFn, jlong); 16] = [
             (CheatState::toggle_auto_crit, AUTO_CRIT_ENABLED),
             (
                 CheatState::toggle_auto_breach_swap,

@@ -64,7 +64,19 @@ public final class ServerAutomation {
 	}
 
 	public boolean hasPersistentState() {
-		return eating || gapEating || gapSwap != null || totemActive || previousHitboxScale != null;
+		return hasActiveFoodAutomation()
+				|| totemActive
+				|| totemSwap != null
+				|| previousHitboxScale != null
+				|| attackProgress != 0
+				|| craftCooldown != 0
+				|| eatCooldown != 0
+				|| gapCooldown != 0
+				|| totemIdleTicks != 0;
+	}
+
+	private boolean hasActiveFoodAutomation() {
+		return eating || eatSwap != null || gapEating || gapSwap != null;
 	}
 
 	public void tick(ServerPlayer player, long flags) {
@@ -84,12 +96,15 @@ public final class ServerAutomation {
 		}
 		if ((flags & NativeCheatState.AUTO_EAT_ENABLED) != 0) {
 			tickAutoEat(player);
-		} else if (eating) {
-			resetEat(player);
+		} else {
+			if (eating || eatSwap != null) {
+				resetEat(player);
+			}
+			eatCooldown = 0;
 		}
 		if ((flags & NativeCheatState.AUTO_TOTEM_ENABLED) != 0) {
 			tickAutoTotem(player);
-		} else if (totemActive) {
+		} else if (totemActive || totemSwap != null) {
 			resetTotem(player);
 		}
 		if ((flags & NativeCheatState.AUTO_CRAFT_ENABLED) != 0) {
@@ -100,13 +115,13 @@ public final class ServerAutomation {
 	}
 
 	public void reset(ServerPlayer player) {
-		if (eating) {
+		if (eating || eatSwap != null) {
 			resetEat(player);
 		}
 		if (gapEating || gapSwap != null) {
 			resetGap(player);
 		}
-		if (totemActive) {
+		if (totemActive || totemSwap != null) {
 			resetTotem(player);
 		}
 		restoreHitbox(player);
@@ -118,15 +133,16 @@ public final class ServerAutomation {
 	}
 
 	private void tickAutoAttack(ServerPlayer player, long flags) {
-		attackProgress = Math.min(20, attackProgress + config.autoAttackCps());
-		if (attackProgress < 20) {
+		int projectedProgress = attackProgress + config.autoAttackCps();
+		if (projectedProgress < 20) {
+			attackProgress = projectedProgress;
 			return;
 		}
 		LivingEntity target = findTarget(player);
+		attackProgress = completeAttackProgress(projectedProgress, target != null);
 		if (target == null) {
 			return;
 		}
-		attackProgress -= 20;
 		performAttack(player, target, flags);
 	}
 
@@ -235,7 +251,7 @@ public final class ServerAutomation {
 				return;
 			}
 			maceSwap = maceSlot == selectedSlot ? null : InventoryUtils.swap(player, maceSlot, selectedSlot);
-			attackWithCurrentItem(player, target, STUN_SLAM_RANGE);
+			attackWithCurrentItem(player, target, STUN_SLAM_RANGE, false);
 		} finally {
 			if (maceSwap != null) {
 				maceSwap.restore(player);
@@ -253,10 +269,19 @@ public final class ServerAutomation {
 	}
 
 	private boolean attackWithCurrentItem(ServerPlayer player, LivingEntity target, double range) {
+		return attackWithCurrentItem(player, target, range, true);
+	}
+
+	private boolean attackWithCurrentItem(
+			ServerPlayer player,
+			LivingEntity target,
+			double range,
+			boolean requireFullStrength
+	) {
 		ItemStack weapon = player.getMainHandItem();
 		if (player.cannotAttackWithItem(weapon, 5)
 				|| weapon.has(DataComponents.PIERCING_WEAPON)
-				|| !hasFullAttackStrength(player.getAttackStrengthScale(0.5F))
+				|| !hasRequiredAttackStrength(player.getAttackStrengthScale(0.5F), requireFullStrength)
 				|| !player.isWithinAttackRange(weapon, target.getBoundingBox(), range)) {
 			return false;
 		}
@@ -267,6 +292,25 @@ public final class ServerAutomation {
 
 	static boolean hasFullAttackStrength(float attackStrength) {
 		return Float.isFinite(attackStrength) && attackStrength > 0.9F;
+	}
+
+	static boolean hasRequiredAttackStrength(float attackStrength, boolean requireFullStrength) {
+		return !requireFullStrength || hasFullAttackStrength(attackStrength);
+	}
+
+	static int completeAttackProgress(int progress, boolean targetAvailable) {
+		if (progress < 20) {
+			return progress;
+		}
+		return targetAvailable ? progress - 20 : 20;
+	}
+
+	static int craftDelayAfterAttempt(int intervalTicks) {
+		return Math.max(0, intervalTicks - 1);
+	}
+
+	static boolean hasFoodInteractionConflict(boolean foodAutomationActive, boolean usingItem) {
+		return foodAutomationActive || usingItem;
 	}
 
 	private void tickAutoGap(ServerPlayer player) {
@@ -282,7 +326,8 @@ public final class ServerAutomation {
 			gapCooldown--;
 			return;
 		}
-		if (player.isUsingItem() || player.getHealth() > config.autoGapHealth()) {
+		if (hasFoodInteractionConflict(eating || eatSwap != null, player.isUsingItem())
+				|| player.getHealth() > config.autoGapHealth()) {
 			return;
 		}
 		int gapSlot = InventoryUtils.findBestGap(player);
@@ -435,7 +480,10 @@ public final class ServerAutomation {
 			craftCooldown--;
 			return;
 		}
-		craftCooldown = config.autoCraftIntervalTicks();
+		if (hasFoodInteractionConflict(hasActiveFoodAutomation(), player.isUsingItem())) {
+			return;
+		}
+		craftCooldown = craftDelayAfterAttempt(config.autoCraftIntervalTicks());
 		MinecraftServer server = player.level().getServer();
 		if (server == null
 				|| !(player.containerMenu instanceof AbstractCraftingMenu menu)
