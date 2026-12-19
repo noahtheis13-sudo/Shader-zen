@@ -17,7 +17,7 @@ Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, No Fog, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
-Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
+Das **Shader Zen Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → Shader Zen** geändert werden.
 
 Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integrierte Server. Ein Welt- oder Spielerwechsel, der Menü-Panik-Button und das Schließen der Mod verwerfen die gespeicherte Auswahl. Sind beim nächsten `M` manuell andere Funktionen aktiv, wird stattdessen diese neue aktuelle Auswahl gespeichert und deaktiviert. Ohne gespeicherte Auswahl zeigt `M` nur einen Hinweis an.
 
