@@ -21,9 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
 public final class CheatController {
-	public static final float FAST_BREAK_MULTIPLIER = 3.0F;
-	public static final float HIGH_JUMP_MULTIPLIER = 1.5F;
-	public static final float STEP_HEIGHT_BLOCKS = 2.0F;
 	public static final long ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
 			| NativeCheatState.SPEED_ENABLED
 			| NativeCheatState.FULLBRIGHT_ENABLED
@@ -53,6 +50,7 @@ public final class CheatController {
 		this.config = config;
 		nativeState.setSpeedLevel(config.speedLevelIndex());
 		nativeState.setAutoClickCps(config.autoClickCps());
+		FakeLagState.setDelayTicks(config.fakeLagTicks());
 		FakeLagState.reset(false);
 		XrayState.configure(false, config.xrayBlockIds());
 	}
@@ -252,7 +250,14 @@ public final class CheatController {
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreFastBreak(serverPlayer, snapshot));
 		}
 
-		showStatus(player, "fast_break", enabled);
+		if (enabled) {
+			showMessage(player, Component.translatable(
+					"message.shaderzen.fast_break.enabled",
+					formatMultiplier(config.fastBreakMultiplier())
+			));
+		} else {
+			showStatus(player, "fast_break", false);
+		}
 	}
 
 	public void toggleAutoSprint(Minecraft minecraft) {
@@ -294,7 +299,14 @@ public final class CheatController {
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreHighJump(serverPlayer, snapshot));
 		}
 
-		showStatus(player, "high_jump", enabled);
+		if (enabled) {
+			showMessage(player, Component.translatable(
+					"message.shaderzen.high_jump.enabled",
+					String.format(Locale.ROOT, "%.2f", config.highJumpMultiplier())
+			));
+		} else {
+			showStatus(player, "high_jump", false);
+		}
 	}
 
 	public void toggleStep(Minecraft minecraft) {
@@ -318,7 +330,14 @@ public final class CheatController {
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreStep(serverPlayer, snapshot));
 		}
 
-		showStatus(player, "step", enabled);
+		if (enabled) {
+			showMessage(player, Component.translatable(
+					"message.shaderzen.step.enabled",
+					formatMultiplier(config.stepHeightBlocks())
+			));
+		} else {
+			showStatus(player, "step", false);
+		}
 	}
 
 	public void toggleFakeLag(Minecraft minecraft) {
@@ -328,8 +347,16 @@ public final class CheatController {
 		}
 		ensureTracking(minecraft, player);
 		boolean enabled = nativeState.toggleFakeLag();
+		FakeLagState.setDelayTicks(config.fakeLagTicks());
 		FakeLagState.setEnabled(enabled, minecraft.getConnection());
-		showStatus(player, "fake_lag", enabled);
+		if (enabled) {
+			showMessage(player, Component.translatable(
+					"message.shaderzen.fake_lag.enabled",
+					Integer.toString(config.fakeLagTicks())
+			));
+		} else {
+			showStatus(player, "fake_lag", false);
+		}
 	}
 
 	public void toggleEntityEsp(Minecraft minecraft) {
@@ -377,10 +404,7 @@ public final class CheatController {
 			return;
 		}
 		config.cycleReachLevel();
-		if ((nativeState.flags() & NativeCheatState.REACH_ENABLED) != 0) {
-			applyReach(player);
-			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
-		}
+		settingsChanged(minecraft);
 		showMessage(player, Component.translatable(
 				"message.shaderzen.reach_level",
 				formatReachMultiplier(config.reachMultiplier())
@@ -393,7 +417,7 @@ public final class CheatController {
 			return;
 		}
 		config.cycleAutoClickCps();
-		nativeState.setAutoClickCps(config.autoClickCps());
+		settingsChanged(minecraft);
 		showMessage(player, Component.translatable(
 				"message.shaderzen.auto_click_cps",
 				Integer.toString(config.autoClickCps())
@@ -405,15 +429,46 @@ public final class CheatController {
 		if (player == null) {
 			return;
 		}
-		int index = config.cycleSpeedLevel();
-		nativeState.setSpeedLevel(index);
-		if ((nativeState.flags() & NativeCheatState.SPEED_ENABLED) != 0) {
-			applySpeed();
-		}
+		config.cycleSpeedLevel();
+		settingsChanged(minecraft);
 		showMessage(player, Component.translatable(
 				"message.shaderzen.speed_level",
 				formatMultiplier(nativeState.speedMultiplier())
 		));
+	}
+
+	public void settingsChanged(Minecraft minecraft) {
+		nativeState.setSpeedLevel(config.speedLevelIndex());
+		nativeState.setAutoClickCps(config.autoClickCps());
+		FakeLagState.setDelayTicks(config.fakeLagTicks());
+		LocalPlayer player = minecraft.player;
+		if (player == null) {
+			return;
+		}
+		long flags = nativeState.flags();
+		if ((flags & NativeCheatState.SPEED_ENABLED) != 0) {
+			applySpeed();
+		}
+		if ((flags & NativeCheatState.REACH_ENABLED) != 0) {
+			applyReach(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
+		}
+		if ((flags & NativeCheatState.FAST_BREAK_ENABLED) != 0) {
+			applyFastBreak(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyFastBreak(serverPlayer));
+		}
+		if ((flags & NativeCheatState.HIGH_JUMP_ENABLED) != 0) {
+			applyHighJump(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyHighJump(serverPlayer));
+		}
+		if ((flags & NativeCheatState.STEP_ENABLED) != 0) {
+			applyStep(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyStep(serverPlayer));
+		}
+		if ((flags & NativeCheatState.XRAY_ENABLED) != 0) {
+			XrayState.configure(true, config.xrayBlockIds());
+			refreshChunks(minecraft);
+		}
 	}
 
 	public void toggleHud(Minecraft minecraft) {
@@ -575,7 +630,7 @@ public final class CheatController {
 		}
 		setBaseValue(
 				player.getAttribute(Attributes.BLOCK_BREAK_SPEED),
-				snapshot.value() * FAST_BREAK_MULTIPLIER
+				snapshot.value() * config.fastBreakMultiplier()
 		);
 	}
 
@@ -590,7 +645,7 @@ public final class CheatController {
 		}
 		setBaseValue(
 				player.getAttribute(Attributes.JUMP_STRENGTH),
-				snapshot.value() * HIGH_JUMP_MULTIPLIER
+				snapshot.value() * config.highJumpMultiplier()
 		);
 	}
 
@@ -603,7 +658,7 @@ public final class CheatController {
 		if (snapshot == null) {
 			return;
 		}
-		setBaseValue(player.getAttribute(Attributes.STEP_HEIGHT), STEP_HEIGHT_BLOCKS);
+		setBaseValue(player.getAttribute(Attributes.STEP_HEIGHT), config.stepHeightBlocks());
 	}
 
 	private static void restoreStep(Player player, NativeCheatState.AttributeSnapshot snapshot) {

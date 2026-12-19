@@ -23,8 +23,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 public final class EspHud implements HudElement {
-	public static final double ENTITY_RANGE = 32.0;
-	public static final int BLOCK_RANGE = 12;
 	private static final long BLOCK_SCAN_INTERVAL = 10;
 	private static final int MAX_BLOCK_TARGETS = 128;
 	private static final int ENTITY_COLOR = 0xFF55FFFF;
@@ -36,6 +34,7 @@ public final class EspHud implements HudElement {
 	private ClientLevel scannedLevel;
 	private BlockPos scanCenter;
 	private long scanTime = Long.MIN_VALUE;
+	private long scannedRevision = Long.MIN_VALUE;
 
 	public EspHud(CheatController controller, CheatConfig config) {
 		this.controller = controller;
@@ -59,18 +58,19 @@ public final class EspHud implements HudElement {
 		}
 	}
 
-	private static void renderEntities(
+	private void renderEntities(
 			GuiGraphicsExtractor graphics,
 			Minecraft minecraft,
 			LocalPlayer player,
 			ClientLevel level
 	) {
+		double range = config.entityEspRange();
 		for (Entity entity : level.entitiesForRendering()) {
 			if (entity == player || !entity.isAlive()) {
 				continue;
 			}
 			double distanceSq = entity.distanceToSqr(player);
-			if (distanceSq > ENTITY_RANGE * ENTITY_RANGE) {
+			if (distanceSq > range * range) {
 				continue;
 			}
 			drawTarget(
@@ -92,15 +92,18 @@ public final class EspHud implements HudElement {
 	) {
 		BlockPos center = player.blockPosition();
 		long gameTime = level.getGameTime();
+		long revision = config.revision();
 		if (scannedLevel != level
 				|| scanTime == Long.MIN_VALUE
 				|| !center.equals(scanCenter)
 				|| gameTime < scanTime
-				|| gameTime - scanTime >= BLOCK_SCAN_INTERVAL) {
+				|| gameTime - scanTime >= BLOCK_SCAN_INTERVAL
+				|| scannedRevision != revision) {
 			blockTargets = scanBlocks(level, player, center);
 			scannedLevel = level;
 			scanCenter = center.immutable();
 			scanTime = gameTime;
+			scannedRevision = revision;
 		}
 		for (BlockEspTarget target : blockTargets) {
 			drawTarget(
@@ -116,9 +119,10 @@ public final class EspHud implements HudElement {
 
 	private List<BlockEspTarget> scanBlocks(ClientLevel level, LocalPlayer player, BlockPos center) {
 		Set<String> blockIds = Set.copyOf(config.xrayBlockIds());
+		int range = config.blockEspRange();
 		List<BlockEspTarget> targets = new ArrayList<>();
-		BlockPos minimum = center.offset(-BLOCK_RANGE, -BLOCK_RANGE, -BLOCK_RANGE);
-		BlockPos maximum = center.offset(BLOCK_RANGE, BLOCK_RANGE, BLOCK_RANGE);
+		BlockPos minimum = center.offset(-range, -range, -range);
+		BlockPos maximum = center.offset(range, range, range);
 		for (BlockPos pos : BlockPos.betweenClosed(minimum, maximum)) {
 			if (level.isOutsideBuildHeight(pos)) {
 				continue;

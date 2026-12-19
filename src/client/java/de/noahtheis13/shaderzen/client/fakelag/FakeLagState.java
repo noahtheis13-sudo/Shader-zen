@@ -10,13 +10,21 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 
 public final class FakeLagState {
-	public static final long DELAY_TICKS = 10;
 	private static final Deque<QueuedPacket> QUEUE = new ArrayDeque<>();
+	private static long delayTicks = 10;
 	private static boolean enabled;
 	private static boolean releasing;
 	private static ClientPacketListener owner;
 
 	private FakeLagState() {
+	}
+
+	public static long delayTicks() {
+		return delayTicks;
+	}
+
+	public static void setDelayTicks(long ticks) {
+		delayTicks = Math.max(1, Math.min(100, ticks));
 	}
 
 	public static void setEnabled(boolean newEnabled, ClientPacketListener connection) {
@@ -50,7 +58,7 @@ public final class FakeLagState {
 		if (!enabled || releasing || !(packet instanceof ServerboundMovePlayerPacket)) {
 			return false;
 		}
-		QUEUE.addLast(new QueuedPacket(packet, gameTime + DELAY_TICKS));
+		QUEUE.addLast(new QueuedPacket(packet, gameTime + delayTicks));
 		return true;
 	}
 

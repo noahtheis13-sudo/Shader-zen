@@ -1,0 +1,257 @@
+package de.noahtheis13.shaderzen.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
+
+public final class ShaderZenMenuScreen extends Screen {
+	private static final int ROW_HEIGHT = 20;
+	private final CheatController controller;
+	private final CheatConfig config;
+	private int page;
+	private EditBox blockListEditor;
+	private Component listStatus;
+	private int listStatusColor = 0xFF55FF55;
+
+	public ShaderZenMenuScreen(Minecraft minecraft, CheatController controller, CheatConfig config) {
+		super(minecraft, minecraft.font, Component.translatable("menu.shaderzen.title"));
+		this.controller = controller;
+		this.config = config;
+	}
+
+	@Override
+	protected void init() {
+		buildWidgets();
+	}
+
+	private void buildWidgets() {
+		blockListEditor = null;
+		int tabWidth = Math.min(100, (width - 40) / 3);
+		int tabsWidth = tabWidth * 3 + 8;
+		int tabX = (width - tabsWidth) / 2;
+		addButton(tabX, 22, tabWidth, "menu.shaderzen.tab.features", () -> setPage(0));
+		addButton(tabX + tabWidth + 4, 22, tabWidth, "menu.shaderzen.tab.values", () -> setPage(1));
+		addButton(tabX + (tabWidth + 4) * 2, 22, tabWidth, "menu.shaderzen.tab.blocks", () -> setPage(2));
+		if (page == 0) {
+			buildFeaturePage();
+		} else if (page == 1) {
+			buildValuePage();
+		} else {
+			buildBlockListPage();
+		}
+		addButton(10, height - 25, 90, "menu.shaderzen.close", this::onClose);
+		addButton(width - 110, height - 25, 100, "menu.shaderzen.panic", () -> {
+			controller.panic(minecraft);
+			rebuildWidgets();
+		});
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		extractTransparentBackground(graphics);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		graphics.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
+		if (page == 2) {
+			graphics.centeredText(
+					font,
+					Component.translatable("menu.shaderzen.list_help"),
+					width / 2,
+					82,
+					0xFFAAAAAA
+			);
+			if (listStatus != null) {
+				graphics.centeredText(font, listStatus, width / 2, 108, listStatusColor);
+			}
+		}
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (event.shortcutKey() == InputConstants.KEY_F6) {
+			onClose();
+			return true;
+		}
+		boolean editing = blockListEditor != null && blockListEditor.isFocused();
+		if (!editing && event.shortcutKey() == InputConstants.KEY_M) {
+			controller.panic(minecraft);
+			rebuildWidgets();
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.gui.setScreen(null);
+	}
+
+	private void buildFeaturePage() {
+		int columnWidth = Math.min(190, (width - 30) / 2);
+		int left = (width - (columnWidth * 2 + 10)) / 2;
+		int right = left + columnWidth + 10;
+		int top = 50;
+		addToggle(left, top, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
+		addToggle(left, top + 20, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
+		addToggle(left, top + 40, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
+		addToggle(left, top + 60, "noclip", NativeCheatState.NOCLIP_ENABLED, controller::toggleNoclip);
+		addToggle(left, top + 80, "xray", NativeCheatState.XRAY_ENABLED, controller::toggleXray);
+		addToggle(left, top + 100, "reach", NativeCheatState.REACH_ENABLED, controller::toggleReach);
+		addToggle(left, top + 120, "no_fall", NativeCheatState.NO_FALL_ENABLED, controller::toggleNoFall);
+		addToggle(left, top + 140, "fast_break", NativeCheatState.FAST_BREAK_ENABLED, controller::toggleFastBreak);
+		addToggle(right, top, "auto_sprint", NativeCheatState.AUTO_SPRINT_ENABLED, controller::toggleAutoSprint);
+		addToggle(right, top + 20, "high_jump", NativeCheatState.HIGH_JUMP_ENABLED, controller::toggleHighJump);
+		addToggle(right, top + 40, "step", NativeCheatState.STEP_ENABLED, controller::toggleStep);
+		addToggle(right, top + 60, "fake_lag", NativeCheatState.FAKE_LAG_ENABLED, controller::toggleFakeLag);
+		addToggle(right, top + 80, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
+		addToggle(right, top + 100, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
+		addToggle(right, top + 120, "auto_click", NativeCheatState.AUTO_CLICK_ENABLED, controller::toggleAutoClick);
+		addRenderableWidget(Button.builder(featureLabel("hud", config.hudEnabled()), button -> {
+			controller.toggleHud(minecraft);
+			rebuildWidgets();
+		}).bounds(right, top + 140, columnWidth, ROW_HEIGHT).build());
+	}
+
+	private void buildValuePage() {
+		int columnWidth = Math.min(190, (width - 30) / 2);
+		int left = (width - (columnWidth * 2 + 10)) / 2;
+		int right = left + columnWidth + 10;
+		int top = 52;
+		addValue(left, top, "speed", () -> format(controller.speedMultiplier(), 1), () -> {
+			config.cycleSpeedLevel();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(left, top + 24, "reach", () -> format(config.reachMultiplier(), 2), () -> {
+			config.cycleReachLevel();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(left, top + 48, "fast_break", () -> format(config.fastBreakMultiplier(), 1), () -> {
+			config.cycleFastBreakLevel();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(left, top + 72, "high_jump", () -> format(config.highJumpMultiplier(), 2), () -> {
+			config.cycleHighJumpLevel();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(left, top + 96, "step", () -> format(config.stepHeightBlocks(), 1), () -> {
+			config.cycleStepHeight();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, top, "auto_click_cps", () -> Integer.toString(config.autoClickCps()), () -> {
+			config.cycleAutoClickCps();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, top + 24, "fake_lag_ticks", () -> Integer.toString(config.fakeLagTicks()), () -> {
+			config.cycleFakeLagDelay();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, top + 48, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
+			config.cycleEntityEspRange();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, top + 72, "block_esp_range", () -> Integer.toString(config.blockEspRange()), () -> {
+			config.cycleBlockEspRange();
+			controller.settingsChanged(minecraft);
+		});
+	}
+
+	private void buildBlockListPage() {
+		int x = 20;
+		int editorWidth = width - 40;
+		blockListEditor = new EditBox(
+				font,
+				x,
+				52,
+				editorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.block_list")
+		);
+		blockListEditor.setMaxLength(32767);
+		blockListEditor.setHint(Component.translatable("menu.shaderzen.list_hint"));
+		blockListEditor.setValue(String.join(", ", config.xrayBlockIds()));
+		addRenderableWidget(blockListEditor);
+		addButton(x, 122, 110, "menu.shaderzen.save_list", this::saveBlockList);
+		addButton(x + 116, 122, 110, "menu.shaderzen.reset_list", () -> {
+			config.resetXrayBlockIds();
+			controller.settingsChanged(minecraft);
+			listStatus = Component.translatable("menu.shaderzen.list_reset");
+			listStatusColor = 0xFF55FF55;
+			rebuildWidgets();
+		});
+	}
+
+	private void saveBlockList() {
+		try {
+			String value = blockListEditor.getValue().trim();
+			config.setXrayBlockIds(Arrays.asList(value.split("[,\\s]+")));
+			controller.settingsChanged(minecraft);
+			listStatus = Component.translatable("menu.shaderzen.list_saved");
+			listStatusColor = 0xFF55FF55;
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.list_invalid");
+			listStatusColor = 0xFFFF5555;
+		}
+	}
+
+	private void addToggle(int x, int y, String feature, long flag, Consumer<Minecraft> toggle) {
+		boolean enabled = (controller.flags() & flag) != 0;
+		addRenderableWidget(Button.builder(featureLabel(feature, enabled), button -> {
+			toggle.accept(minecraft);
+			rebuildWidgets();
+		}).bounds(x, y, Math.min(190, (width - 30) / 2), ROW_HEIGHT).build());
+	}
+
+	private void addValue(int x, int y, String setting, Supplier<String> value, Runnable cycle) {
+		Component label = Component.translatable(
+				"menu.shaderzen.value",
+				Component.translatable("value.shaderzen." + setting),
+				value.get()
+		);
+		addRenderableWidget(Button.builder(label, button -> {
+			cycle.run();
+			rebuildWidgets();
+		}).bounds(x, y, Math.min(190, (width - 30) / 2), ROW_HEIGHT).build());
+	}
+
+	private void addButton(int x, int y, int width, String translation, Runnable action) {
+		addRenderableWidget(Button.builder(Component.translatable(translation), button -> action.run())
+				.bounds(x, y, width, ROW_HEIGHT)
+				.build());
+	}
+
+	private void setPage(int newPage) {
+		page = newPage;
+		listStatus = null;
+		rebuildWidgets();
+	}
+
+	private static Component featureLabel(String feature, boolean enabled) {
+		return Component.translatable(
+				"menu.shaderzen.feature_state",
+				Component.translatable("feature.shaderzen." + feature),
+				Component.translatable(enabled ? "menu.shaderzen.on" : "menu.shaderzen.off")
+		);
+	}
+
+	private static String format(float value, int decimals) {
+		return String.format(Locale.ROOT, "%." + decimals + "f", value);
+	}
+}

@@ -1,7 +1,5 @@
 package de.noahtheis13.shaderzen.client;
 
-import de.noahtheis13.shaderzen.client.esp.EspHud;
-import de.noahtheis13.shaderzen.client.fakelag.FakeLagState;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,34 +59,34 @@ public final class CheatHud implements HudElement {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.no_fall"), 0xFF55AAFF));
 		}
 		if ((flags & NativeCheatState.FAST_BREAK_ENABLED) != 0) {
-			String multiplier = String.format(Locale.ROOT, "%.1f", CheatController.FAST_BREAK_MULTIPLIER);
+			String multiplier = String.format(Locale.ROOT, "%.1f", config.fastBreakMultiplier());
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.fast_break", multiplier), 0xFFFFAA00));
 		}
 		if ((flags & NativeCheatState.AUTO_SPRINT_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.auto_sprint"), 0xFF55FF55));
 		}
 		if ((flags & NativeCheatState.HIGH_JUMP_ENABLED) != 0) {
-			String multiplier = String.format(Locale.ROOT, "%.1f", CheatController.HIGH_JUMP_MULTIPLIER);
+			String multiplier = String.format(Locale.ROOT, "%.1f", config.highJumpMultiplier());
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.high_jump", multiplier), 0xFFFFFF55));
 		}
 		if ((flags & NativeCheatState.STEP_ENABLED) != 0) {
-			String height = String.format(Locale.ROOT, "%.1f", CheatController.STEP_HEIGHT_BLOCKS);
+			String height = String.format(Locale.ROOT, "%.1f", config.stepHeightBlocks());
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.step", height), 0xFFFFAA55));
 		}
 		if ((flags & NativeCheatState.FAKE_LAG_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable(
 					"hud.shaderzen.fake_lag",
-					Long.toString(FakeLagState.DELAY_TICKS)
+					Integer.toString(config.fakeLagTicks())
 			), 0xFFFFAA55));
 		}
 		if ((flags & NativeCheatState.ENTITY_ESP_ENABLED) != 0) {
-			String range = String.format(Locale.ROOT, "%.0f", EspHud.ENTITY_RANGE);
+			String range = String.format(Locale.ROOT, "%.0f", config.entityEspRange());
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.entity_esp", range), 0xFF55FFFF));
 		}
 		if ((flags & NativeCheatState.BLOCK_ESP_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable(
 					"hud.shaderzen.block_esp",
-					Integer.toString(EspHud.BLOCK_RANGE)
+					Integer.toString(config.blockEspRange())
 			), 0xFFFFFF55));
 		}
 		if ((flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0) {
