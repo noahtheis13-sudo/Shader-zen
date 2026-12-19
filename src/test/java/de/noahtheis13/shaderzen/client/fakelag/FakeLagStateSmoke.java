@@ -1,6 +1,5 @@
 package de.noahtheis13.shaderzen.client.fakelag;
 
-import java.util.List;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPunchPacket;
@@ -23,38 +22,46 @@ public final class FakeLagStateSmoke {
 			require(FakeLagState.shouldDelay(second, 101), "Delay second movement packet");
 			require(!FakeLagState.shouldDelay(ServerboundPunchPacket.INSTANCE, 101), "Do not delay non-movement packet");
 			require(FakeLagState.queuedPackets() == 2, "Queue only movement packets");
-			require(FakeLagState.drainDue(109).isEmpty(), "Packets remain queued before delay");
-			List<Packet<?>> firstDue = FakeLagState.drainDue(110);
-			require(firstDue.size() == 1 && firstDue.getFirst() == first, "Release first packet at 10 ticks");
-			List<Packet<?>> secondDue = FakeLagState.drainDue(111);
-			require(secondDue.size() == 1 && secondDue.getFirst() == second, "Release second packet in FIFO order");
+			require(FakeLagState.drainNextDue(109) == null, "Packets remain queued before delay");
+			require(FakeLagState.drainNextDue(110) == first, "Release first packet at 10 ticks");
+			require(FakeLagState.queuedPackets() == 1, "Release only one packet per game time");
+			require(FakeLagState.drainNextDue(110) == null, "Reject repeated release at same game time");
+			require(FakeLagState.drainNextDue(111) == second, "Release second packet in FIFO order");
 			require(FakeLagState.queuedPackets() == 0, "Queue empty after due packets");
 			FakeLagState.setEnabled(false, null);
 			require(!FakeLagState.shouldDelay(first, 112), "Disabled FakeLag does not queue");
 
 			FakeLagState.setEnabled(true, null);
 			FakeLagState.shouldDelay(first, 200);
-			FakeLagState.shouldDelay(second, 201);
-			List<Packet<?>> all = FakeLagState.drainAll();
-			require(all.size() == 2 && all.get(0) == first && all.get(1) == second, "Drain all preserves FIFO order");
-			require(FakeLagState.queuedPackets() == 0, "Drain all clears queue");
 			FakeLagState.setEnabled(false, null);
+			require(FakeLagState.queuedPackets() == 0, "Disabling discards queued packets instead of bursting");
 
 			FakeLagState.setEnabled(true, null);
-			FakeLagState.shouldDelay(first, 250);
-			FakeLagState.shouldDelay(second, 251);
-			FakeLagState.flush(null);
-			require(FakeLagState.queuedPackets() == 0, "Flush drains packets before immediate combat send");
-			require(FakeLagState.shouldDelay(first, 252), "Flush leaves FakeLag enabled for new movement");
-			FakeLagState.reset(false);
+			FakeLagState.shouldDelay(first, 200);
+			FakeLagState.shouldDelay(second, 201);
+			require(FakeLagState.drainNextDue(250) == first, "Backlog releases oldest packet first");
+			require(FakeLagState.drainNextDue(250) == null, "Backlog cannot burst at same game time");
+			require(FakeLagState.queuedPackets() == 1, "Backlog retains later packet");
+			require(FakeLagState.drainNextDue(251) == second, "Backlog releases next packet at next game time");
+			FakeLagState.reset();
+
+			FakeLagState.setEnabled(true, null);
+			FakeLagState.shouldDelay(first, 400);
+			FakeLagState.shouldDelay(second, 401);
+			require(FakeLagState.drainLatestPositionForAttack(450) == second,
+					"Attack flush releases only the latest position");
+			require(FakeLagState.queuedPackets() == 0, "Attack flush discards older queued positions");
+			require(FakeLagState.drainLatestPositionForAttack(450) == null,
+					"Attack flush cannot send a second position at the same game time");
+			FakeLagState.reset();
 
 			FakeLagState.setEnabled(true, null);
 			FakeLagState.shouldDelay(first, 300);
-			FakeLagState.reset(false);
-			require(FakeLagState.queuedPackets() == 0, "Reset clears queued packets");
+			FakeLagState.reset();
+			require(FakeLagState.queuedPackets() == 0, "Reset discards queued packets");
 			require(!FakeLagState.shouldDelay(first, 301), "Reset disables FakeLag");
 		} finally {
-			FakeLagState.reset(false);
+			FakeLagState.reset();
 		}
 		System.out.println("FakeLag smoke test passed.");
 	}

@@ -1,6 +1,7 @@
 package de.noahtheis13.shaderzen.client;
 
 import de.noahtheis13.shaderzen.client.fakelag.FakeLagState;
+import de.noahtheis13.shaderzen.client.mixin.MinecraftInvoker;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import de.noahtheis13.shaderzen.client.xray.XrayState;
 import java.util.Locale;
@@ -77,8 +78,9 @@ public final class CheatController {
 		this.automation = new ServerAutomation(config);
 		nativeState.setSpeedLevel(config.speedLevelIndex());
 		nativeState.setAutoClickCps(config.autoClickCps());
+		AutoCritState.setEnabled(false);
 		FakeLagState.setDelayTicks(config.fakeLagTicks());
-		FakeLagState.reset(false);
+		FakeLagState.reset();
 		XrayState.configure(false, config.xrayBlockIds());
 	}
 
@@ -427,7 +429,14 @@ public final class CheatController {
 	}
 
 	public void toggleAutoCrit(Minecraft minecraft) {
-		toggleSimple(minecraft, "auto_crit", nativeState::toggleAutoCrit);
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleAutoCrit();
+		AutoCritState.setEnabled(enabled);
+		showStatus(player, "auto_crit", enabled);
 	}
 
 	public void toggleAutoBreachSwap(Minecraft minecraft) {
@@ -621,7 +630,7 @@ public final class CheatController {
 	}
 
 	public void panic(Minecraft minecraft) {
-		reset(true);
+		reset();
 		if (minecraft.player != null) {
 			showMessage(minecraft.player, Component.translatable("message.shaderzen.panic"));
 		}
@@ -638,7 +647,7 @@ public final class CheatController {
 		if (activeFlags != 0) {
 			suppressStatusMessages = true;
 			try {
-				reset(true);
+				reset();
 			} finally {
 				suppressStatusMessages = false;
 			}
@@ -718,6 +727,7 @@ public final class CheatController {
 			reset();
 		}
 		long activeFlags = nativeState.flags();
+		AutoCritState.setEnabled((activeFlags & NativeCheatState.AUTO_CRIT_ENABLED) != 0);
 		AntiHungerState.setEnabled((activeFlags & NativeCheatState.ANTI_HUNGER_ENABLED) != 0);
 		NoFogState.setEnabled((activeFlags & NativeCheatState.NO_FOG_ENABLED) != 0);
 		if ((activeFlags & ENABLED_FEATURES) == 0 && !automation.hasPersistentState()) {
@@ -743,7 +753,12 @@ public final class CheatController {
 				abilities.getWalkingSpeed(),
 				abilities.getFlyingSpeed(),
 				nightVisionDuration,
-				minecraft.gui.screen() == null
+				canAutoClick(
+						minecraft.gui.screen() != null,
+						player.isAlive(),
+						player.isSpectator(),
+						(activeFlags & NativeCheatState.AUTO_ATTACK_ENABLED) != 0
+				)
 		);
 
 		FakeLagState.tick(minecraft.getConnection(), minecraft.level.getGameTime());
@@ -929,19 +944,30 @@ public final class CheatController {
 		if ((flags & NativeCheatState.AUTO_CLICK_ENABLED) == 0) {
 			return;
 		}
-		if ((flags & NativeCheatState.AUTO_ATTACK_ENABLED) != 0) {
-			minecraft.options.keyAttack.setDown(false);
-			return;
-		}
-		if (minecraft.gui.screen() != null) {
+		LocalPlayer player = minecraft.player;
+		if (player == null
+				|| !canAutoClick(
+						minecraft.gui.screen() != null,
+						player.isAlive(),
+						player.isSpectator(),
+						(flags & NativeCheatState.AUTO_ATTACK_ENABLED) != 0
+				)) {
 			minecraft.options.keyAttack.setDown(false);
 			return;
 		}
 		minecraft.options.keyAttack.setDown(true);
 		if ((actions & NativeCheatState.AUTO_CLICK_ACTION) != 0
-				&& minecraft.hitResult instanceof EntityHitResult entityHit) {
-			minecraft.gameMode.attack(minecraft.player, entityHit.getEntity());
+				&& minecraft.hitResult instanceof EntityHitResult) {
+			((MinecraftInvoker) minecraft).shaderzen$startAttack();
 		}
+	}
+
+	static boolean canAutoClick(boolean alive, boolean spectator) {
+		return alive && !spectator;
+	}
+
+	static boolean canAutoClick(boolean screenOpen, boolean alive, boolean spectator, boolean killAuraActive) {
+		return !screenOpen && canAutoClick(alive, spectator) && !killAuraActive;
 	}
 
 	private void handleAutoSprint(Minecraft minecraft) {
@@ -1106,10 +1132,6 @@ public final class CheatController {
 	}
 
 	private void reset() {
-		reset(false);
-	}
-
-	private void reset(boolean releaseFakeLag) {
 		if (closed) {
 			return;
 		}
@@ -1139,6 +1161,7 @@ public final class CheatController {
 				&& Objects.equals(playerId, clientPlayer.getUUID());
 
 		InvMoveState.setEnabled(false);
+		AutoCritState.setEnabled(false);
 		AntiHungerState.setEnabled(false);
 		NoFogState.setEnabled(false);
 		if (clientPlayer != null) {
@@ -1149,7 +1172,7 @@ public final class CheatController {
 		} else {
 			previousClientHitboxScale = null;
 		}
-		FakeLagState.reset(releaseFakeLag);
+		FakeLagState.reset();
 		nativeState.reset();
 		if (sameClient && fly != null) {
 			restoreFly(clientPlayer, fly);

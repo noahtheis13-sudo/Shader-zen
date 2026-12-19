@@ -14,6 +14,15 @@ public final class ServerAutomationSmoke {
 		require(ServerAutomation.hasFullAttackStrength(1.0F), "Accept maximum attack strength");
 		require(!ServerAutomation.hasFullAttackStrength(Float.NaN), "Reject invalid attack strength");
 		require(!ServerAutomation.hasFullAttackStrength(Float.POSITIVE_INFINITY), "Reject infinite attack strength");
+		require(CritState.critFallDistance(0.0) == 1.0, "Create minimum crit fall distance");
+		require(CritState.critFallDistance(1.5) == 1.5, "Preserve Mace smash fall distance");
+		require(CritState.critFallDistance(-1.0) == 1.0, "Clamp negative crit fall distance");
+		require(CritState.critFallDistance(Double.NaN) == 1.0, "Reject NaN crit fall distance");
+		require(CritState.critFallDistance(Double.POSITIVE_INFINITY) == 1.0, "Reject infinite crit fall distance");
+		require(ServerAutomation.canAutomate(true, false), "Allow automation for living players");
+		require(!ServerAutomation.canAutomate(false, false), "Block automation while dead");
+		require(!ServerAutomation.canAutomate(true, true), "Block automation for spectators");
+		require(!ServerAutomation.canAutomate(false, true), "Block automation for dead spectators");
 		require(!ServerAutomation.hasRequiredAttackStrength(0.0F, true), "Normal attacks require full strength");
 		require(ServerAutomation.hasRequiredAttackStrength(0.0F, false), "Stun-Slam follow-up ignores refreshed cooldown");
 		require(ServerAutomation.hasRequiredAttackStrength(1.0F, true), "Full strength remains valid");

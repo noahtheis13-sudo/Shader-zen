@@ -1,9 +1,7 @@
 package de.noahtheis13.shaderzen.client.fakelag;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.Packet;
@@ -14,6 +12,8 @@ public final class FakeLagState {
 	private static long delayTicks = 10;
 	private static boolean enabled;
 	private static boolean releasing;
+	private static boolean hasDrained;
+	private static long lastDrainGameTime;
 	private static ClientPacketListener owner;
 
 	private FakeLagState() {
@@ -32,26 +32,21 @@ public final class FakeLagState {
 			return;
 		}
 		enabled = newEnabled;
+		hasDrained = false;
 		if (newEnabled) {
 			owner = connection;
 			QUEUE.clear();
 			return;
 		}
-		ClientPacketListener target = owner != null ? owner : connection;
-		List<Packet<?>> packets = drainAll();
 		owner = null;
-		release(target, packets);
+		QUEUE.clear();
 	}
 
-	public static void reset(boolean releasePackets) {
+	public static void reset() {
 		enabled = false;
-		ClientPacketListener target = owner;
 		owner = null;
-		if (releasePackets && target != null) {
-			release(target, drainAll());
-		} else {
-			QUEUE.clear();
-		}
+		hasDrained = false;
+		QUEUE.clear();
 	}
 
 	public static boolean shouldDelay(Packet<?> packet, long gameTime) {
@@ -62,12 +57,14 @@ public final class FakeLagState {
 		return true;
 	}
 
-	public static void flush(ClientPacketListener connection) {
-		if (!enabled || QUEUE.isEmpty() || (owner != null && connection != null && connection != owner)) {
+	public static void flushForAttack(ClientPacketListener connection, long gameTime) {
+		if (!enabled || connection == null || (owner != null && connection != owner)) {
 			return;
 		}
-		ClientPacketListener target = owner != null ? owner : connection;
-		release(target, drainAll());
+		Packet<?> packet = drainLatestPositionForAttack(gameTime);
+		if (packet != null) {
+			release(connection, packet);
+		}
 	}
 
 	public static void tick(ClientPacketListener connection, long gameTime) {
@@ -75,20 +72,15 @@ public final class FakeLagState {
 			return;
 		}
 		if (owner != null && connection != owner) {
-			reset(false);
+			reset();
 			return;
 		}
 		if (connection == null) {
 			return;
 		}
-		boolean previousReleasing = releasing;
-		releasing = true;
-		try {
-			for (Packet<?> packet : drainDue(gameTime)) {
-				connection.send(packet);
-			}
-		} finally {
-			releasing = previousReleasing;
+		Packet<?> packet = drainNextDue(gameTime);
+		if (packet != null) {
+			release(connection, packet);
 		}
 	}
 
@@ -101,32 +93,42 @@ public final class FakeLagState {
 		return QUEUE.size();
 	}
 
-	static List<Packet<?>> drainDue(long gameTime) {
-		List<Packet<?>> packets = new ArrayList<>();
-		while (!QUEUE.isEmpty() && QUEUE.peekFirst().releaseTime() <= gameTime) {
-			packets.add(QUEUE.removeFirst().packet());
+	static Packet<?> drainNextDue(long gameTime) {
+		if ((hasDrained && gameTime == lastDrainGameTime)
+				|| QUEUE.isEmpty()
+				|| QUEUE.peekFirst().releaseTime() > gameTime) {
+			return null;
 		}
-		return packets;
+		Packet<?> packet = QUEUE.removeFirst().packet();
+		hasDrained = true;
+		lastDrainGameTime = gameTime;
+		return packet;
 	}
 
-	static List<Packet<?>> drainAll() {
-		List<Packet<?>> packets = new ArrayList<>(QUEUE.size());
-		while (!QUEUE.isEmpty()) {
-			packets.add(QUEUE.removeFirst().packet());
+	static Packet<?> drainLatestPositionForAttack(long gameTime) {
+		if (hasDrained && gameTime == lastDrainGameTime) {
+			return null;
 		}
-		return packets;
+		Packet<?> latestPosition = null;
+		for (QueuedPacket queued : QUEUE) {
+			if (queued.packet() instanceof ServerboundMovePlayerPacket move && move.hasPosition()) {
+				latestPosition = queued.packet();
+			}
+		}
+		if (latestPosition == null) {
+			return null;
+		}
+		QUEUE.clear();
+		hasDrained = true;
+		lastDrainGameTime = gameTime;
+		return latestPosition;
 	}
 
-	private static void release(ClientPacketListener connection, List<Packet<?>> packets) {
-		if (connection == null) {
-			return;
-		}
+	private static void release(ClientPacketListener connection, Packet<?> packet) {
 		boolean previousReleasing = releasing;
 		releasing = true;
 		try {
-			for (Packet<?> packet : packets) {
-				connection.send(packet);
-			}
+			connection.send(packet);
 		} finally {
 			releasing = previousReleasing;
 		}

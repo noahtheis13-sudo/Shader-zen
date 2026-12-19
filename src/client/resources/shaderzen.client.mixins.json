@@ -6,11 +6,13 @@
 		"XrayBlockStateMixin",
 		"NoFogMixin",
 		"FakeLagPacketMixin",
+		"AutoCritServerMixin",
 		"CombatAttackMixin",
 		"AntiHungerPlayerMixin",
 		"AntiHungerFoodDataMixin",
 		"InvMoveMixin",
-		"KeyMappingAccessor"
+		"KeyMappingAccessor",
+		"MinecraftInvoker"
 	],
 	"injectors": {
 		"defaultRequire": 1

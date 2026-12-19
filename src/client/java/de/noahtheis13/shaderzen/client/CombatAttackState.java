@@ -5,9 +5,6 @@ import de.noahtheis13.shaderzen.client.inventory.InventoryUtils;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +17,7 @@ public final class CombatAttackState {
 			| NativeCheatState.AUTO_MACE_ENABLED
 			| NativeCheatState.AUTO_STUN_SLAM_ENABLED;
 	private static final double STUN_SLAM_RANGE = 3.35;
+	private static final double VANILLA_ATTACK_RANGE_MARGIN = 3.0;
 
 	private static Supplier<Long> flags = () -> 0L;
 	private static ActiveAttack active;
@@ -37,6 +35,9 @@ public final class CombatAttackState {
 			return;
 		}
 		finish(minecraft, player);
+		if (!player.isAlive() || player.isSpectator()) {
+			return;
+		}
 		long currentFlags = flags.get();
 		if (!minecraft.hasSingleplayerServer() || (currentFlags & COMBAT_FLAGS) == 0) {
 			return;
@@ -52,6 +53,7 @@ public final class CombatAttackState {
 			if (axeSlot != attack.previousSlot) {
 				player.getInventory().setSelectedSlot(axeSlot);
 			}
+			beginCrit(minecraft, player, attack, currentFlags);
 			active = attack;
 			return;
 		}
@@ -62,37 +64,14 @@ public final class CombatAttackState {
 				&& (player.fallDistance > 0.2 || player.getDeltaMovement().y() < -0.1)) {
 			maceSlot = InventoryUtils.findMace(player, false, true);
 		}
-		if (maceSlot >= 0 && maceSlot != player.getInventory().getSelectedSlot()) {
+		if (maceSlot >= 0
+				&& maceSlot != player.getInventory().getSelectedSlot()
+				&& canAttackWithSlot(player, target, maceSlot, VANILLA_ATTACK_RANGE_MARGIN)) {
 			attack.previousSlot = player.getInventory().getSelectedSlot();
 			attack.slotChanged = true;
 			player.getInventory().setSelectedSlot(maceSlot);
 		}
-		if ((currentFlags & NativeCheatState.AUTO_CRIT_ENABLED) != 0 && minecraft.getConnection() != null) {
-			attack.crit = true;
-			attack.wasSprinting = player.isSprinting();
-			FakeLagState.flush(minecraft.getConnection());
-			Connection connection = minecraft.getConnection().getConnection();
-			if (attack.wasSprinting) {
-				connection.send(new ServerboundPlayerCommandPacket(
-						player,
-						ServerboundPlayerCommandPacket.Action.STOP_SPRINTING
-				));
-			}
-			connection.send(new ServerboundMovePlayerPacket.Pos(
-					player.getX(),
-					player.getY() + 0.11,
-					player.getZ(),
-					false,
-					false
-			));
-			connection.send(new ServerboundMovePlayerPacket.Pos(
-					player.getX(),
-					player.getY(),
-					player.getZ(),
-					false,
-					false
-			));
-		}
+		beginCrit(minecraft, player, attack, currentFlags);
 		active = attack;
 	}
 
@@ -117,12 +96,22 @@ public final class CombatAttackState {
 				);
 			}
 		}
-		if (attack.crit && attack.wasSprinting && minecraft.getConnection() != null) {
-			minecraft.getConnection().getConnection().send(new ServerboundPlayerCommandPacket(
-					player,
-					ServerboundPlayerCommandPacket.Action.START_SPRINTING
-			));
+		finishCrit(player, attack);
+	}
+
+	private static void beginCrit(Minecraft minecraft, Player player, ActiveAttack attack, long currentFlags) {
+		if ((currentFlags & NativeCheatState.AUTO_CRIT_ENABLED) != 0) {
+			FakeLagState.flushForAttack(minecraft.getConnection(), FakeLagState.gameTime());
+			attack.critSnapshot = CritState.begin(player);
 		}
+	}
+
+	private static void finishCrit(Player player, ActiveAttack attack) {
+		if (attack.critSnapshot == null) {
+			return;
+		}
+		CritState.restore(player, attack.critSnapshot);
+		attack.critSnapshot = null;
 	}
 
 	private static boolean canStunSlam(Minecraft minecraft, Player player, Entity target, long currentFlags) {
@@ -133,18 +122,28 @@ public final class CombatAttackState {
 				&& MaceItem.canSmashAttack(player)
 				&& minecraft.getConnection() != null
 				&& player.distanceToSqr(target) <= STUN_SLAM_RANGE * STUN_SLAM_RANGE
-				&& player.isWithinAttackRange(player.getMainHandItem(), target.getBoundingBox(), STUN_SLAM_RANGE)
-				&& InventoryUtils.findAxe(player, true) >= 0
-				&& InventoryUtils.findMace(player, false, true) >= 0;
+				&& canAttackWithSlot(player, target, InventoryUtils.findAxe(player, true), STUN_SLAM_RANGE)
+				&& canAttackWithSlot(player, target, InventoryUtils.findMace(player, false, true), STUN_SLAM_RANGE);
+	}
+
+	private static boolean canAttackWithSlot(Player player, Entity target, int slot, double rangeMargin) {
+		return slot >= 0
+				&& player.isWithinAttackRange(
+						player.getInventory().getItem(slot),
+						target.getBoundingBox(),
+						rangeMargin
+				);
 	}
 
 	private static void finishStunSlam(Minecraft minecraft, Player player, ActiveAttack attack) {
 		try {
 			if (attack.target instanceof LivingEntity target
+					&& player.isAlive()
+					&& !player.isSpectator()
 					&& target.isAlive()
 					&& MaceItem.canSmashAttack(player)
 					&& player.distanceToSqr(target) <= STUN_SLAM_RANGE * STUN_SLAM_RANGE
-					&& attack.maceSlot >= 0) {
+					&& canAttackWithSlot(player, target, attack.maceSlot, STUN_SLAM_RANGE)) {
 				player.getInventory().setSelectedSlot(attack.maceSlot);
 				inStunSlam = true;
 				try {
@@ -161,14 +160,14 @@ public final class CombatAttackState {
 						new ServerboundSetCarriedItemPacket(attack.previousSlot)
 				);
 			}
+			finishCrit(player, attack);
 		}
 	}
 
 	private static final class ActiveAttack {
 		private int previousSlot;
 		private boolean slotChanged;
-		private boolean crit;
-		private boolean wasSprinting;
+		private CritState.Snapshot critSnapshot;
 		private boolean stunSlam;
 		private Entity target;
 		private int maceSlot = -1;

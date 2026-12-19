@@ -45,6 +45,15 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.clampScrollOffset(999, 50, 100) == 0, "Clamp short content");
 		require(ShaderZenMenuScreen.clampScrollOffset(Double.POSITIVE_INFINITY, 500, 100) == 400,
 				"Clamp infinite scroll");
+		require(CheatController.canAutoClick(true, false), "Allow AutoClick for living players");
+		require(!CheatController.canAutoClick(false, false), "Pause AutoClick while dead");
+		require(!CheatController.canAutoClick(true, true), "Pause AutoClick for spectators");
+		require(!CheatController.canAutoClick(false, true), "Pause AutoClick for dead spectators");
+		require(CheatController.canAutoClick(false, true, false, false), "Allow AutoClick timer and execution");
+		require(!CheatController.canAutoClick(true, true, false, false), "Pause AutoClick timer with a screen");
+		require(!CheatController.canAutoClick(false, false, false, false), "Pause AutoClick timer while dead");
+		require(!CheatController.canAutoClick(false, true, true, false), "Pause AutoClick timer for spectators");
+		require(!CheatController.canAutoClick(false, true, false, true), "Pause AutoClick timer during Kill Aura");
 		System.out.println("Menu input smoke test passed.");
 	}
 

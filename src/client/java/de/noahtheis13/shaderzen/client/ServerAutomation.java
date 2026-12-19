@@ -63,6 +63,10 @@ public final class ServerAutomation {
 		return (flags & AUTOMATION_FLAGS) != 0;
 	}
 
+	static boolean canAutomate(boolean alive, boolean spectator) {
+		return alive && !spectator;
+	}
+
 	public boolean hasPersistentState() {
 		return hasActiveFoodAutomation()
 				|| totemActive
@@ -81,6 +85,10 @@ public final class ServerAutomation {
 
 	public void tick(ServerPlayer player, long flags) {
 		tickHitbox(player, flags);
+		if (!canAutomate(player.isAlive(), player.isSpectator())) {
+			resetAutomation(player);
+			return;
+		}
 		if ((flags & NativeCheatState.AUTO_ATTACK_ENABLED) != 0) {
 			tickAutoAttack(player, flags);
 		} else {
@@ -115,6 +123,11 @@ public final class ServerAutomation {
 	}
 
 	public void reset(ServerPlayer player) {
+		resetAutomation(player);
+		restoreHitbox(player);
+	}
+
+	private void resetAutomation(ServerPlayer player) {
 		if (eating || eatSwap != null) {
 			resetEat(player);
 		}
@@ -124,7 +137,6 @@ public final class ServerAutomation {
 		if (totemActive || totemSwap != null) {
 			resetTotem(player);
 		}
-		restoreHitbox(player);
 		attackProgress = 0;
 		craftCooldown = 0;
 		eatCooldown = 0;
@@ -243,7 +255,9 @@ public final class ServerAutomation {
 				axeSwap.restore(player);
 				axeSwap = null;
 			}
-			if (!target.isAlive() || !MaceItem.canSmashAttack(player)) {
+			if (!canAutomate(player.isAlive(), player.isSpectator())
+					|| !target.isAlive()
+					|| !MaceItem.canSmashAttack(player)) {
 				return;
 			}
 			int maceSlot = InventoryUtils.findMace(player, false, false);
