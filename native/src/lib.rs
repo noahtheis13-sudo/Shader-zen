@@ -19,6 +19,11 @@ const NOCLIP_ENABLED: jint = 256;
 const XRAY_ENABLED: jint = 512;
 const NOCLIP_SNAPSHOT: jint = 1024;
 const REAPPLY_NOCLIP: jint = 2048;
+const AUTO_CLICK_ENABLED: jint = 4096;
+const AUTO_CLICK_ACTION: jint = 8192;
+const REACH_ENABLED: jint = 16384;
+const REACH_SNAPSHOT: jint = 32768;
+const REAPPLY_REACH: jint = 65536;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -38,6 +43,12 @@ struct NoclipSnapshot {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+struct ReachSnapshot {
+    block_range: jfloat,
+    entity_range: jfloat,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct SpeedSnapshot {
     walking_speed: jfloat,
     flying_speed: jfloat,
@@ -49,10 +60,15 @@ struct CheatState {
     fullbright_enabled: bool,
     noclip_enabled: bool,
     xray_enabled: bool,
+    auto_click_enabled: bool,
+    reach_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
+    reach_snapshot: Option<ReachSnapshot>,
     speed_snapshot: Option<SpeedSnapshot>,
     speed_level_index: usize,
+    auto_click_cps: jint,
+    auto_click_progress: jint,
     ticks_until_reapply: jint,
 }
 
@@ -64,10 +80,15 @@ impl CheatState {
             fullbright_enabled: false,
             noclip_enabled: false,
             xray_enabled: false,
+            auto_click_enabled: false,
+            reach_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
+            reach_snapshot: None,
             speed_snapshot: None,
             speed_level_index: DEFAULT_SPEED_LEVEL_INDEX,
+            auto_click_cps: 8,
+            auto_click_progress: 0,
             ticks_until_reapply: 0,
         }
     }
@@ -89,6 +110,12 @@ impl CheatState {
         if self.xray_enabled {
             flags |= XRAY_ENABLED;
         }
+        if self.auto_click_enabled {
+            flags |= AUTO_CLICK_ENABLED;
+        }
+        if self.reach_enabled {
+            flags |= REACH_ENABLED;
+        }
         if self.fly_snapshot.is_some() {
             flags |= FLY_SNAPSHOT;
         }
@@ -97,6 +124,9 @@ impl CheatState {
         }
         if self.noclip_snapshot.is_some() {
             flags |= NOCLIP_SNAPSHOT;
+        }
+        if self.reach_snapshot.is_some() {
+            flags |= REACH_SNAPSHOT;
         }
         flags
     }
@@ -107,6 +137,8 @@ impl CheatState {
             || self.fullbright_enabled
             || self.noclip_enabled
             || self.xray_enabled
+            || self.auto_click_enabled
+            || self.reach_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -171,6 +203,35 @@ impl CheatState {
         self.xray_enabled
     }
 
+    fn toggle_auto_click(&mut self) -> bool {
+        self.auto_click_enabled = !self.auto_click_enabled;
+        self.auto_click_progress = 0;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_click_enabled
+    }
+
+    fn set_auto_click_cps(&mut self, cps: jint) -> jint {
+        self.auto_click_cps = cps.clamp(1, 20);
+        self.auto_click_progress = 0;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.auto_click_cps
+    }
+
+    fn toggle_reach(&mut self, block_range: jfloat, entity_range: jfloat) -> bool {
+        self.reach_enabled = !self.reach_enabled;
+        self.reach_snapshot = if self.reach_enabled {
+            Some(ReachSnapshot {
+                block_range,
+                entity_range,
+            })
+        } else {
+            None
+        };
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.reach_enabled
+    }
+
+    #[cfg(test)]
     fn tick(
         &mut self,
         no_physics: bool,
@@ -179,17 +240,46 @@ impl CheatState {
         flying_speed: jfloat,
         night_vision_duration: jint,
     ) -> jint {
+        self.tick_with_auto_click(
+            no_physics,
+            mayfly,
+            walking_speed,
+            flying_speed,
+            night_vision_duration,
+            true,
+        )
+    }
+
+    fn tick_with_auto_click(
+        &mut self,
+        no_physics: bool,
+        mayfly: bool,
+        walking_speed: jfloat,
+        flying_speed: jfloat,
+        night_vision_duration: jint,
+        auto_click_allowed: bool,
+    ) -> jint {
+        let mut actions = 0;
+        if self.auto_click_enabled && auto_click_allowed {
+            self.auto_click_progress += self.auto_click_cps;
+            if self.auto_click_progress >= 20 {
+                self.auto_click_progress -= 20;
+                actions |= AUTO_CLICK_ACTION;
+            }
+        }
         if !self.any_enabled() {
             self.ticks_until_reapply = 0;
-            return 0;
+            return actions;
         }
         self.ticks_until_reapply -= 1;
         if self.ticks_until_reapply > 0 {
-            return 0;
+            return actions;
         }
         self.ticks_until_reapply = REAPPLY_INTERVAL;
 
-        let mut actions = 0;
+        if self.reach_enabled {
+            actions |= REAPPLY_REACH;
+        }
         if self.noclip_enabled && (!no_physics || !mayfly) {
             actions |= REAPPLY_NOCLIP;
         }
@@ -216,8 +306,10 @@ impl CheatState {
 
     fn reset(&mut self) {
         let speed_level_index = self.speed_level_index;
+        let auto_click_cps = self.auto_click_cps;
         *self = Self::new();
         self.speed_level_index = speed_level_index;
+        self.auto_click_cps = auto_click_cps;
     }
 }
 
@@ -233,6 +325,12 @@ fn pack_speed_snapshot(snapshot: SpeedSnapshot) -> jlong {
     let walking = snapshot.walking_speed.to_bits() as u64;
     let flying = snapshot.flying_speed.to_bits() as u64;
     ((walking << 32) | flying) as jlong
+}
+
+fn pack_reach_snapshot(snapshot: ReachSnapshot) -> jlong {
+    let block = snapshot.block_range.to_bits() as u64;
+    let entity = snapshot.entity_range.to_bits() as u64;
+    ((block << 32) | entity) as jlong
 }
 
 #[no_mangle]
@@ -328,6 +426,54 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 }
 
 #[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleAutoClick(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_auto_click() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeSetAutoClickCps(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    cps: jint,
+) -> jint {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.set_auto_click_cps(cps))
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleReach(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+    block_range: jfloat,
+    entity_range: jfloat,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_reach(block_range, entity_range) as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeReachSnapshot(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jlong {
+    unsafe { state_from_handle(handle) }
+        .and_then(|state| state.reach_snapshot)
+        .map(pack_reach_snapshot)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNoclipSnapshot(
     _env: *mut c_void,
     _class: *mut c_void,
@@ -377,15 +523,17 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
     walking_speed: jfloat,
     flying_speed: jfloat,
     night_vision_duration: jint,
+    auto_click_allowed: jboolean,
 ) -> jint {
     unsafe { state_from_handle(handle) }
         .map(|state| {
-            state.tick(
+            state.tick_with_auto_click(
                 no_physics != 0,
                 mayfly != 0,
                 walking_speed,
                 flying_speed,
                 night_vision_duration,
+                auto_click_allowed != 0,
             )
         })
         .unwrap_or(0)
@@ -546,6 +694,58 @@ mod tests {
     }
 
     #[test]
+    fn auto_click_respects_cps_and_clamps() {
+        let mut state = CheatState::new();
+        assert_eq!(state.set_auto_click_cps(0), 1);
+        assert_eq!(state.set_auto_click_cps(99), 20);
+        state.set_auto_click_cps(4);
+        state.toggle_auto_click();
+        let mut paused_actions = 0;
+        for _ in 0..20 {
+            paused_actions |= state.tick_with_auto_click(false, true, 0.1, 0.05, -1, false);
+        }
+        assert_eq!(paused_actions & AUTO_CLICK_ACTION, 0);
+        let mut actions = 0;
+        for _ in 0..4 {
+            actions |= state.tick(false, true, 0.1, 0.05, -1);
+        }
+        assert_eq!(actions & AUTO_CLICK_ACTION, 0);
+        actions |= state.tick(false, true, 0.1, 0.05, -1);
+        assert_ne!(actions & AUTO_CLICK_ACTION, 0);
+        assert!(!state.toggle_auto_click());
+    }
+
+    #[test]
+    fn reach_toggle_stores_snapshot_and_reapplies() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_reach(4.5, 3.0));
+        assert_eq!(
+            state.reach_snapshot,
+            Some(ReachSnapshot {
+                block_range: 4.5,
+                entity_range: 3.0
+            })
+        );
+        state.ticks_until_reapply = 1;
+        let actions = state.tick(false, true, 0.1, 0.05, -1);
+        assert_ne!(actions & REAPPLY_REACH, 0);
+        assert!(!state.toggle_reach(6.0, 4.0));
+        assert_eq!(state.reach_snapshot, None);
+    }
+
+    #[test]
+    fn reset_preserves_auto_click_cps() {
+        let mut state = CheatState::new();
+        state.set_auto_click_cps(20);
+        state.toggle_auto_click();
+        state.toggle_reach(4.5, 3.0);
+        state.reset();
+        assert_eq!(state.auto_click_cps, 20);
+        assert_eq!(state.auto_click_progress, 0);
+        assert_eq!(state.flag_bits(), 0);
+    }
+
+    #[test]
     fn speed_snapshot_packing_preserves_float_bits() {
         let snapshot = SpeedSnapshot {
             walking_speed: 0.1,
@@ -586,6 +786,8 @@ mod tests {
         state.toggle_fullbright();
         state.toggle_noclip(false, false, false);
         state.toggle_xray();
+        state.toggle_auto_click();
+        state.toggle_reach(4.5, 3.0);
         state.reset();
         assert_eq!(state.flag_bits(), 0);
         assert_eq!(state.ticks_until_reapply, 0);

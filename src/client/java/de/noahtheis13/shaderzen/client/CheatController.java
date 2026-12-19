@@ -13,18 +13,25 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Abilities;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
 
 public final class CheatController {
 	public static final int ENABLED_FEATURES = NativeCheatState.FLY_ENABLED
 			| NativeCheatState.SPEED_ENABLED
 			| NativeCheatState.FULLBRIGHT_ENABLED
 			| NativeCheatState.NOCLIP_ENABLED
-			| NativeCheatState.XRAY_ENABLED;
+			| NativeCheatState.XRAY_ENABLED
+			| NativeCheatState.AUTO_CLICK_ENABLED
+			| NativeCheatState.REACH_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
 	private MobEffectInstance previousNightVision;
+	private boolean previousAttackKeyDown;
 	private UUID trackedPlayerId;
 	private IntegratedServer trackedServer;
 	private boolean closed;
@@ -32,6 +39,7 @@ public final class CheatController {
 	public CheatController(CheatConfig config) {
 		this.config = config;
 		nativeState.setSpeedLevel(config.speedLevelIndex());
+		nativeState.setAutoClickCps(config.autoClickCps());
 		XrayState.configure(false, config.xrayBlockIds());
 	}
 
@@ -157,6 +165,82 @@ public final class CheatController {
 		showStatus(player, "xray", enabled);
 	}
 
+	public void toggleReach(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		NativeCheatState.ReachSnapshot snapshot = nativeState.reachSnapshot();
+		float blockRange = baseValue(
+				player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE),
+				(float) Attributes.BLOCK_INTERACTION_RANGE.value().getDefaultValue()
+		);
+		float entityRange = baseValue(
+				player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE),
+				(float) Attributes.ENTITY_INTERACTION_RANGE.value().getDefaultValue()
+		);
+		boolean enabled = nativeState.toggleReach(blockRange, entityRange);
+
+		if (enabled) {
+			applyReach(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
+		} else if (snapshot != null) {
+			restoreReach(player, snapshot);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> restoreReach(serverPlayer, snapshot));
+		}
+
+		showStatus(player, "reach", enabled);
+	}
+
+	public void toggleAutoClick(Minecraft minecraft) {
+		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		if ((nativeState.flags() & NativeCheatState.AUTO_CLICK_ENABLED) == 0) {
+			previousAttackKeyDown = minecraft.options.keyAttack.isDown();
+		}
+		boolean enabled = nativeState.toggleAutoClick();
+		if (enabled) {
+			nativeState.setAutoClickCps(config.autoClickCps());
+			minecraft.options.keyAttack.setDown(true);
+		} else {
+			minecraft.options.keyAttack.setDown(previousAttackKeyDown);
+		}
+		showStatus(player, "auto_click", enabled);
+	}
+
+	public void cycleReachLevel(Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (player == null) {
+			return;
+		}
+		config.cycleReachLevel();
+		if ((nativeState.flags() & NativeCheatState.REACH_ENABLED) != 0) {
+			applyReach(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
+		}
+		showMessage(player, Component.translatable(
+				"message.shaderzen.reach_level",
+				formatReachMultiplier(config.reachMultiplier())
+		));
+	}
+
+	public void cycleAutoClickCps(Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (player == null) {
+			return;
+		}
+		config.cycleAutoClickCps();
+		nativeState.setAutoClickCps(config.autoClickCps());
+		showMessage(player, Component.translatable(
+				"message.shaderzen.auto_click_cps",
+				Integer.toString(config.autoClickCps())
+		));
+	}
+
 	public void cycleSpeedLevel(Minecraft minecraft) {
 		LocalPlayer player = minecraft.player;
 		if (player == null) {
@@ -220,9 +304,15 @@ public final class CheatController {
 				abilities.mayfly,
 				abilities.getWalkingSpeed(),
 				abilities.getFlyingSpeed(),
-				nightVisionDuration
+				nightVisionDuration,
+				minecraft.gui.screen() == null
 		);
 
+		handleAutoClick(minecraft, actions);
+		if ((actions & NativeCheatState.REAPPLY_REACH) != 0) {
+			applyReach(player);
+			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyReach(serverPlayer));
+		}
 		if ((nativeState.flags() & NativeCheatState.NOCLIP_ENABLED) != 0) {
 			applyNoclip(player);
 		}
@@ -260,6 +350,52 @@ public final class CheatController {
 		reset();
 		closed = true;
 		nativeState.close();
+	}
+
+	private void applyReach(Player player) {
+		NativeCheatState.ReachSnapshot snapshot = nativeState.reachSnapshot();
+		if (snapshot == null) {
+			return;
+		}
+		float multiplier = config.reachMultiplier();
+		AttributeInstance blockRange = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
+		if (blockRange != null) {
+			blockRange.setBaseValue(snapshot.blockRange() * multiplier);
+		}
+		AttributeInstance entityRange = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+		if (entityRange != null) {
+			entityRange.setBaseValue(snapshot.entityRange() * multiplier);
+		}
+	}
+
+	private static void restoreReach(Player player, NativeCheatState.ReachSnapshot snapshot) {
+		AttributeInstance blockRange = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
+		if (blockRange != null) {
+			blockRange.setBaseValue(snapshot.blockRange());
+		}
+		AttributeInstance entityRange = player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+		if (entityRange != null) {
+			entityRange.setBaseValue(snapshot.entityRange());
+		}
+	}
+
+	private static float baseValue(AttributeInstance instance, float fallback) {
+		return instance == null ? fallback : (float) instance.getBaseValue();
+	}
+
+	private void handleAutoClick(Minecraft minecraft, int actions) {
+		if ((nativeState.flags() & NativeCheatState.AUTO_CLICK_ENABLED) == 0) {
+			return;
+		}
+		if (minecraft.gui.screen() != null) {
+			minecraft.options.keyAttack.setDown(false);
+			return;
+		}
+		minecraft.options.keyAttack.setDown(true);
+		if ((actions & NativeCheatState.AUTO_CLICK_ACTION) != 0
+				&& minecraft.hitResult instanceof EntityHitResult entityHit) {
+			minecraft.gameMode.attack(minecraft.player, entityHit.getEntity());
+		}
 	}
 
 	private void applySpeed() {
@@ -380,21 +516,28 @@ public final class CheatController {
 		int flags = nativeState.flags();
 		NativeCheatState.FlySnapshot fly = nativeState.flySnapshot();
 		NativeCheatState.NoclipSnapshot noclip = nativeState.noclipSnapshot();
+		NativeCheatState.ReachSnapshot reach = nativeState.reachSnapshot();
 		NativeCheatState.SpeedSnapshot speed = nativeState.speedSnapshot();
 		MobEffectInstance previous = previousNightVision;
 		boolean restoreFullbright = (flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0;
 		boolean restoreXray = (flags & NativeCheatState.XRAY_ENABLED) != 0;
+		boolean restoreAutoClick = (flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0;
 		IntegratedServer server = trackedServer;
 		UUID playerId = trackedPlayerId;
 		LocalPlayer clientPlayer = minecraft.player;
-		boolean restoreClientNoclip = noclip != null
-				&& clientPlayer != null
+		boolean sameClient = clientPlayer != null
 				&& trackedServer == minecraft.getSingleplayerServer()
 				&& Objects.equals(playerId, clientPlayer.getUUID());
 
 		nativeState.reset();
-		if (restoreClientNoclip) {
+		if (sameClient && noclip != null) {
 			restoreNoclip(clientPlayer, noclip);
+		}
+		if (sameClient && reach != null) {
+			restoreReach(clientPlayer, reach);
+		}
+		if (restoreAutoClick) {
+			minecraft.options.keyAttack.setDown(previousAttackKeyDown);
 		}
 		XrayState.configure(false, config.xrayBlockIds());
 		if (restoreXray) {
@@ -413,6 +556,9 @@ public final class CheatController {
 			}
 			if (noclip != null) {
 				restoreNoclip(serverPlayer, noclip);
+			}
+			if (reach != null) {
+				restoreReach(serverPlayer, reach);
 			}
 			if (speed != null) {
 				restoreSpeed(serverPlayer, speed);
@@ -451,6 +597,10 @@ public final class CheatController {
 
 	private static String formatMultiplier(float multiplier) {
 		return String.format(Locale.ROOT, "%.1f", multiplier);
+	}
+
+	private static String formatReachMultiplier(float multiplier) {
+		return String.format(Locale.ROOT, "%.2f", multiplier);
 	}
 
 	private static void showStatus(LocalPlayer player, String feature, boolean enabled) {

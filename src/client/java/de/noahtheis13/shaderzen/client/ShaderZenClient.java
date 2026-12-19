@@ -21,6 +21,10 @@ public class ShaderZenClient implements ClientModInitializer {
 	private KeyMapping fullbrightKey;
 	private KeyMapping noclipKey;
 	private KeyMapping xrayKey;
+	private KeyMapping reachKey;
+	private KeyMapping autoClickKey;
+	private KeyMapping reachLevelKey;
+	private KeyMapping autoClickCpsKey;
 	private KeyMapping speedLevelKey;
 	private KeyMapping hudKey;
 	private KeyMapping panicKey;
@@ -48,13 +52,37 @@ public class ShaderZenClient implements ClientModInitializer {
 		noclipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.shaderzen.noclip",
 				InputConstants.Type.KEYBOARD,
-				InputConstants.KEY_G,
+				InputConstants.KEY_J,
 				CATEGORY
 		));
 		xrayKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.shaderzen.xray",
 				InputConstants.Type.KEYBOARD,
 				InputConstants.KEY_X,
+				CATEGORY
+		));
+		reachKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.reach",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_K,
+				CATEGORY
+		));
+		autoClickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.auto_click",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_C,
+				CATEGORY
+		));
+		reachLevelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.reach_level",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_Y,
+				CATEGORY
+		));
+		autoClickCpsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.shaderzen.auto_click_cps",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_U,
 				CATEGORY
 		));
 		speedLevelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -72,7 +100,7 @@ public class ShaderZenClient implements ClientModInitializer {
 		panicKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.shaderzen.panic",
 				InputConstants.Type.KEYBOARD,
-				InputConstants.KEY_P,
+				InputConstants.KEY_M,
 				CATEGORY
 		));
 
@@ -96,6 +124,18 @@ public class ShaderZenClient implements ClientModInitializer {
 		}
 		while (xrayKey.consumeClick()) {
 			controller.toggleXray(minecraft);
+		}
+		while (reachKey.consumeClick()) {
+			controller.toggleReach(minecraft);
+		}
+		while (autoClickKey.consumeClick()) {
+			controller.toggleAutoClick(minecraft);
+		}
+		while (reachLevelKey.consumeClick()) {
+			controller.cycleReachLevel(minecraft);
+		}
+		while (autoClickCpsKey.consumeClick()) {
+			controller.cycleAutoClickCps(minecraft);
 		}
 		while (speedLevelKey.consumeClick()) {
 			controller.cycleSpeedLevel(minecraft);

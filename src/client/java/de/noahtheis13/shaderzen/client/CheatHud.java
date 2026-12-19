@@ -51,6 +51,16 @@ public final class CheatHud implements HudElement {
 		if ((flags & NativeCheatState.XRAY_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.xray"), 0xFFFF55FF));
 		}
+		if ((flags & NativeCheatState.REACH_ENABLED) != 0) {
+			String multiplier = String.format(Locale.ROOT, "%.2f", config.reachMultiplier());
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.reach", multiplier), 0xFFFFAA55));
+		}
+		if ((flags & NativeCheatState.AUTO_CLICK_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.auto_click",
+					Integer.toString(config.autoClickCps())
+			), 0xFFFF5555));
+		}
 		lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);

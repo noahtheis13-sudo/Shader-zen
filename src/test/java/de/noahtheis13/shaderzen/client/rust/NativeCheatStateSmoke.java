@@ -29,26 +29,67 @@ public final class NativeCheatStateSmoke {
 			require(state.toggleXray(), "Enable XRay");
 			require(!state.toggleXray(), "Disable XRay");
 
+			require(state.toggleReach(4.5F, 3.0F), "Enable reach");
+			NativeCheatState.ReachSnapshot reach = state.reachSnapshot();
+			require(reach != null, "Reach snapshot present");
+			require(Float.compare(reach.blockRange(), 4.5F) == 0, "Block reach snapshot");
+			require(Float.compare(reach.entityRange(), 3.0F) == 0, "Entity reach snapshot");
+			int reachActions = 0;
+			for (int tick = 0; tick < NativeCheatState.REAPPLY_INTERVAL; tick++) {
+				reachActions |= state.tick(false, true, 0.1F, 0.05F, -1);
+			}
+			require((reachActions & NativeCheatState.REAPPLY_REACH) != 0, "Reach reapply flag");
+			require(!state.toggleReach(9.0F, 6.0F), "Disable reach");
+			require(state.reachSnapshot() == null, "Reach snapshot cleared");
+
+			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
+			require(state.setAutoClickCps(99) == 20, "Clamp maximum AutoClick CPS");
+			require(state.setAutoClickCps(4) == 4, "Set AutoClick CPS");
+			require(state.toggleAutoClick(), "Enable AutoClick");
+			int clickActions = 0;
+			for (int tick = 0; tick < 4; tick++) {
+				clickActions |= state.tick(false, true, 0.1F, 0.05F, -1);
+			}
+			require((clickActions & NativeCheatState.AUTO_CLICK_ACTION) == 0, "AutoClick waits for CPS interval");
+			for (int tick = 0; tick < 10; tick++) {
+				clickActions |= state.tick(false, true, 0.1F, 0.05F, -1, false);
+			}
+			require((clickActions & NativeCheatState.AUTO_CLICK_ACTION) == 0, "AutoClick pauses with a screen open");
+			clickActions |= state.tick(false, true, 0.1F, 0.05F, -1);
+			require((clickActions & NativeCheatState.AUTO_CLICK_ACTION) != 0, "AutoClick acts at configured CPS");
+			require(state.setAutoClickCps(20) == 20, "Set maximum AutoClick CPS");
+			require((state.tick(false, true, 0.1F, 0.05F, -1, false)
+					& NativeCheatState.AUTO_CLICK_ACTION) == 0, "Paused AutoClick does not advance at 20 CPS");
+			require((state.tick(false, true, 0.1F, 0.05F, -1)
+					& NativeCheatState.AUTO_CLICK_ACTION) != 0, "AutoClick acts every tick at 20 CPS");
+			require(!state.toggleAutoClick(), "Disable AutoClick");
+			require((state.tick(false, true, 0.1F, 0.05F, -1)
+					& NativeCheatState.AUTO_CLICK_ACTION) == 0, "Disabled AutoClick does not act");
+
 			require(state.toggleFly(false, false), "Enable fly");
 			require(state.toggleSpeed(0.1F, 0.05F), "Enable speed");
 			require(state.toggleFullbright(), "Enable fullbright");
 			require(state.toggleNoclip(false, false, false), "Enable noclip for reapply");
 			require(state.toggleXray(), "Enable XRay for reset");
+			require(state.toggleReach(4.5F, 3.0F), "Enable reach for reapply");
+			require(state.toggleAutoClick(), "Enable AutoClick for reapply");
 			require(state.flySnapshot() != null, "Fly snapshot present");
 			require(!state.flySnapshot().mayfly() && !state.flySnapshot().flying(), "Fly snapshot values");
 			require(state.speedSnapshot() != null, "Speed snapshot present");
 			require(Float.compare(state.speedSnapshot().walkingSpeed(), 0.1F) == 0, "Walking snapshot");
 			require(Float.compare(state.speedSnapshot().flyingSpeed(), 0.05F) == 0, "Flying snapshot");
 			state.setSpeedLevel(2);
+			state.setAutoClickCps(1);
 
 			int actions = 0;
 			for (int tick = 0; tick < NativeCheatState.REAPPLY_INTERVAL; tick++) {
-				actions = state.tick(false, false, 0.1F, 0.05F, -1);
+				actions |= state.tick(false, false, 0.1F, 0.05F, -1);
 			}
 			int expected = NativeCheatState.REAPPLY_FLY
 					| NativeCheatState.REAPPLY_SPEED
 					| NativeCheatState.REAPPLY_FULLBRIGHT
-					| NativeCheatState.REAPPLY_NOCLIP;
+					| NativeCheatState.REAPPLY_NOCLIP
+					| NativeCheatState.REAPPLY_REACH;
 			require((actions & expected) == expected, "Reapply flags");
 
 			require(!state.toggleFly(true, true), "Disable fly");
@@ -56,15 +97,25 @@ public final class NativeCheatStateSmoke {
 			require(!state.toggleFullbright(), "Disable fullbright");
 			require(!state.toggleNoclip(true, true, true), "Disable noclip after reapply");
 			require(!state.toggleXray(), "Disable XRay after reapply");
+			require(!state.toggleReach(9.0F, 6.0F), "Disable reach after reapply");
+			require(!state.toggleAutoClick(), "Disable AutoClick after reapply");
 			require(state.flags() == 0, "Disabled flags");
 
 			state.setSpeedLevel(3);
+			state.setAutoClickCps(20);
 			state.toggleSpeed(0.1F, 0.05F);
 			state.toggleNoclip(false, false, false);
 			state.toggleXray();
+			state.toggleReach(4.5F, 3.0F);
+			state.toggleAutoClick();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
+			require(state.flySnapshot() == null && state.speedSnapshot() == null, "Reset clears fly and speed snapshots");
+			require(state.noclipSnapshot() == null && state.reachSnapshot() == null, "Reset clears noclip and reach snapshots");
 			require(Float.compare(state.speedMultiplier(), 10.0F) == 0, "Reset preserves speed level");
+			require(state.toggleAutoClick(), "Re-enable AutoClick after reset");
+			require((state.tick(false, true, 0.1F, 0.05F, -1)
+					& NativeCheatState.AUTO_CLICK_ACTION) != 0, "Reset preserves AutoClick CPS");
 		}
 		System.out.println("JNI smoke test passed.");
 	}

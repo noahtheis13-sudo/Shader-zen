@@ -17,6 +17,11 @@ public final class NativeCheatState implements AutoCloseable {
 	public static final int XRAY_ENABLED = 512;
 	public static final int NOCLIP_SNAPSHOT = 1024;
 	public static final int REAPPLY_NOCLIP = 2048;
+	public static final int AUTO_CLICK_ENABLED = 4096;
+	public static final int AUTO_CLICK_ACTION = 8192;
+	public static final int REACH_ENABLED = 16384;
+	public static final int REACH_SNAPSHOT = 32768;
+	public static final int REAPPLY_REACH = 65536;
 	public static final int SPEED_LEVEL_COUNT = nativeSpeedLevelCount();
 	public static final int REAPPLY_INTERVAL = nativeReapplyInterval();
 	public static final int NIGHT_VISION_DURATION = nativeNightVisionDuration();
@@ -54,6 +59,18 @@ public final class NativeCheatState implements AutoCloseable {
 		return nativeToggleXray(requireHandle());
 	}
 
+	public boolean toggleAutoClick() {
+		return nativeToggleAutoClick(requireHandle());
+	}
+
+	public int setAutoClickCps(int cps) {
+		return nativeSetAutoClickCps(requireHandle(), cps);
+	}
+
+	public boolean toggleReach(float blockRange, float entityRange) {
+		return nativeToggleReach(requireHandle(), blockRange, entityRange);
+	}
+
 	public float speedMultiplier() {
 		return nativeSpeedMultiplier(requireHandle());
 	}
@@ -78,6 +95,16 @@ public final class NativeCheatState implements AutoCloseable {
 		return new NoclipSnapshot((snapshot & 1) != 0, (snapshot & 2) != 0, (snapshot & 4) != 0);
 	}
 
+	public ReachSnapshot reachSnapshot() {
+		if ((flags() & REACH_SNAPSHOT) == 0) {
+			return null;
+		}
+		long snapshot = nativeReachSnapshot(requireHandle());
+		float blockRange = Float.intBitsToFloat((int) (snapshot >>> 32));
+		float entityRange = Float.intBitsToFloat((int) snapshot);
+		return new ReachSnapshot(blockRange, entityRange);
+	}
+
 	public SpeedSnapshot speedSnapshot() {
 		if ((flags() & SPEED_SNAPSHOT) == 0) {
 			return null;
@@ -95,7 +122,26 @@ public final class NativeCheatState implements AutoCloseable {
 			float flyingSpeed,
 			int nightVisionDuration
 	) {
-		return nativeTick(requireHandle(), noPhysics, mayfly, walkingSpeed, flyingSpeed, nightVisionDuration);
+		return tick(noPhysics, mayfly, walkingSpeed, flyingSpeed, nightVisionDuration, true);
+	}
+
+	public int tick(
+			boolean noPhysics,
+			boolean mayfly,
+			float walkingSpeed,
+			float flyingSpeed,
+			int nightVisionDuration,
+			boolean autoClickAllowed
+	) {
+		return nativeTick(
+				requireHandle(),
+				noPhysics,
+				mayfly,
+				walkingSpeed,
+				flyingSpeed,
+				nightVisionDuration,
+				autoClickAllowed
+		);
 	}
 
 	public void reset() {
@@ -138,6 +184,12 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native boolean nativeToggleXray(long handle);
 
+	private static native boolean nativeToggleAutoClick(long handle);
+
+	private static native int nativeSetAutoClickCps(long handle, int cps);
+
+	private static native boolean nativeToggleReach(long handle, float blockRange, float entityRange);
+
 	private static native float nativeSpeedMultiplier(long handle);
 
 	private static native int nativeSetSpeedLevel(long handle, int index);
@@ -150,6 +202,8 @@ public final class NativeCheatState implements AutoCloseable {
 
 	private static native int nativeNoclipSnapshot(long handle);
 
+	private static native long nativeReachSnapshot(long handle);
+
 	private static native long nativeSpeedSnapshot(long handle);
 
 	private static native int nativeTick(
@@ -158,7 +212,8 @@ public final class NativeCheatState implements AutoCloseable {
 			boolean mayfly,
 			float walkingSpeed,
 			float flyingSpeed,
-			int nightVisionDuration
+			int nightVisionDuration,
+			boolean autoClickAllowed
 	);
 
 	private static native void nativeReset(long handle);
@@ -169,6 +224,9 @@ public final class NativeCheatState implements AutoCloseable {
 	}
 
 	public record NoclipSnapshot(boolean noPhysics, boolean mayfly, boolean flying) {
+	}
+
+	public record ReachSnapshot(float blockRange, float entityRange) {
 	}
 
 	public record SpeedSnapshot(float walkingSpeed, float flyingSpeed) {
