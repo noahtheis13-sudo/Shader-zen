@@ -12,7 +12,7 @@ Es gibt nur noch zwei registrierte Tasten:
 Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 
 1. **Cheats:** allgemeine Funktionen einschließlich HUD einzeln ein- und ausschalten.
-2. **Werte:** allgemeine Stufen durch Klicken wechseln; aktive Funktionen übernehmen neue Werte sofort.
+2. **Werte:** allgemeine Stufen durch Klicken wechseln; **FakeLag** und **AutoClick** besitzen Slider für frei wählbare Werte. Aktive Funktionen übernehmen neue Werte sofort; bei FakeLag gilt die neue Verzögerung für neu eingehende Movement-Pakete.
 3. **Blöcke:** gemeinsame XRay-/Block-ESP-Liste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
 4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, Anti Hunger, No Fog, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
@@ -23,7 +23,7 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 
 ## Funktionen und einstellbare Werte
 
-| Funktion | Verhalten | Einstellbare Stufen |
+| Funktion | Verhalten | Einstellbare Werte |
 | --- | --- | --- |
 | Fly | Aktiviert kreativen Flug und stellt beim Ausschalten die vorherigen Flugrechte wieder her. | an/aus |
 | Speed | Vervielfacht Lauf- und Fluggeschwindigkeit. | **1,5×, 2,5×, 5×, 10×** |
@@ -37,10 +37,10 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 | AutoSprint | Hält die vanilla Sprint-Taste gedrückt; bei geöffneten Screens pausiert die Funktion. | an/aus |
 | HighJump | Vervielfacht die Sprungkraft. | **1,25×, 1,5×, 2×** |
 | Step | Setzt die Schrittstufe. | **1, 2, 3, 4 Blöcke** |
-| FakeLag | Verzögert ausgehende Movement-Pakete in einer FIFO-Queue. | **5, 10, 20, 40 Ticks** |
+| FakeLag | Verzögert ausgehende Movement-Pakete in einer FIFO-Queue. | **1–100 Ticks** über Slider |
 | Entity ESP | Zeigt Entitäten mit Name, Distanz und Markierung durch Wände. | **16, 32, 64 Blöcke** |
 | Block ESP | Zeigt Zielblöcke aus der XRay-Liste durch Wände. | **8, 12, 16, 24 Blöcke** |
-| AutoClick | Hält die Attack-Taste für Blöcke gedrückt und taktet Angriffe auf das Fadenkreuz-Ziel. Ist Kill Aura aktiv, wird AutoClick unterdrückt. | **4, 8, 12, 16, 20 CPS** |
+| AutoClick | Hält die Attack-Taste für Blöcke gedrückt und taktet Angriffe auf das Fadenkreuz-Ziel. Ist Kill Aura aktiv, wird AutoClick unterdrückt. | **1–20 CPS** über Slider |
 | AutoCrit | Setzt vor manuellen und automatischen Angriffen kurzzeitig die vanilla Bedingungen für einen kritischen Treffer und stellt Sprint-/Fallzustand danach wieder her. | an/aus |
 | AutoBreachSwap | Wählt vor einem Angriff die beste Mace mit **Breach** und wechselt danach zurück. Manuell aus der Hotbar, bei Kill Aura auch aus dem Hauptinventar. | an/aus |
 | AutoMace | Wählt beim Fallen eine Mace für den Angriff; AutoBreachSwap hat Vorrang. Manuell aus der Hotbar, bei Kill Aura auch aus dem Hauptinventar. | an/aus |
@@ -61,7 +61,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 ## Konfiguration
 
-**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit und die Blockliste über Neustarts hinweg. Aktive Cheats werden nicht gespeichert. Ungültige Indizes werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück.
+**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit und die Blockliste über Neustarts hinweg. FakeLag und AutoClick speichern ihre Slider-Werte zusätzlich als **`fakeLagTicks`** und **`autoClickCps`**; die alten Index-Schlüssel bleiben für ältere Konfigurationen lesbar und werden weiterhin mitgeschrieben. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück.
 
 ```json
 {
@@ -70,7 +70,9 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
   "fastBreakLevelIndex": 1,
   "highJumpLevelIndex": 1,
   "stepHeightLevelIndex": 1,
+  "autoClickCps": 8,
   "autoClickCpsIndex": 1,
+  "fakeLagTicks": 10,
   "fakeLagTickLevelIndex": 1,
   "entityEspRangeLevelIndex": 1,
   "blockEspRangeLevelIndex": 1,
@@ -96,7 +98,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 Kill Aura und die Inventar-Automationen laufen serverseitig im integrierten Singleplayer. AutoEat und AutoTotem verändern keine Item-Anzahl außer durch das normale Essen beziehungsweise Aktivieren des Totems. AutoCraft erstellt keine Rezepte frei: Das Rezept muss bekannt sein, die Zutaten müssen vorhanden sein und ein passendes Crafting-Menü muss geöffnet sein. Das Standardrezept ist `minecraft:crafting_table` und funktioniert im 2×2-Inventarmenü.
 
-Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
+Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; der AutoClick-Slider wählt **1–20 CPS** und aktualisiert die native Zeitsteuerung sofort. Ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
 
 Aim Assist verändert nur die clientseitige Kamera und keine Angriffsreichweite oder Schadenswerte. Ziele werden nach bester Blickausrichtung und danach nach Distanz selektiert; Sichtlinie, Lebensstatus, Angreifbarkeit und Allianzprüfung werden bei jeder Zielsuche erneut geprüft.
 
@@ -106,7 +108,7 @@ No Fog fängt ausschließlich `FogRenderer.getBuffer` ab. Bei aktiviertem Flag l
 
 ## FakeLag, ESP und Panik
 
-FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
+FakeLag fängt ausschließlich `ServerboundMovePlayerPacket` über einen Client-Packet-Mixin ab. Der Slider im Reiter **Werte** wählt **1–100 Ticks**; bereits wartende Pakete behalten ihre ursprüngliche Freigabezeit, neue Pakete verwenden den aktuellen Wert. Beim normalen Ausschalten und bei Panik werden wartende Pakete an dieselbe Verbindung ausgegeben; beim Weltwechsel oder Schließen werden sie verworfen.
 
 Entity ESP und Block ESP sind **Overlay-Tracker**, keine 3D-Boxen. Ziele werden mit `GameRenderer.projectPointToScreen` projiziert und ohne Okklusionsprüfung gezeichnet. Bei geöffneten Screens werden die Overlays ausgeblendet. Block ESP durchsucht die Umgebung alle 10 Ticks sowie nach jeder Konfigurationsänderung und begrenzt die Ausgabe auf die 128 nächsten Ziele.
 

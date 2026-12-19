@@ -5,6 +5,7 @@ import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -172,14 +173,30 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleStepHeight();
 			controller.settingsChanged(minecraft);
 		});
-		addValue(right, top + 40, "auto_click_cps", () -> Integer.toString(config.autoClickCps()), () -> {
-			config.cycleAutoClickCps();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(left, top + 60, "fake_lag_ticks", () -> Integer.toString(config.fakeLagTicks()), () -> {
-			config.cycleFakeLagDelay();
-			controller.settingsChanged(minecraft);
-		});
+		addRange(
+				right,
+				top + 40,
+				"auto_click_cps",
+				CheatConfig.AUTO_CLICK_CPS_MIN,
+				CheatConfig.AUTO_CLICK_CPS_MAX,
+				config.autoClickCps(),
+				value -> {
+					config.setAutoClickCps(value);
+					controller.settingsChanged(minecraft);
+				}
+		);
+		addRange(
+				left,
+				top + 60,
+				"fake_lag_ticks",
+				CheatConfig.FAKE_LAG_TICKS_MIN,
+				CheatConfig.FAKE_LAG_TICKS_MAX,
+				config.fakeLagTicks(),
+				value -> {
+					config.setFakeLagTicks(value);
+					controller.settingsChanged(minecraft);
+				}
+		);
 		addValue(right, top + 60, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
 			config.cycleEntityEspRange();
 			controller.settingsChanged(minecraft);
@@ -318,6 +335,20 @@ public final class ShaderZenMenuScreen extends Screen {
 			toggle.accept(minecraft);
 			rebuildWidgets();
 		}).bounds(x, y, Math.min(190, (width - 30) / 2), ROW_HEIGHT).build());
+	}
+
+	private void addRange(int x, int y, String setting, int min, int max, int value, IntConsumer onChange) {
+		addRenderableWidget(new IntRangeSlider(
+				x,
+				y,
+				Math.min(190, (width - 30) / 2),
+				ROW_HEIGHT,
+				setting,
+				min,
+				max,
+				value,
+				onChange
+		));
 	}
 
 	private void addValue(int x, int y, String setting, Supplier<String> value, Runnable cycle) {

@@ -24,6 +24,10 @@ public final class CheatConfig {
 	private static final float[] FAST_BREAK_LEVELS = {2.0F, 3.0F, 5.0F};
 	private static final float[] HIGH_JUMP_LEVELS = {1.25F, 1.5F, 2.0F};
 	private static final float[] STEP_HEIGHT_LEVELS = {1.0F, 2.0F, 3.0F, 4.0F};
+	public static final int AUTO_CLICK_CPS_MIN = 1;
+	public static final int AUTO_CLICK_CPS_MAX = 20;
+	public static final int FAKE_LAG_TICKS_MIN = 1;
+	public static final int FAKE_LAG_TICKS_MAX = 100;
 	private static final int[] AUTO_CLICK_CPS_LEVELS = {4, 8, 12, 16, 20};
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
 	private static final float[] ENTITY_ESP_RANGE_LEVELS = {16.0F, 32.0F, 64.0F};
@@ -45,7 +49,9 @@ public final class CheatConfig {
 	private int highJumpLevelIndex;
 	private int stepHeightLevelIndex;
 	private int autoClickCpsIndex;
+	private int autoClickCpsValue;
 	private int fakeLagTickLevelIndex;
+	private int fakeLagTicksValue;
 	private int entityEspRangeLevelIndex;
 	private int blockEspRangeLevelIndex;
 	private int autoAttackRangeLevelIndex;
@@ -129,21 +135,37 @@ public final class CheatConfig {
 	}
 
 	public int autoClickCps() {
-		return AUTO_CLICK_CPS_LEVELS[autoClickCpsIndex];
+		return autoClickCpsValue;
+	}
+
+	public int setAutoClickCps(int cps) {
+		autoClickCpsValue = clampValue(cps, AUTO_CLICK_CPS_MIN, AUTO_CLICK_CPS_MAX);
+		autoClickCpsIndex = closestLevelIndex(AUTO_CLICK_CPS_LEVELS, autoClickCpsValue);
+		save();
+		return autoClickCpsValue;
 	}
 
 	public int cycleAutoClickCps() {
 		autoClickCpsIndex = (autoClickCpsIndex + 1) % AUTO_CLICK_CPS_LEVELS.length;
+		autoClickCpsValue = AUTO_CLICK_CPS_LEVELS[autoClickCpsIndex];
 		save();
 		return autoClickCpsIndex;
 	}
 
 	public int fakeLagTicks() {
-		return FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex];
+		return fakeLagTicksValue;
+	}
+
+	public int setFakeLagTicks(int ticks) {
+		fakeLagTicksValue = clampValue(ticks, FAKE_LAG_TICKS_MIN, FAKE_LAG_TICKS_MAX);
+		fakeLagTickLevelIndex = closestLevelIndex(FAKE_LAG_TICK_LEVELS, fakeLagTicksValue);
+		save();
+		return fakeLagTicksValue;
 	}
 
 	public int cycleFakeLagDelay() {
 		fakeLagTickLevelIndex = (fakeLagTickLevelIndex + 1) % FAKE_LAG_TICK_LEVELS.length;
+		fakeLagTicksValue = FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex];
 		save();
 		return fakeLagTickLevelIndex;
 	}
@@ -297,6 +319,22 @@ public final class CheatConfig {
 			stepHeightLevelIndex = loadedIndex(json, "stepHeightLevelIndex", 1, STEP_HEIGHT_LEVELS.length);
 			autoClickCpsIndex = loadedIndex(json, "autoClickCpsIndex", 1, AUTO_CLICK_CPS_LEVELS.length);
 			fakeLagTickLevelIndex = loadedIndex(json, "fakeLagTickLevelIndex", 1, FAKE_LAG_TICK_LEVELS.length);
+			autoClickCpsValue = loadedValue(
+					json,
+					"autoClickCps",
+					AUTO_CLICK_CPS_LEVELS[autoClickCpsIndex],
+					AUTO_CLICK_CPS_MIN,
+					AUTO_CLICK_CPS_MAX
+			);
+			fakeLagTicksValue = loadedValue(
+					json,
+					"fakeLagTicks",
+					FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex],
+					FAKE_LAG_TICKS_MIN,
+					FAKE_LAG_TICKS_MAX
+			);
+			autoClickCpsIndex = closestLevelIndex(AUTO_CLICK_CPS_LEVELS, autoClickCpsValue);
+			fakeLagTickLevelIndex = closestLevelIndex(FAKE_LAG_TICK_LEVELS, fakeLagTicksValue);
 			entityEspRangeLevelIndex = loadedIndex(json, "entityEspRangeLevelIndex", 1, ENTITY_ESP_RANGE_LEVELS.length);
 			blockEspRangeLevelIndex = loadedIndex(json, "blockEspRangeLevelIndex", 1, BLOCK_ESP_RANGE_LEVELS.length);
 			autoAttackRangeLevelIndex = loadedIndex(json, "autoAttackRangeLevelIndex", 1, AUTO_ATTACK_RANGE_LEVELS.length);
@@ -334,7 +372,9 @@ public final class CheatConfig {
 		json.addProperty("fastBreakLevelIndex", fastBreakLevelIndex);
 		json.addProperty("highJumpLevelIndex", highJumpLevelIndex);
 		json.addProperty("stepHeightLevelIndex", stepHeightLevelIndex);
+		json.addProperty("autoClickCps", autoClickCpsValue);
 		json.addProperty("autoClickCpsIndex", autoClickCpsIndex);
+		json.addProperty("fakeLagTicks", fakeLagTicksValue);
 		json.addProperty("fakeLagTickLevelIndex", fakeLagTickLevelIndex);
 		json.addProperty("entityEspRangeLevelIndex", entityEspRangeLevelIndex);
 		json.addProperty("blockEspRangeLevelIndex", blockEspRangeLevelIndex);
@@ -371,7 +411,9 @@ public final class CheatConfig {
 		highJumpLevelIndex = 1;
 		stepHeightLevelIndex = 1;
 		autoClickCpsIndex = 1;
+		autoClickCpsValue = AUTO_CLICK_CPS_LEVELS[autoClickCpsIndex];
 		fakeLagTickLevelIndex = 1;
+		fakeLagTicksValue = FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex];
 		entityEspRangeLevelIndex = 1;
 		blockEspRangeLevelIndex = 1;
 		autoAttackRangeLevelIndex = 1;
@@ -395,8 +437,26 @@ public final class CheatConfig {
 		return json.has(key) ? clampIndex(json.get(key).getAsInt(), length) : defaultIndex;
 	}
 
+	private static int loadedValue(JsonObject json, String key, int defaultValue, int min, int max) {
+		return json.has(key) ? clampValue(json.get(key).getAsInt(), min, max) : defaultValue;
+	}
+
 	private static int clampIndex(int index, int length) {
 		return Math.max(0, Math.min(index, length - 1));
+	}
+
+	private static int clampValue(int value, int min, int max) {
+		return Math.max(min, Math.min(value, max));
+	}
+
+	private static int closestLevelIndex(int[] levels, int value) {
+		int closest = 0;
+		for (int index = 1; index < levels.length; index++) {
+			if (Math.abs(levels[index] - value) < Math.abs(levels[closest] - value)) {
+				closest = index;
+			}
+		}
+		return closest;
 	}
 
 	private static List<String> normalizeBlockIds(Collection<String> blockIds) {

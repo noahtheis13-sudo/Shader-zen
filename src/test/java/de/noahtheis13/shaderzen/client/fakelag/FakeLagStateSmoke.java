@@ -13,6 +13,10 @@ public final class FakeLagStateSmoke {
 		Packet<?> first = new ServerboundMovePlayerPacket.Pos(1.0, 2.0, 3.0, true, false);
 		Packet<?> second = new ServerboundMovePlayerPacket.Pos(4.0, 5.0, 6.0, false, true);
 		try {
+			FakeLagState.setDelayTicks(0);
+			require(FakeLagState.delayTicks() == 1, "Clamp FakeLag minimum delay");
+			FakeLagState.setDelayTicks(101);
+			require(FakeLagState.delayTicks() == 100, "Clamp FakeLag maximum delay");
 			FakeLagState.setDelayTicks(10);
 			FakeLagState.setEnabled(true, null);
 			require(FakeLagState.shouldDelay(first, 100), "Delay first movement packet");

@@ -178,6 +178,20 @@ public final class CheatConfigSmoke {
 			require(!clamped.hudEnabled(), "Keep persisted HUD state");
 			require(clamped.xrayBlockIds().contains("minecraft:diamond_ore"), "Default blocks after missing list");
 
+			Files.writeString(file, "{\"autoClickCps\":7,\"autoClickCpsIndex\":4,\"fakeLagTicks\":37,\"fakeLagTickLevelIndex\":3}");
+			CheatConfig ranged = new CheatConfig(file, 4);
+			require(ranged.autoClickCps() == 7, "Direct AutoClick CPS overrides legacy index");
+			require(ranged.fakeLagTicks() == 37, "Direct FakeLag ticks override legacy index");
+			require(ranged.setAutoClickCps(0) == 1, "Clamp AutoClick slider minimum");
+			require(ranged.setAutoClickCps(99) == 20, "Clamp AutoClick slider maximum");
+			require(ranged.setFakeLagTicks(0) == 1, "Clamp FakeLag slider minimum");
+			require(ranged.setFakeLagTicks(101) == 100, "Clamp FakeLag slider maximum");
+			ranged.setAutoClickCps(7);
+			ranged.setFakeLagTicks(37);
+			CheatConfig rangedReloaded = new CheatConfig(file, 4);
+			require(rangedReloaded.autoClickCps() == 7, "Persist arbitrary AutoClick CPS");
+			require(rangedReloaded.fakeLagTicks() == 37, "Persist arbitrary FakeLag ticks");
+
 			Files.writeString(file, "not json");
 			requireDefaults(new CheatConfig(file, 4));
 		} finally {

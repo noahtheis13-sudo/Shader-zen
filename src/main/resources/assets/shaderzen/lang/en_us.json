@@ -70,6 +70,7 @@
 	"menu.shaderzen.off": "OFF",
 	"menu.shaderzen.feature_state": "%s: %s",
 	"menu.shaderzen.value": "%s: %s",
+	"menu.shaderzen.range_value": "%s: %s (%s–%s)",
 	"menu.shaderzen.block_list": "XRay/Block ESP list",
 	"menu.shaderzen.list_hint": "minecraft:diamond_ore, minecraft:ancient_debris",
 	"menu.shaderzen.list_help": "Separate IDs with commas or spaces",
