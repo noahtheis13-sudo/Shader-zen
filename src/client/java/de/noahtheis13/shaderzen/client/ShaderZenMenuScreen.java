@@ -1,6 +1,5 @@
 package de.noahtheis13.shaderzen.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -10,6 +9,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -32,6 +32,8 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private final CheatController controller;
 	private final CheatConfig config;
+	private final KeyMapping menuKey;
+	private final KeyMapping masterKey;
 	private final List<Card> cards = new ArrayList<>();
 	private final List<Renderable> contentRenderables = new ArrayList<>();
 	private final List<Renderable> chromeRenderables = new ArrayList<>();
@@ -57,10 +59,18 @@ public final class ShaderZenMenuScreen extends Screen {
 	private int contentExtent;
 	private int scrollOffset;
 
-	public ShaderZenMenuScreen(Minecraft minecraft, CheatController controller, CheatConfig config) {
+	public ShaderZenMenuScreen(
+			Minecraft minecraft,
+			CheatController controller,
+			CheatConfig config,
+			KeyMapping menuKey,
+			KeyMapping masterKey
+	) {
 		super(minecraft, minecraft.font, Component.translatable("menu.shaderzen.title"));
 		this.controller = controller;
 		this.config = config;
+		this.menuKey = menuKey;
+		this.masterKey = masterKey;
 	}
 
 	@Override
@@ -68,9 +78,15 @@ public final class ShaderZenMenuScreen extends Screen {
 		buildWidgets();
 	}
 
+	@Override
+	protected void repositionElements() {
+		scrollOffset = 0;
+		super.repositionElements();
+	}
+
 	private void buildWidgets() {
 		calculateLayout();
-		scrollOffset = Math.max(0, Math.min(scrollOffset, maxScrollOffset()));
+		scrollOffset = clampScrollOffset(scrollOffset, contentExtent, viewportHeight());
 		contentExtent = 0;
 		cards.clear();
 		contentRenderables.clear();
@@ -124,6 +140,11 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private int maxScrollOffset() {
 		return Math.max(0, contentExtent - viewportHeight());
+	}
+
+	static int clampScrollOffset(double offset, int contentExtent, int viewportHeight) {
+		int maximum = Math.max(0, contentExtent - Math.max(0, viewportHeight));
+		return (int) Math.max(0, Math.min(maximum, offset));
 	}
 
 	private int pageY() {
@@ -291,7 +312,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void drawChromeText(GuiGraphicsExtractor graphics) {
-		graphics.centeredText(font, "SZ", windowX + 30, windowY + 23, UiTheme.TEXT);
+		graphics.centeredText(font, "RP", windowX + 30, windowY + 23, UiTheme.TEXT);
 		graphics.text(font, title, windowX + 56, windowY + 13, UiTheme.TEXT);
 		graphics.text(
 				font,
@@ -309,7 +330,11 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		int activeCount = Long.bitCount(controller.flags() & CheatController.ENABLED_FEATURES);
 		if (windowWidth > 480) {
-			Component status = Component.translatable("menu.shaderzen.active_count", activeCount, 31);
+			Component status = Component.translatable(
+					"menu.shaderzen.active_count",
+					activeCount,
+					Long.bitCount(CheatController.ENABLED_FEATURES)
+				);
 			int statusWidth = font.width(status) + 16;
 			int statusX = windowX + windowWidth - statusWidth - 14;
 			graphics.fill(statusX, windowY + 15, statusX + statusWidth, windowY + 37,
@@ -354,7 +379,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		if (isInsideViewport(mouseX, mouseY) && vertical != 0 && !isEditing()) {
-			int newOffset = (int) Math.max(0, Math.min(maxScrollOffset(), scrollOffset - vertical * 32));
+			int newOffset = clampScrollOffset(scrollOffset - vertical * 32, contentExtent, viewportHeight());
 			if (newOffset != scrollOffset) {
 				scrollOffset = newOffset;
 				rebuildWidgets();
@@ -391,16 +416,24 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (event.shortcutKey() == InputConstants.KEY_F6) {
+		if (matchesMenuKey(menuKey, event)) {
 			onClose();
 			return true;
 		}
-		if (!isEditing() && event.shortcutKey() == InputConstants.KEY_M) {
+		if (matchesMasterKey(masterKey, event, isEditing())) {
 			controller.toggleMaster(minecraft);
 			rebuildWidgets();
 			return true;
 		}
 		return super.keyPressed(event);
+	}
+
+	static boolean matchesMenuKey(KeyMapping mapping, KeyEvent event) {
+		return mapping.matches(event);
+	}
+
+	static boolean matchesMasterKey(KeyMapping mapping, KeyEvent event, boolean editing) {
+		return !editing && mapping.matches(event);
 	}
 
 	@Override

@@ -49,7 +49,7 @@ public class ShaderZenClient implements ClientModInitializer {
 			if (minecraft.gui.screen() instanceof ShaderZenMenuScreen) {
 				minecraft.gui.setScreen(null);
 			} else if (minecraft.gui.screen() == null) {
-				minecraft.gui.setScreen(new ShaderZenMenuScreen(minecraft, controller, config));
+				minecraft.gui.setScreen(new ShaderZenMenuScreen(minecraft, controller, config, menuKey, masterKey));
 			}
 		}
 		while (masterKey.consumeClick()) {
