@@ -45,13 +45,13 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 | AutoBreachSwap | Wählt vor einem Angriff die beste Mace mit **Breach** und wechselt danach zurück. Manuell aus der Hotbar, bei Kill Aura auch aus dem Hauptinventar. | an/aus |
 | AutoMace | Wählt beim Fallen eine Mace für den Angriff; AutoBreachSwap hat Vorrang. Manuell aus der Hotbar, bei Kill Aura auch aus dem Hauptinventar. | an/aus |
 | Auto Stun Slam | Führt gegen ein blockierendes Ziel während des Falls zuerst einen Axt- und danach einen Mace-Angriff aus. Voraussetzung ist die vanilla Mace-Bedingung (`fallDistance > 1,5`, kein Fall Flying), feste Reichweite **3,35 Blöcke** und vorhandene Axt plus Mace. Hat Vorrang vor AutoBreachSwap und AutoMace. | an/aus |
-| Aim Assist | Dreht die Kamera sanft zum besten sichtbaren, angreifbaren und nicht alliierten LivingEntity-Ziel im **90°-Sichtfeld**, maximal **12° pro Tick**; bei geöffneten Screens pausiert. | **3, 4, 6, 8, 12 Blöcke; 5, 10, 20, 35, 50 % Stärke** |
+| Aim Assist | Dreht die Kamera sanft zum besten sichtbaren, angreifbaren und nicht alliierten LivingEntity-Ziel im **90°-Sichtfeld**, maximal **12° pro Tick**; Zuschauer werden ignoriert und bei geöffneten Screens pausiert die Funktion. | **3, 4, 6, 8, 12 Blöcke; 5, 10, 20, 35, 50 % Stärke** |
 | AutoEat | Wählt das beste vorhandene Lebensmittel und isst automatisch unter der eingestellten Hungergrenze; der vorherige Stack wird danach zurückgetauscht. | **8, 12, 16, 18, 20 Hunger** |
 | Anti Hunger | Verhindert Erschöpfung und pausiert den Hunger-Tick nur für den Singleplayer-Besitzer, ohne Hungerwerte künstlich zu setzen. Natürliche hungerbasierte Heilung und Verhungern pausieren ebenfalls; Essen bleibt möglich. | an/aus |
 | AutoTotem | Tauscht bei niedriger Gesundheit ein vorhandenes Totem in die Offhand und stellt den Ausgangszustand nach der Gefahr oder beim Reset wieder her. | **4, 8, 12, 16, 20 HP** |
 | InvMove | Erlaubt Bewegungstasten in Inventar- und Container-Screens; fokussierte Textfelder bleiben davon ausgenommen. | an/aus |
 | Hitbox Size | Skaliert die eigene Entity-Hitbox über das vanilla `SCALE`-Attribut und stellt den vorherigen Wert wieder her. | **0,5×, 0,75×, 1×, 1,25×, 1,5×, 2×** |
-| Kill Aura | Greift das nächstgelegene gültige LivingEntity-Ziel im eingestellten Bereich an und respektiert Reichweite, Item-Cooldowns und Piercing-Waffen. | **3, 4, 5, 6, 8 Blöcke; 2, 4, 6, 8, 12, 16, 20 CPS** |
+| Kill Aura | Greift das nächstgelegene sichtbare, nicht alliierte LivingEntity-Ziel im eingestellten Bereich an; Zuschauer werden ignoriert. Reichweite, Sichtlinie, vanilla Angriffs-Cooldowns und Piercing-Waffen werden respektiert. | **3, 4, 5, 6, 8 Blöcke; 2, 4, 6, 8, 12, 16, 20 CPS** |
 | AutoCraft | Platziert ein freigeschaltetes Zielrezept im aktuell geöffneten 2×2- oder 3×3-Crafting-Menü und verschiebt das Ergebnis ins Inventar. | **5, 10, 20, 40, 60 Ticks; Rezept-ID** |
 | HUD | Zeigt aktive Cheats und ihre aktuellen Werte. | an/aus |
 
@@ -98,7 +98,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 Kill Aura und die Inventar-Automationen laufen serverseitig im integrierten Singleplayer. AutoEat und AutoTotem verändern keine Item-Anzahl außer durch das normale Essen beziehungsweise Aktivieren des Totems. AutoCraft erstellt keine Rezepte frei: Das Rezept muss bekannt sein, die Zutaten müssen vorhanden sein und ein passendes Crafting-Menü muss geöffnet sein. Das Standardrezept ist `minecraft:crafting_table` und funktioniert im 2×2-Inventarmenü.
 
-Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; der AutoClick-Slider wählt **1–20 CPS** und aktualisiert die native Zeitsteuerung sofort. Ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
+Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; der AutoClick-Slider wählt **1–20 CPS** und aktualisiert die native Zeitsteuerung sofort. Unveränderte CPS- oder Speed-Werte setzen die nativen Timer nicht zurück, und unveränderte Slider-Werte werden nicht erneut gespeichert. Ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
 
 Aim Assist verändert nur die clientseitige Kamera und keine Angriffsreichweite oder Schadenswerte. Ziele werden nach bester Blickausrichtung und danach nach Distanz selektiert; Sichtlinie, Lebensstatus, Angreifbarkeit und Allianzprüfung werden bei jeder Zielsuche erneut geprüft.
 
@@ -128,7 +128,7 @@ sudo apt-get install gcc-mingw-w64-x86-64
 ./gradlew build
 ```
 
-Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Aim-Assist-Mathematik-, FakeLag-, ESP-Mathematik- und Inventory-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
+Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Aim-Assist-Mathematik-, FakeLag-, ESP-Mathematik-, Inventory- und Server-Automation-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/shader-zen-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
 
 ## Lizenz
 

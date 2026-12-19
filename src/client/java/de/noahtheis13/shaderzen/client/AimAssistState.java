@@ -50,6 +50,7 @@ public final class AimAssistState {
 			if (!(entity instanceof LivingEntity target)
 					|| target == player
 					|| !target.isAlive()
+					|| target.isSpectator()
 					|| !target.isAttackable()
 					|| player.isAlliedTo(target)) {
 				continue;

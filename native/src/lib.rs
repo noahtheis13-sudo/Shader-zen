@@ -326,8 +326,11 @@ impl CheatState {
     }
 
     fn set_speed_level(&mut self, index: jint) -> jint {
-        self.speed_level_index = index.clamp(0, SPEED_LEVELS.len() as jint - 1) as usize;
-        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        let index = index.clamp(0, SPEED_LEVELS.len() as jint - 1) as usize;
+        if self.speed_level_index != index {
+            self.speed_level_index = index;
+            self.ticks_until_reapply = REAPPLY_INTERVAL;
+        }
         self.speed_level_index as jint
     }
 
@@ -391,9 +394,12 @@ impl CheatState {
     }
 
     fn set_auto_click_cps(&mut self, cps: jint) -> jint {
-        self.auto_click_cps = cps.clamp(1, 20);
-        self.auto_click_progress = 0;
-        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        let cps = cps.clamp(1, 20);
+        if self.auto_click_cps != cps {
+            self.auto_click_cps = cps;
+            self.auto_click_progress = 0;
+            self.ticks_until_reapply = REAPPLY_INTERVAL;
+        }
         self.auto_click_cps
     }
 
@@ -1341,6 +1347,27 @@ mod tests {
         actions |= state.tick(false, true, 0.1, 0.05, -1);
         assert_ne!(actions & AUTO_CLICK_ACTION, 0);
         assert!(!state.toggle_auto_click());
+    }
+
+    #[test]
+    fn unchanged_settings_preserve_timers() {
+        let mut state = CheatState::new();
+        state.set_auto_click_cps(4);
+        state.auto_click_progress = 7;
+        state.ticks_until_reapply = 2;
+        assert_eq!(state.set_auto_click_cps(4), 4);
+        assert_eq!(state.auto_click_progress, 7);
+        assert_eq!(state.ticks_until_reapply, 2);
+
+        state.ticks_until_reapply = 2;
+        assert_eq!(state.set_speed_level(1), 1);
+        assert_eq!(state.ticks_until_reapply, 2);
+
+        state.set_auto_click_cps(8);
+        assert_eq!(state.auto_click_progress, 0);
+        assert_eq!(state.ticks_until_reapply, REAPPLY_INTERVAL);
+        state.set_speed_level(2);
+        assert_eq!(state.ticks_until_reapply, REAPPLY_INTERVAL);
     }
 
     #[test]

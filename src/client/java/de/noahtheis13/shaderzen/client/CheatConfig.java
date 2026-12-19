@@ -139,7 +139,11 @@ public final class CheatConfig {
 	}
 
 	public int setAutoClickCps(int cps) {
-		autoClickCpsValue = clampValue(cps, AUTO_CLICK_CPS_MIN, AUTO_CLICK_CPS_MAX);
+		int newValue = clampValue(cps, AUTO_CLICK_CPS_MIN, AUTO_CLICK_CPS_MAX);
+		if (newValue == autoClickCpsValue) {
+			return autoClickCpsValue;
+		}
+		autoClickCpsValue = newValue;
 		autoClickCpsIndex = closestLevelIndex(AUTO_CLICK_CPS_LEVELS, autoClickCpsValue);
 		save();
 		return autoClickCpsValue;
@@ -157,7 +161,11 @@ public final class CheatConfig {
 	}
 
 	public int setFakeLagTicks(int ticks) {
-		fakeLagTicksValue = clampValue(ticks, FAKE_LAG_TICKS_MIN, FAKE_LAG_TICKS_MAX);
+		int newValue = clampValue(ticks, FAKE_LAG_TICKS_MIN, FAKE_LAG_TICKS_MAX);
+		if (newValue == fakeLagTicksValue) {
+			return fakeLagTicksValue;
+		}
+		fakeLagTicksValue = newValue;
 		fakeLagTickLevelIndex = closestLevelIndex(FAKE_LAG_TICK_LEVELS, fakeLagTicksValue);
 		save();
 		return fakeLagTicksValue;

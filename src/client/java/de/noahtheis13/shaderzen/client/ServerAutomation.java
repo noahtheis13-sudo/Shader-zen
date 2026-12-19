@@ -125,9 +125,11 @@ public final class ServerAutomation {
 				searchBox,
 				entity -> entity != player
 						&& entity.isAlive()
+						&& !entity.isSpectator()
 						&& entity.isAttackable()
 						&& !player.isAlliedTo(entity)
 						&& player.distanceToSqr(entity) <= range * range
+						&& player.hasLineOfSight(entity)
 						&& player.isWithinAttackRange(player.getMainHandItem(), entity.getBoundingBox(), range)
 		);
 		return entities.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
@@ -238,13 +240,17 @@ public final class ServerAutomation {
 		ItemStack weapon = player.getMainHandItem();
 		if (player.cannotAttackWithItem(weapon, 5)
 				|| weapon.has(DataComponents.PIERCING_WEAPON)
+				|| !hasFullAttackStrength(player.getAttackStrengthScale(0.5F))
 				|| !player.isWithinAttackRange(weapon, target.getBoundingBox(), range)) {
 			return false;
 		}
 		player.swing(InteractionHand.MAIN_HAND, weapon.getAttackAnimation(), true);
 		player.attack(target);
-		player.resetAttackStrengthTicker();
 		return true;
+	}
+
+	static boolean hasFullAttackStrength(float attackStrength) {
+		return Float.isFinite(attackStrength) && attackStrength > 0.9F;
 	}
 
 	private void tickAutoEat(ServerPlayer player) {

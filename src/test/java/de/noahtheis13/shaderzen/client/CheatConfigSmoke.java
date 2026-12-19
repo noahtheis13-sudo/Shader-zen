@@ -188,6 +188,10 @@ public final class CheatConfigSmoke {
 			require(ranged.setFakeLagTicks(101) == 100, "Clamp FakeLag slider maximum");
 			ranged.setAutoClickCps(7);
 			ranged.setFakeLagTicks(37);
+			long unchangedRevision = ranged.revision();
+			ranged.setAutoClickCps(7);
+			ranged.setFakeLagTicks(37);
+			require(ranged.revision() == unchangedRevision, "Unchanged slider values do not save again");
 			CheatConfig rangedReloaded = new CheatConfig(file, 4);
 			require(rangedReloaded.autoClickCps() == 7, "Persist arbitrary AutoClick CPS");
 			require(rangedReloaded.fakeLagTicks() == 37, "Persist arbitrary FakeLag ticks");

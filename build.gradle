@@ -117,10 +117,17 @@ tasks.register('inventorySmokeTest', JavaExec) {
 	mainClass = 'de.noahtheis13.shaderzen.client.inventory.InventoryUtilsSmoke'
 }
 
+tasks.register('serverAutomationSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.ServerAutomationSmoke'
+}
+
 tasks.named('check') {
 	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest'), tasks.named('configSmokeTest'),
 			tasks.named('masterToggleSmokeTest'), tasks.named('aimAssistMathSmokeTest'), tasks.named('fakeLagSmokeTest'),
-			tasks.named('espMathSmokeTest'), tasks.named('inventorySmokeTest')
+			tasks.named('espMathSmokeTest'), tasks.named('inventorySmokeTest'), tasks.named('serverAutomationSmokeTest')
 }
 
 tasks.named('test') {
