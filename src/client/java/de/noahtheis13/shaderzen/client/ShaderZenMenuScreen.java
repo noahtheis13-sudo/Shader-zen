@@ -603,7 +603,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	static int detailRows(String feature) {
 		return switch (feature) {
 			case "entity_esp", "block_esp" -> 7;
-			case "auto_craft" -> 4;
+			case "auto_craft", "freecam" -> 4;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
 			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
 					"auto_eat", "auto_gap", "auto_totem" -> 2;
@@ -703,6 +703,23 @@ public final class ShaderZenMenuScreen extends Screen {
 							controller.settingsChanged(minecraft);
 						});
 			}
+			case "freecam" -> {
+				addRangeAt(contentX, rowY(cardY, 1), contentWidth, "freecam_speed",
+						CheatConfig.FREECAM_SPEED_MIN, CheatConfig.FREECAM_SPEED_MAX, config.freecamSpeed(), value -> {
+							config.setFreecamSpeed(value);
+							controller.settingsChanged(minecraft);
+						});
+				addRangeAt(contentX, rowY(cardY, 2), contentWidth, "freecam_distance",
+						CheatConfig.FREECAM_DISTANCE_MIN, CheatConfig.FREECAM_DISTANCE_MAX, config.freecamDistance(), value -> {
+							config.setFreecamDistance(value);
+							controller.settingsChanged(minecraft);
+						});
+				addBooleanValueAt(contentX, rowY(cardY, 3), contentWidth, "freecam_show_player",
+						config.freecamShowPlayer(), () -> {
+							config.toggleFreecamShowPlayer();
+							controller.settingsChanged(minecraft);
+						});
+			}
 			case "entity_esp" -> buildEspDetailSettings(cardY, true);
 			case "block_esp" -> buildEspDetailSettings(cardY, false);
 			case "xray" -> buildXrayDetailSettings(cardY);
@@ -777,7 +794,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int y = pageY();
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 8, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 9, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -793,7 +810,8 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 4, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 5, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addToggle(right, rightY, 6, "auto_click", NativeCheatState.AUTO_CLICK_ENABLED, controller::toggleAutoClick);
-		addHudToggle(right, rightY, 7);
+		addToggle(right, rightY, 7, "freecam", NativeCheatState.FREECAM_ENABLED, controller::toggleFreecam);
+		addHudToggle(right, rightY, 8);
 	}
 
 	private void buildExtrasPage() {
@@ -1347,6 +1365,31 @@ public final class ShaderZenMenuScreen extends Screen {
 				enabled,
 				() -> {
 					controller.toggleHud(minecraft);
+					rebuildWidgets();
+				}
+		));
+	}
+
+	private void addBooleanValueAt(
+			int x,
+			int y,
+			int width,
+			String setting,
+			boolean enabled,
+			Runnable toggle
+	) {
+		addContentWidget(new UiButton(
+				font,
+				x,
+				y,
+				width,
+				ROW_HEIGHT,
+				Component.translatable("value.shaderzen." + setting),
+				Component.translatable(enabled ? "menu.shaderzen.on" : "menu.shaderzen.off"),
+				UiButton.Style.TOGGLE,
+				enabled,
+				() -> {
+					toggle.run();
 					rebuildWidgets();
 				}
 		));

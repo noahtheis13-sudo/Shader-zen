@@ -1,6 +1,6 @@
 # RustPerf
 
-Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x64**. Die clientseitigen Visuals **Entity ESP, Block ESP, XRay, Fullbright, No Fog, HUD und das Menü** funktionieren auch im Multiplayer. Gameplay-Cheats, die Server-Zustände verändern, bleiben auf eine eigene Singleplayer-Welt mit integriertem Server beschränkt.
+Hybride **Java-/Rust-Fabric-Cheat-Mod** für **Minecraft 26.3** und **Windows x64**. Die clientseitigen Visuals **Entity ESP, Block ESP, XRay, Fullbright, Freecam, No Fog, HUD und das Menü** funktionieren auch im Multiplayer. Gameplay-Cheats, die Server-Zustände verändern, bleiben auf eine eigene Singleplayer-Welt mit integriertem Server beschränkt.
 
 ## Steuerung
 
@@ -28,6 +28,7 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID, der integrier
 | Fly | Aktiviert kreativen Flug und stellt beim Ausschalten die vorherigen Flugrechte wieder her. | an/aus |
 | Speed | Vervielfacht die Laufgeschwindigkeit über den Basiswert von `Attributes.MOVEMENT_SPEED` und separat die Fluggeschwindigkeit über `Abilities`. Beim Ausschalten werden beide Ausgangswerte wiederhergestellt. | **1,5×, 2,5×, 5×, 10×** |
 | Fullbright | Nutzt im Singleplayer synchronisierte Nachtsicht und im Multiplayer einen ausschließlich lokalen Client-Effekt; ein vorheriger Effekt wird beim Ausschalten wiederhergestellt. | an/aus |
+| Freecam | Entkoppelt die Kamera clientseitig vom Spieler. WASD bewegt die Kamera, **Leertaste/Shift** oben/unten, **Sprint** verdoppelt die Geschwindigkeit und die Maus steuert ihre Blickrichtung. Die vanilla Bewegungseingabe des Spielers wird währenddessen pausiert; Ausschalten, Panik und Sitzungswechsel stellen die vorherige Perspektive wieder her. | **1–40 Blöcke/s, Standard 10; 16–512 Blöcke Maximaldistanz, Standard 128; Spieler anzeigen an/aus** |
 | No Fog | Verwendet beim Rendern den vorhandenen leeren Fog-Buffer für Welt und Umgebung, ohne den globalen vanilla Fog-Schalter zu verändern. Deaktivierung und Panik stellen den normalen Buffer im nächsten Frame wieder her. | an/aus |
 | AutoRespawn | Sendet auf dem Todesbildschirm `LocalPlayer.respawn()` und wiederholt den Versuch höchstens alle **20 Ticks**, falls der Bildschirm offen bleibt. Im Hardcore-Modus bleibt die Funktion inaktiv. | an/aus |
 | AntiAFK | Sendet sofort und danach alle **200 Ticks** den aktuellen `ServerboundPlayerInputPacket`, ohne Position, Blickrichtung oder Angriff-Cooldown zu verändern. | an/aus |
@@ -60,11 +61,11 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID, der integrier
 
 **Kill Aura** ist die bisherige **AutoAttack**-Funktion. Intern bleiben die Config-Schlüssel `autoAttack…` und das native Flag `AUTO_ATTACK_ENABLED` erhalten; es gibt keine zweite Angriffslogik.
 
-Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf korrigiert. Beim Verlassen oder Wechseln der Welt, der Client-Verbindung oder der Spielerinstanz werden aktive Funktionen zurückgesetzt. **Im Multiplayer sind nur Entity ESP, Block ESP, XRay, Fullbright, No Fog, HUD und das Menü freigeschaltet.** Fly, Speed, NoClip, Reach, AutoClick, Kill Aura, AutoCraft, AutoEat, AutoTotem, Anti Hunger, FakeLag und die übrigen Gameplay-Funktionen bleiben gesperrt; ihr Schalter zeigt einen entsprechenden Hinweis. Eine Freigabe serverseitiger Funktionen auf einem fremden Server ist mit dieser reinen Client-Mod nicht möglich.
+Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf korrigiert. Beim Verlassen oder Wechseln der Welt, der Client-Verbindung oder der Spielerinstanz werden aktive Funktionen zurückgesetzt. **Im Multiplayer sind nur Entity ESP, Block ESP, XRay, Fullbright, Freecam, No Fog, HUD und das Menü freigeschaltet.** Fly, Speed, NoClip, Reach, AutoClick, Kill Aura, AutoCraft, AutoEat, AutoTotem, Anti Hunger, FakeLag und die übrigen Gameplay-Funktionen bleiben gesperrt; ihr Schalter zeigt einen entsprechenden Hinweis. Eine Freigabe serverseitiger Funktionen auf einem fremden Server ist mit dieser reinen Client-Mod nicht möglich.
 
 ## Konfiguration
 
-**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit, die XRay-Liste sowie die getrennten ESP-Ziellisten und -Farben über Neustarts hinweg. Die Slider speichern ihre Direktwerte als **`fakeLagTicks`**, **`autoClickCps`**, **`autoAttackCps`**, **`autoEatFoodLevel`**, **`autoGapHealth`**, **`autoTotemHealth`**, **`autoCraftIntervalTicks`**, **`entityEspRange`** und **`blockEspRange`**; die alten Index-Schlüssel der anderen Slider bleiben lesbar und werden weiterhin mitgeschrieben. Beide ESP-Reichweiten beginnen bei **1000 Blöcken**; reine alte ESP-Index-Konfigurationen ohne Direktwerte werden beim Update auf 1000 migriert, während die Index-Schlüssel zur Kompatibilität weiter ausgegeben werden. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück. Unveränderte Slider-Werte lösen keinen erneuten Schreibzugriff aus.
+**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit, die XRay-Liste sowie die getrennten ESP-Ziellisten und -Farben über Neustarts hinweg. Die Slider speichern ihre Direktwerte als **`fakeLagTicks`**, **`autoClickCps`**, **`autoAttackCps`**, **`autoEatFoodLevel`**, **`autoGapHealth`**, **`autoTotemHealth`**, **`autoCraftIntervalTicks`**, **`entityEspRange`**, **`blockEspRange`**, **`freecamSpeed`** und **`freecamDistance`** sowie **`freecamShowPlayer`**; die alten Index-Schlüssel der anderen Slider bleiben lesbar und werden weiterhin mitgeschrieben. Beide ESP-Reichweiten beginnen bei **1000 Blöcken**; reine alte ESP-Index-Konfigurationen ohne Direktwerte werden beim Update auf 1000 migriert, während die Index-Schlüssel zur Kompatibilität weiter ausgegeben werden. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt; defekte Konfigurationen fallen auf Standardwerte zurück. Unveränderte Slider-Werte lösen keinen erneuten Schreibzugriff aus.
 
 ```json
 {
@@ -99,6 +100,9 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
   "autoGapHealth": 8,
   "aimAssistRangeLevelIndex": 2,
   "aimAssistStrengthLevelIndex": 2,
+  "freecamSpeed": 10,
+  "freecamDistance": 128,
+  "freecamShowPlayer": true,
   "autoCraftRecipe": "minecraft:crafting_table",
   "hudEnabled": true,
   "xrayBlocks": [
@@ -118,6 +122,8 @@ Kill Aura und die Inventar-Automationen laufen serverseitig im integrierten Sing
 Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Der Ziel-Stack wird vor jedem Wechsel auf Reichweite geprüft, der Mace-Follow-up erneut; bei einem Fehlschlag bleibt das ursprüngliche Item ausgewählt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; beide Slider wählen **1–20 CPS**, und AutoClick aktualisiert die native Zeitsteuerung sofort. AutoEat, AutoGap, AutoTotem und AutoCraft lesen ihre neuen Slider-Werte ebenfalls bei der nächsten Automation aus. AutoGap bevorzugt verzauberte Golden Apples, hat während seines Swaps und Cooldowns Vorrang vor AutoEat und stellt den aktuellen Stack beim Zurücktauschen wieder her. Unveränderte CPS- oder Speed-Werte setzen die nativen Timer nicht zurück, und unveränderte Slider-Werte werden nicht erneut gespeichert. Ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
 
 Aim Assist verändert nur die clientseitige Kamera und keine Angriffsreichweite oder Schadenswerte. Ziele werden nach bester Blickausrichtung und danach nach Distanz selektiert; ein zuvor gültiges Ziel bleibt bei höchstens **0,08 Alignment-Unterschied** ausgewählt, bevor ein deutlich besseres Ziel übernommen wird. Sichtlinie, Lebensstatus, Angreifbarkeit und Allianzprüfung werden bei jeder Zielsuche erneut geprüft. Rotationsschritte unter **0,05°** werden verworfen.
+
+Freecam speichert eine eigene Kameraposition und Blickrichtung. Die Position wird zwischen Client-Ticks interpoliert und auf die konfigurierte Maximaldistanz zum aktuellen Spieler-Augenpunkt begrenzt. Ein Kamera-Mixin überschreibt erst nach der vanilla Kamera-Berechnung Position und Rotation; dadurch verwenden Chunk-Culling, Rendering und ESP-Projektion denselben Freecam-Standpunkt. Mausrotation wird über `Entity.turn` nur für den lokalen Spieler auf die Freecam umgeleitet, und ein Input-Mixin pausiert die vanilla Bewegungs-Eingabe. Die Kamera-Koordinaten werden nicht als neue Spielerposition an den Server gesendet. Beim Aktivieren wird die bisherige Perspektive gesichert und für die Dauer der Freecam auf Third-Person gesetzt; **Spieler anzeigen** steuert getrennt, ob der eigene Körper gerendert wird. Deaktivierung, `M`, Panik, Spieler-/Serverwechsel und Schließen stellen die gesicherte Perspektive wieder her. Aim Assist pausiert während aktiver Freecam.
 
 Anti Hunger fängt `Player.causeFoodExhaustion` und `FoodData.tick` über zwei Mixins ab. Die Sperre gilt nur, wenn der integrierte Server den Spieler über `isSingleplayerOwner` als Besitzer erkennt; andere Spieler bleiben unverändert. Vorhandene Hunger-, Sättigungs- und Erschöpfungswerte werden nicht überschrieben. Da der gesamte Hunger-Tick pausiert, pausieren auch die darin enthaltene natürliche Heilung und das Verhungern. Das direkte Essen über `FoodData.eat` bleibt möglich. Ausschalten, Weltwechsel und Panik setzen das volatile Java-Flag zurück, wodurch vanilla sofort wieder normal weiterläuft; der Server-Thread ruft dabei kein JNI auf.
 
@@ -147,7 +153,7 @@ sudo apt-get install gcc-mingw-w64-x86-64
 ./gradlew build
 ```
 
-Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Multiplayer-Policy-, Aim-Assist-Mathematik-, FakeLag-, Client-Activity-, Menü-Input-, UI-Zeichnungs-, ESP-Mathematik-, ESP-Zieltabellen-, Inventory- und Server-Automation-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/rustperf-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
+Der Build führt die Rust-Unit-Tests sowie Konfigurations-, Master-Toggle-, Multiplayer-Policy-, Aim-Assist-Mathematik-, Freecam-Mathematik-, FakeLag-, Client-Activity-, Menü-Input-, UI-Zeichnungs-, ESP-Mathematik-, ESP-Zieltabellen-, Inventory- und Server-Automation-Smoke-Tests aus, kompiliert die Windows-DLL und packt sie in das Mod-JAR. Unter Windows läuft zusätzlich der native JNI-Smoke-Test. Das Ergebnis liegt unter `build/libs/rustperf-1.0.0.jar`. Benötigt werden **Fabric Loader 0.20.1 oder neuer** und **Fabric API 0.170.0+26.3**.
 
 ## Lizenz
 

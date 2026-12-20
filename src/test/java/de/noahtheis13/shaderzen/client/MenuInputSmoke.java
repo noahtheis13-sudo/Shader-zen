@@ -61,7 +61,7 @@ public final class MenuInputSmoke {
 		require(!CheatController.canAutoClick(false, true, true, false), "Pause AutoClick timer for spectators");
 		require(!CheatController.canAutoClick(false, true, false, true), "Pause AutoClick timer during Kill Aura");
 		String[] features = {
-			"fly", "speed", "fullbright", "noclip", "xray", "reach", "no_fall", "fast_break",
+			"fly", "speed", "fullbright", "freecam", "noclip", "xray", "reach", "no_fall", "fast_break",
 			"auto_sprint", "high_jump", "step", "fake_lag", "entity_esp", "block_esp", "auto_click",
 			"auto_crit", "auto_breach_swap", "auto_mace", "auto_eat", "auto_totem", "no_fog", "auto_gap",
 			"inv_move", "hitbox_size", "auto_attack", "auto_craft", "anti_hunger", "auto_respawn",
@@ -73,6 +73,7 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("fly") == 1, "Simple cheat detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("auto_crit") == 1, "AutoCrit detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("speed") == 2, "Speed detail includes its multiplier");
+		require(ShaderZenMenuScreen.detailRows("freecam") == 4, "Freecam detail includes speed, distance and player visibility");
 		require(ShaderZenMenuScreen.detailRows("fake_lag") == 2, "FakeLag detail includes its slider");
 		require(ShaderZenMenuScreen.detailRows("auto_click") == 2, "AutoClick detail includes its CPS slider");
 		require(ShaderZenMenuScreen.detailRows("auto_attack") == 3, "Kill Aura detail includes range and CPS");

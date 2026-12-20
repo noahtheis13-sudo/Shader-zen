@@ -4,6 +4,7 @@ import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 
 final class MultiplayerPolicy {
 	static final long VISUAL_FEATURES = NativeCheatState.FULLBRIGHT_ENABLED
+			| NativeCheatState.FREECAM_ENABLED
 			| NativeCheatState.XRAY_ENABLED
 			| NativeCheatState.ENTITY_ESP_ENABLED
 			| NativeCheatState.BLOCK_ESP_ENABLED

@@ -56,6 +56,7 @@ const NO_FOG_ENABLED: jlong = 32768_i64 << 32;
 const AUTO_RESPAWN_ENABLED: jlong = 65536_i64 << 32;
 const ANTI_AFK_ENABLED: jlong = 131072_i64 << 32;
 const AUTO_GAP_ENABLED: jlong = 262144_i64 << 32;
+const FREECAM_ENABLED: jlong = 524288_i64 << 32;
 const SPEED_LEVELS: [jfloat; 4] = [1.5, 2.5, 5.0, 10.0];
 const DEFAULT_SPEED_LEVEL_INDEX: usize = 1;
 const NIGHT_VISION_DURATION: jint = 240;
@@ -118,6 +119,7 @@ struct CheatState {
     auto_respawn_enabled: bool,
     anti_afk_enabled: bool,
     auto_gap_enabled: bool,
+    freecam_enabled: bool,
     fly_snapshot: Option<FlySnapshot>,
     noclip_snapshot: Option<NoclipSnapshot>,
     reach_snapshot: Option<ReachSnapshot>,
@@ -166,6 +168,7 @@ impl CheatState {
             auto_respawn_enabled: false,
             anti_afk_enabled: false,
             auto_gap_enabled: false,
+            freecam_enabled: false,
             fly_snapshot: None,
             noclip_snapshot: None,
             reach_snapshot: None,
@@ -305,6 +308,9 @@ impl CheatState {
         if self.auto_gap_enabled {
             flags |= AUTO_GAP_ENABLED;
         }
+        if self.freecam_enabled {
+            flags |= FREECAM_ENABLED;
+        }
         flags
     }
 
@@ -340,6 +346,7 @@ impl CheatState {
             || self.auto_respawn_enabled
             || self.anti_afk_enabled
             || self.auto_gap_enabled
+            || self.freecam_enabled
     }
 
     fn speed_multiplier(&self) -> jfloat {
@@ -600,6 +607,12 @@ impl CheatState {
         self.auto_gap_enabled = !self.auto_gap_enabled;
         self.ticks_until_reapply = REAPPLY_INTERVAL;
         self.auto_gap_enabled
+    }
+
+    fn toggle_freecam(&mut self) -> bool {
+        self.freecam_enabled = !self.freecam_enabled;
+        self.ticks_until_reapply = REAPPLY_INTERVAL;
+        self.freecam_enabled
     }
 
     #[cfg(test)]
@@ -1180,6 +1193,17 @@ pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatStat
 }
 
 #[no_mangle]
+pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeToggleFreecam(
+    _env: *mut c_void,
+    _class: *mut c_void,
+    handle: jlong,
+) -> jboolean {
+    unsafe { state_from_handle(handle) }
+        .map(|state| state.toggle_freecam() as jboolean)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_de_noahtheis13_shaderzen_client_rust_NativeCheatState_nativeNoclipSnapshot(
     _env: *mut c_void,
     _class: *mut c_void,
@@ -1573,6 +1597,16 @@ mod tests {
     }
 
     #[test]
+    fn freecam_toggle_updates_extended_flags() {
+        let mut state = CheatState::new();
+        assert!(state.toggle_freecam());
+        assert_ne!(state.extended_flag_bits() & FREECAM_ENABLED, 0);
+        assert!(state.any_enabled());
+        assert!(!state.toggle_freecam());
+        assert_eq!(state.extended_flag_bits() & FREECAM_ENABLED, 0);
+    }
+
+    #[test]
     fn automation_toggles_use_extended_flags() {
         let mut state = CheatState::new();
         let toggles: [(ToggleFn, jlong); 16] = [
@@ -1623,6 +1657,7 @@ mod tests {
         state.toggle_auto_respawn();
         state.toggle_anti_afk();
         state.toggle_auto_gap();
+        state.toggle_freecam();
         assert!(state.any_enabled());
         state.reset();
         assert_eq!(state.extended_flag_bits(), 0);
@@ -1699,6 +1734,7 @@ mod tests {
         state.toggle_auto_respawn();
         state.toggle_anti_afk();
         state.toggle_auto_gap();
+        state.toggle_freecam();
         state.reset();
         assert_eq!(state.flag_bits(), 0);
         assert_eq!(state.extended_flag_bits(), 0);

@@ -141,6 +141,9 @@ public final class NativeCheatStateSmoke {
 			require(state.toggleAutoGap(), "Enable AutoGap");
 			require((state.flags() & NativeCheatState.AUTO_GAP_ENABLED) != 0, "AutoGap flag");
 			require(!state.toggleAutoGap(), "Disable AutoGap");
+			require(state.toggleFreecam(), "Enable Freecam");
+			require((state.flags() & NativeCheatState.FREECAM_ENABLED) != 0, "Freecam flag");
+			require(!state.toggleFreecam(), "Disable Freecam");
 			require(state.flags() == 0, "Extended flags cleared after disabling");
 
 			require(state.setAutoClickCps(0) == 1, "Clamp minimum AutoClick CPS");
@@ -247,6 +250,7 @@ public final class NativeCheatStateSmoke {
 			state.toggleAutoRespawn();
 			state.toggleAntiAfk();
 			state.toggleAutoGap();
+			state.toggleFreecam();
 			state.reset();
 			require(state.flags() == 0, "Reset flags");
 			require(state.flySnapshot() == null && state.speedSnapshot() == null, "Reset clears fly and speed snapshots");

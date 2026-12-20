@@ -55,6 +55,10 @@ public final class CheatConfig {
 	private static final int[] AUTO_CRAFT_INTERVAL_LEVELS = {5, 10, 20, 40, 60};
 	private static final float[] AIM_ASSIST_RANGE_LEVELS = {3.0F, 4.0F, 6.0F, 8.0F, 12.0F};
 	private static final float[] AIM_ASSIST_STRENGTH_LEVELS = {0.02F, 0.04F, 0.07F, 0.12F, 0.18F};
+	public static final int FREECAM_SPEED_MIN = 1;
+	public static final int FREECAM_SPEED_MAX = 40;
+	public static final int FREECAM_DISTANCE_MIN = 16;
+	public static final int FREECAM_DISTANCE_MAX = 512;
 
 	private final Path path;
 	private final int speedLevelCount;
@@ -89,6 +93,9 @@ public final class CheatConfig {
 	private int autoGapHealthValue;
 	private int aimAssistRangeLevelIndex;
 	private int aimAssistStrengthLevelIndex;
+	private int freecamSpeedValue;
+	private int freecamDistanceValue;
+	private boolean freecamShowPlayer;
 	private String autoCraftRecipe;
 	private boolean hudEnabled;
 	private List<String> xrayBlockIds;
@@ -421,6 +428,44 @@ public final class CheatConfig {
 		return aimAssistStrengthLevelIndex;
 	}
 
+	public int freecamSpeed() {
+		return freecamSpeedValue;
+	}
+
+	public int setFreecamSpeed(int speed) {
+		int newValue = clampValue(speed, FREECAM_SPEED_MIN, FREECAM_SPEED_MAX);
+		if (newValue == freecamSpeedValue) {
+			return freecamSpeedValue;
+		}
+		freecamSpeedValue = newValue;
+		save();
+		return freecamSpeedValue;
+	}
+
+	public int freecamDistance() {
+		return freecamDistanceValue;
+	}
+
+	public int setFreecamDistance(int distance) {
+		int newValue = clampValue(distance, FREECAM_DISTANCE_MIN, FREECAM_DISTANCE_MAX);
+		if (newValue == freecamDistanceValue) {
+			return freecamDistanceValue;
+		}
+		freecamDistanceValue = newValue;
+		save();
+		return freecamDistanceValue;
+	}
+
+	public boolean freecamShowPlayer() {
+		return freecamShowPlayer;
+	}
+
+	public boolean toggleFreecamShowPlayer() {
+		freecamShowPlayer = !freecamShowPlayer;
+		save();
+		return freecamShowPlayer;
+	}
+
 	public String autoCraftRecipe() {
 		return autoCraftRecipe;
 	}
@@ -568,6 +613,9 @@ public final class CheatConfig {
 			autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
 			aimAssistRangeLevelIndex = loadedIndex(json, "aimAssistRangeLevelIndex", 2, AIM_ASSIST_RANGE_LEVELS.length);
 			aimAssistStrengthLevelIndex = loadedIndex(json, "aimAssistStrengthLevelIndex", 2, AIM_ASSIST_STRENGTH_LEVELS.length);
+			freecamSpeedValue = loadedValue(json, "freecamSpeed", 10, FREECAM_SPEED_MIN, FREECAM_SPEED_MAX);
+			freecamDistanceValue = loadedValue(json, "freecamDistance", 128, FREECAM_DISTANCE_MIN, FREECAM_DISTANCE_MAX);
+			freecamShowPlayer = !json.has("freecamShowPlayer") || json.get("freecamShowPlayer").getAsBoolean();
 			autoAttackCpsValue = loadedValue(
 					json,
 					"autoAttackCps",
@@ -663,6 +711,9 @@ public final class CheatConfig {
 		json.addProperty("autoGapHealth", autoGapHealthValue);
 		json.addProperty("aimAssistRangeLevelIndex", aimAssistRangeLevelIndex);
 		json.addProperty("aimAssistStrengthLevelIndex", aimAssistStrengthLevelIndex);
+		json.addProperty("freecamSpeed", freecamSpeedValue);
+		json.addProperty("freecamDistance", freecamDistanceValue);
+		json.addProperty("freecamShowPlayer", freecamShowPlayer);
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
@@ -711,6 +762,9 @@ public final class CheatConfig {
 		autoGapHealthValue = 8;
 		aimAssistRangeLevelIndex = 2;
 		aimAssistStrengthLevelIndex = 2;
+		freecamSpeedValue = 10;
+		freecamDistanceValue = 128;
+		freecamShowPlayer = true;
 		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
 		xrayBlockIds = defaultXrayBlockIds();

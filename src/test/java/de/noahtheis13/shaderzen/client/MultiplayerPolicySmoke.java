@@ -8,6 +8,7 @@ public final class MultiplayerPolicySmoke {
 
 	public static void main(String[] args) {
 		long visualFlags = NativeCheatState.FULLBRIGHT_ENABLED
+				| NativeCheatState.FREECAM_ENABLED
 				| NativeCheatState.XRAY_ENABLED
 				| NativeCheatState.ENTITY_ESP_ENABLED
 				| NativeCheatState.BLOCK_ESP_ENABLED
@@ -15,6 +16,7 @@ public final class MultiplayerPolicySmoke {
 		require(MultiplayerPolicy.VISUAL_FEATURES == visualFlags, "Exact multiplayer visual mask");
 		long[] visualFeatures = {
 			NativeCheatState.FULLBRIGHT_ENABLED,
+			NativeCheatState.FREECAM_ENABLED,
 			NativeCheatState.XRAY_ENABLED,
 			NativeCheatState.ENTITY_ESP_ENABLED,
 			NativeCheatState.BLOCK_ESP_ENABLED,

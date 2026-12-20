@@ -45,6 +45,13 @@ public final class CheatHud implements HudElement {
 		if ((flags & NativeCheatState.FULLBRIGHT_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.fullbright"), 0xFFFFFFFF));
 		}
+		if ((flags & NativeCheatState.FREECAM_ENABLED) != 0) {
+			lines.add(new HudLine(Component.translatable(
+					"hud.shaderzen.freecam",
+					config.freecamSpeed(),
+					config.freecamDistance()
+			), 0xFF55FFFF));
+		}
 		if ((flags & NativeCheatState.NO_FOG_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.no_fog"), 0xFF55FFFF));
 		}

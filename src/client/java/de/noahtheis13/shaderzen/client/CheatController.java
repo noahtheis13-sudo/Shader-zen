@@ -56,7 +56,8 @@ public final class CheatController {
 			| NativeCheatState.NO_FOG_ENABLED
 			| NativeCheatState.AUTO_RESPAWN_ENABLED
 			| NativeCheatState.ANTI_AFK_ENABLED
-			| NativeCheatState.AUTO_GAP_ENABLED;
+			| NativeCheatState.AUTO_GAP_ENABLED
+			| NativeCheatState.FREECAM_ENABLED;
 
 	private final CheatConfig config;
 	private final NativeCheatState nativeState = new NativeCheatState();
@@ -87,6 +88,7 @@ public final class CheatController {
 		FakeLagState.reset();
 		XrayState.configure(false, config.xrayBlockIds());
 		HitboxState.configure(false, config.hitboxHeightScale(), config.hitboxWidthScale());
+		FreecamState.reset(Minecraft.getInstance());
 	}
 
 	public void toggleFly(Minecraft minecraft) {
@@ -178,6 +180,17 @@ public final class CheatController {
 		}
 
 		showStatus(player, "fullbright", enabled);
+	}
+
+	public void toggleFreecam(Minecraft minecraft) {
+		LocalPlayer player = requireClientPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		ensureTracking(minecraft, player);
+		boolean enabled = nativeState.toggleFreecam();
+		FreecamState.setEnabled(minecraft, config, enabled);
+		showStatus(player, "freecam", enabled);
 	}
 
 	public void toggleNoclip(Minecraft minecraft) {
@@ -596,6 +609,7 @@ public final class CheatController {
 		nativeState.setSpeedLevel(config.speedLevelIndex());
 		nativeState.setAutoClickCps(config.autoClickCps());
 		FakeLagState.setDelayTicks(config.fakeLagTicks());
+		FreecamState.configure(config);
 		LocalPlayer player = minecraft.player;
 		if (player == null) {
 			return;
@@ -697,6 +711,7 @@ public final class CheatController {
 		restoreFeature(minecraft, savedFlags, NativeCheatState.FLY_ENABLED, this::toggleFly);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.SPEED_ENABLED, this::toggleSpeed);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.FULLBRIGHT_ENABLED, this::toggleFullbright);
+		restoreFeature(minecraft, savedFlags, NativeCheatState.FREECAM_ENABLED, this::toggleFreecam);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.NOCLIP_ENABLED, this::toggleNoclip);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.XRAY_ENABLED, this::toggleXray);
 		restoreFeature(minecraft, savedFlags, NativeCheatState.AUTO_CLICK_ENABLED, this::toggleAutoClick);
@@ -758,6 +773,7 @@ public final class CheatController {
 		AutoCritState.setEnabled(singleplayer && (activeFlags & NativeCheatState.AUTO_CRIT_ENABLED) != 0);
 		AntiHungerState.setEnabled(singleplayer && (activeFlags & NativeCheatState.ANTI_HUNGER_ENABLED) != 0);
 		NoFogState.setEnabled((activeFlags & NativeCheatState.NO_FOG_ENABLED) != 0);
+		FreecamState.tick(minecraft, config, activeFlags);
 		if (enabledFlags == 0 && !automation.hasPersistentState()) {
 			return;
 		}
@@ -787,7 +803,9 @@ public final class CheatController {
 		}
 
 		handleClientActivity(minecraft, player, activeFlags);
-		AimAssistState.tick(minecraft, config, activeFlags);
+		if ((activeFlags & NativeCheatState.FREECAM_ENABLED) == 0) {
+			AimAssistState.tick(minecraft, config, activeFlags);
+		}
 		Abilities abilities = player.getAbilities();
 		MobEffectInstance nightVision = player.getEffect(MobEffects.NIGHT_VISION);
 		int nightVisionDuration = nightVision == null ? -1 : nightVision.getDuration();
@@ -1259,6 +1277,7 @@ public final class CheatController {
 		AutoCritState.setEnabled(false);
 		AntiHungerState.setEnabled(false);
 		NoFogState.setEnabled(false);
+		FreecamState.reset(minecraft);
 		if (clientPlayer != null) {
 			CombatAttackState.finish(minecraft, clientPlayer);
 		}

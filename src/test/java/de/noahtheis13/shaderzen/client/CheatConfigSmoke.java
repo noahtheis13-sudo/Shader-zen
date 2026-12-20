@@ -310,6 +310,25 @@ public final class CheatConfigSmoke {
 			require(invalidColor, "Reject out-of-range custom color");
 			require(emptyEsp.entityEspColor() == previousColor, "Invalid color preserves previous value");
 
+			Files.writeString(file, "{}");
+			CheatConfig freecam = new CheatConfig(file, 4);
+			requireDefaults(freecam);
+			freecam.setFreecamSpeed(24);
+			freecam.setFreecamDistance(256);
+			freecam.toggleFreecamShowPlayer();
+			long freecamRevision = freecam.revision();
+			freecam.setFreecamSpeed(24);
+			freecam.setFreecamDistance(256);
+			require(freecam.revision() == freecamRevision, "Unchanged Freecam settings do not save again");
+			CheatConfig freecamReloaded = new CheatConfig(file, 4);
+			require(freecamReloaded.freecamSpeed() == 24, "Persist Freecam speed");
+			require(freecamReloaded.freecamDistance() == 256, "Persist Freecam distance");
+			require(!freecamReloaded.freecamShowPlayer(), "Persist Freecam player visibility");
+			require(freecamReloaded.setFreecamSpeed(0) == 1, "Clamp Freecam speed minimum");
+			require(freecamReloaded.setFreecamSpeed(99) == 40, "Clamp Freecam speed maximum");
+			require(freecamReloaded.setFreecamDistance(0) == 16, "Clamp Freecam distance minimum");
+			require(freecamReloaded.setFreecamDistance(999) == 512, "Clamp Freecam distance maximum");
+
 			Files.writeString(file, "not json");
 			requireDefaults(new CheatConfig(file, 4));
 		} finally {
@@ -343,6 +362,9 @@ public final class CheatConfigSmoke {
 		require(config.autoGapHealth() == 8, "Default AutoGap health");
 		require(Float.compare(config.aimAssistRange(), 6.0F) == 0, "Default Aim Assist range");
 		require(Float.compare(config.aimAssistStrength(), 0.07F) == 0, "Default Aim Assist strength");
+		require(config.freecamSpeed() == 10, "Default Freecam speed");
+		require(config.freecamDistance() == 128, "Default Freecam distance");
+		require(config.freecamShowPlayer(), "Default Freecam player visibility");
 		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");
 		require(config.hudEnabled(), "Default HUD state");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
