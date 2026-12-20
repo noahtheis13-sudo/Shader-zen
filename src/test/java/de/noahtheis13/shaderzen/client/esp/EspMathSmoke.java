@@ -1,9 +1,14 @@
 package de.noahtheis13.shaderzen.client.esp;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class EspMathSmoke {
@@ -77,6 +82,20 @@ public final class EspMathSmoke {
 				"Reject box behind camera");
 		require(EspMath.projectBox(new Vec3[] {null}, 100, 100) == null, "Reject null box corner");
 		require(EspMath.projectBox(new Vec3[0], 100, 100) == null, "Reject empty box corners");
+		AABB bounds = new AABB(1.0, 2.0, 3.0, 4.0, 6.0, 8.0);
+		List<Vec3> points = EspVisibility.samplePoints(bounds);
+		require(points.size() == 3, "Sample center and two bounding corners");
+		require(points.get(0).equals(new Vec3(2.5, 4.0, 5.5)), "Sample bounding box center");
+		require(points.get(1).equals(new Vec3(1.0, 2.0, 3.0)), "Sample minimum bounding corner");
+		require(points.get(2).equals(new Vec3(4.0, 6.0, 8.0)), "Sample maximum bounding corner");
+		BlockPos target = new BlockPos(1, 2, 3);
+		BlockHitResult miss = BlockHitResult.miss(Vec3.ZERO, Direction.UP, target);
+		require(EspVisibility.isVisibleHit(miss, null), "Missing block hit is visible");
+		require(EspVisibility.isVisibleHit(null, null), "Missing hit result is visible");
+		BlockHitResult hit = new BlockHitResult(Vec3.ZERO, Direction.UP, target, false);
+		require(EspVisibility.isVisibleHit(hit, target), "Own target block is visible");
+		require(!EspVisibility.isVisibleHit(hit, null), "Entity hit requires an unobstructed ray");
+		require(!EspVisibility.isVisibleHit(hit, new BlockPos(9, 9, 9)), "Other block occludes target");
 		System.out.println("ESP math smoke test passed.");
 	}
 

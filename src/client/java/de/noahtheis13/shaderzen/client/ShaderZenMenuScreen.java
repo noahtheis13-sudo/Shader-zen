@@ -673,7 +673,8 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	static int detailRows(String feature) {
 		return switch (feature) {
-			case "entity_esp", "block_esp" -> 7;
+			case "entity_esp" -> 9;
+			case "block_esp" -> 8;
 			case "freecam" -> 5;
 			case "auto_craft" -> 4;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
@@ -840,6 +841,22 @@ public final class ShaderZenMenuScreen extends Screen {
 		addContentButton(contentX, rowY(cardY, 6), contentWidth,
 				entity ? "menu.shaderzen.esp_browse_entity" : "menu.shaderzen.esp_browse_block",
 				UiButton.Style.PRIMARY, () -> openEspTargets(entity));
+		addBooleanValueAt(contentX, rowY(cardY, 7), contentWidth, "esp_through_walls",
+				entity ? config.entityEspThroughWalls() : config.blockEspThroughWalls(), () -> {
+					if (entity) {
+						config.toggleEntityEspThroughWalls();
+					} else {
+						config.toggleBlockEspThroughWalls();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		if (entity) {
+			addValueAt(contentX, rowY(cardY, 8), contentWidth, "esp_entity_group",
+					() -> Component.translatable(config.entityEspGroup().translationKey()).getString(), () -> {
+						config.cycleEntityEspGroup();
+						controller.settingsChanged(minecraft);
+					});
+		}
 	}
 
 	private void buildXrayDetailSettings(int cardY) {
@@ -1238,9 +1255,9 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspPage() {
 		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(7) + ROW_GAP;
-		addCard(left, y, columnWidth, 7, "menu.shaderzen.section.entity_esp");
-		addCard(right, rightY, columnWidth, 7, "menu.shaderzen.section.block_esp");
+		int rightY = twoColumns ? y : y + cardHeight(9) + ROW_GAP;
+		addCard(left, y, columnWidth, 9, "menu.shaderzen.section.entity_esp");
+		addCard(right, rightY, columnWidth, 8, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addRangeAt(left, rowY(y, 1), columnWidth, "entity_esp_range",
@@ -1305,6 +1322,21 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.PRIMARY,
 				() -> openEspTargets(false)
 		);
+		addBooleanValueAt(left, rowY(y, 7), columnWidth, "esp_through_walls",
+				config.entityEspThroughWalls(), () -> {
+					config.toggleEntityEspThroughWalls();
+					controller.settingsChanged(minecraft);
+				});
+		addBooleanValueAt(right, rowY(rightY, 7), columnWidth, "esp_through_walls",
+				config.blockEspThroughWalls(), () -> {
+					config.toggleBlockEspThroughWalls();
+					controller.settingsChanged(minecraft);
+				});
+		addValueAt(left, rowY(y, 8), columnWidth, "esp_entity_group",
+				() -> Component.translatable(config.entityEspGroup().translationKey()).getString(), () -> {
+					config.cycleEntityEspGroup();
+					controller.settingsChanged(minecraft);
+				});
 	}
 
 	private void buildEspTargetPage(boolean entity) {

@@ -80,6 +80,9 @@ public final class CheatConfig {
 	private int entityEspRangeValue;
 	private int blockEspRangeLevelIndex;
 	private int blockEspRangeValue;
+	private boolean entityEspThroughWalls;
+	private boolean blockEspThroughWalls;
+	private EspEntityGroup entityEspGroup;
 	private int entityEspColorIndex;
 	private int blockEspColorIndex;
 	private int entityEspCustomColor;
@@ -253,6 +256,43 @@ public final class CheatConfig {
 		blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
 		save();
 		return blockEspRangeValue;
+	}
+
+	public boolean entityEspThroughWalls() {
+		return entityEspThroughWalls;
+	}
+
+	public void toggleEntityEspThroughWalls() {
+		entityEspThroughWalls = !entityEspThroughWalls;
+		save();
+	}
+
+	public boolean blockEspThroughWalls() {
+		return blockEspThroughWalls;
+	}
+
+	public void toggleBlockEspThroughWalls() {
+		blockEspThroughWalls = !blockEspThroughWalls;
+		save();
+	}
+
+	public EspEntityGroup entityEspGroup() {
+		return entityEspGroup;
+	}
+
+	public EspEntityGroup cycleEntityEspGroup() {
+		entityEspGroup = entityEspGroup.next();
+		save();
+		return entityEspGroup;
+	}
+
+	public void setEntityEspGroup(EspEntityGroup group) {
+		EspEntityGroup normalized = group == null ? EspEntityGroup.ALL : group;
+		if (entityEspGroup == normalized) {
+			return;
+		}
+		entityEspGroup = normalized;
+		save();
 	}
 
 	public int entityEspColor() {
@@ -760,6 +800,13 @@ public final class CheatConfig {
 		blockEspRangeValue = loadedValue(json, "blockEspRange", ESP_RANGE_MAX, ESP_RANGE_MIN, ESP_RANGE_MAX);
 		entityEspRangeLevelIndex = closestLevelIndex(ENTITY_ESP_RANGE_LEVELS, entityEspRangeValue);
 		blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
+		entityEspThroughWalls = !json.has("entityEspThroughWalls")
+				|| json.get("entityEspThroughWalls").getAsBoolean();
+		blockEspThroughWalls = !json.has("blockEspThroughWalls")
+				|| json.get("blockEspThroughWalls").getAsBoolean();
+		if (json.has("entityEspGroup")) {
+			entityEspGroup = EspEntityGroup.fromString(json.get("entityEspGroup").getAsString());
+		}
 		entityEspColorIndex = loadedIndex(json, "entityEspColorIndex", 0, ESP_COLORS.length);
 		blockEspColorIndex = loadedIndex(json, "blockEspColorIndex", 1, ESP_COLORS.length);
 		entityEspCustomColor = loadedValue(json, "entityEspCustomColor", -1, -1, 0xFFFFFF);
@@ -867,6 +914,9 @@ public final class CheatConfig {
 		json.addProperty("entityEspRangeLevelIndex", entityEspRangeLevelIndex);
 		json.addProperty("blockEspRange", blockEspRangeValue);
 		json.addProperty("blockEspRangeLevelIndex", blockEspRangeLevelIndex);
+		json.addProperty("entityEspThroughWalls", entityEspThroughWalls);
+		json.addProperty("blockEspThroughWalls", blockEspThroughWalls);
+		json.addProperty("entityEspGroup", entityEspGroup.name());
 		json.addProperty("entityEspColorIndex", entityEspColorIndex);
 		json.addProperty("blockEspColorIndex", blockEspColorIndex);
 		json.addProperty("entityEspCustomColor", entityEspCustomColor);
@@ -989,6 +1039,9 @@ public final class CheatConfig {
 		entityEspRangeLevelIndex = closestLevelIndex(ENTITY_ESP_RANGE_LEVELS, entityEspRangeValue);
 		blockEspRangeValue = ESP_RANGE_MAX;
 		blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
+		entityEspThroughWalls = true;
+		blockEspThroughWalls = true;
+		entityEspGroup = EspEntityGroup.ALL;
 		entityEspColorIndex = 0;
 		blockEspColorIndex = 1;
 		entityEspCustomColor = -1;

@@ -22,6 +22,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -81,8 +84,18 @@ public final class EspHud implements HudElement {
 			if (!isListed(entityIds, entityId)) {
 				continue;
 			}
+			if (!config.entityEspGroup().matches(
+					entity instanceof Player,
+					entity instanceof LivingEntity,
+					entity instanceof Enemy
+			)) {
+				continue;
+			}
 			double distanceSq = entity.distanceToSqr(player);
 			if (!EspMath.isWithinRange(distanceSq, config.entityEspRangeFor(entityId))) {
+				continue;
+			}
+			if (!config.entityEspThroughWalls() && !player.hasLineOfSight(entity)) {
 				continue;
 			}
 			drawTarget(
@@ -120,6 +133,10 @@ public final class EspHud implements HudElement {
 			Vec3 position = Vec3.atCenterOf(target.pos());
 			double distanceSq = player.distanceToSqr(position);
 			if (!EspMath.isWithinRange(distanceSq, config.blockEspRangeFor(target.id()))) {
+				continue;
+			}
+			if (!config.blockEspThroughWalls()
+					&& !EspVisibility.isVisible(level, player, target.box(), target.pos())) {
 				continue;
 			}
 			drawTarget(
@@ -245,6 +262,10 @@ public final class EspHud implements HudElement {
 								pos.getY() + 1.0,
 								pos.getZ() + 1.0
 						);
+						if (!config.blockEspThroughWalls()
+								&& !EspVisibility.isVisible(level, player, box, pos)) {
+							continue;
+						}
 						offerNearest(nearest, new BlockEspTarget(
 							pos,
 							box,
