@@ -2,6 +2,7 @@ package de.noahtheis13.shaderzen.client.esp;
 
 import de.noahtheis13.shaderzen.client.CheatConfig;
 import de.noahtheis13.shaderzen.client.CheatController;
+import de.noahtheis13.shaderzen.client.EspTargetPriority;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,11 +35,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class EspHud implements HudElement {
-	private static final long BLOCK_SCAN_INTERVAL = 10;
-	private static final int MAX_BLOCK_TARGETS = 128;
-
 	private final CheatController controller;
 	private final CheatConfig config;
+	private List<Entity> entityCandidates = List.of();
+	private ClientLevel entityScannedLevel;
+	private long entityScanTime = Long.MIN_VALUE;
+	private long entityScannedRevision = Long.MIN_VALUE;
 	private List<BlockEspTarget> blockTargets = List.of();
 	private ClientLevel scannedLevel;
 	private long scanTime = Long.MIN_VALUE;
@@ -76,6 +78,78 @@ public final class EspHud implements HudElement {
 		if (entityIds.isEmpty()) {
 			return;
 		}
+		if (config.entityEspScanInterval() <= 0 && config.entityEspMaxTargets() <= 0) {
+			renderAllEntities(graphics, minecraft, player, level, entityIds);
+			return;
+		}
+		long gameTime = level.getGameTime();
+		long revision = config.revision();
+		if (shouldScan(
+				entityScanTime,
+				gameTime,
+				entityScannedRevision,
+				revision,
+				entityScannedLevel != level,
+				config.entityEspScanInterval()
+		)) {
+			entityCandidates = scanEntities(level, player, entityIds);
+			entityScannedLevel = level;
+			entityScanTime = gameTime;
+			entityScannedRevision = revision;
+		}
+		int maximum = config.entityEspMaxTargets();
+		EspTargetPriority priority = config.entityEspPriority();
+		Vec3 playerPosition = player.position();
+		Vec3 lookAngle = maximum > 0 && priority == EspTargetPriority.LOOK_CENTER
+				? player.getLookAngle()
+				: null;
+		List<EntityEspTarget> targets = new ArrayList<>();
+		for (Entity entity : entityCandidates) {
+			if (entity == player || !entity.isAlive() || entity.isRemoved()) {
+				continue;
+			}
+			Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+			double distanceSq = entity.distanceToSqr(player);
+			if (!EspMath.isWithinRange(distanceSq, config.entityEspRangeFor(entityId))) {
+				continue;
+			}
+			if (!config.entityEspThroughWalls() && !player.hasLineOfSight(entity)) {
+				continue;
+			}
+			double centerScore = lookAngle == null
+					? 0.0
+					: EspPerformance.lookCenterScore(playerPosition, lookAngle, entity.position());
+			targets.add(new EntityEspTarget(entity, entityId, distanceSq, centerScore));
+		}
+		List<EntityEspTarget> selected = targets;
+		if (maximum > 0) {
+			Comparator<EntityEspTarget> comparator = EspPerformance.comparator(
+					priority,
+					EntityEspTarget::distanceSq,
+					EntityEspTarget::centerScore
+			);
+			selected = EspPerformance.select(targets, maximum, comparator);
+		}
+		for (EntityEspTarget target : selected) {
+			Entity entity = target.entity();
+			drawTarget(
+					graphics,
+					minecraft,
+					entity.getBoundingBox(),
+					entity.getDisplayName(),
+					target.distanceSq(),
+					config.entityEspColorFor(target.id())
+			);
+		}
+	}
+
+	private void renderAllEntities(
+			GuiGraphicsExtractor graphics,
+			Minecraft minecraft,
+			LocalPlayer player,
+			ClientLevel level,
+			Set<String> entityIds
+	) {
 		for (Entity entity : level.entitiesForRendering()) {
 			if (entity == player || !entity.isAlive()) {
 				continue;
@@ -109,6 +183,27 @@ public final class EspHud implements HudElement {
 		}
 	}
 
+	private List<Entity> scanEntities(ClientLevel level, LocalPlayer player, Set<String> entityIds) {
+		List<Entity> candidates = new ArrayList<>();
+		for (Entity entity : level.entitiesForRendering()) {
+			if (entity == player || !entity.isAlive() || entity.isRemoved()) {
+				continue;
+			}
+			Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+			if (!isListed(entityIds, entityId)) {
+				continue;
+			}
+			if (config.entityEspGroup().matches(
+					entity instanceof Player,
+					entity instanceof LivingEntity,
+					entity instanceof Enemy
+			)) {
+				candidates.add(entity);
+			}
+		}
+		return List.copyOf(candidates);
+	}
+
 	private void renderBlocks(
 			GuiGraphicsExtractor graphics,
 			Minecraft minecraft,
@@ -118,7 +213,14 @@ public final class EspHud implements HudElement {
 		BlockPos center = player.blockPosition();
 		long gameTime = level.getGameTime();
 		long revision = config.revision();
-		if (shouldScan(scanTime, gameTime, scannedRevision, revision, scannedLevel != level)) {
+		if (shouldScan(
+				scanTime,
+				gameTime,
+				scannedRevision,
+				revision,
+				scannedLevel != level,
+				config.blockEspScanInterval()
+		)) {
 			int scanRange = config.blockEspScanRange();
 			int chunkRadius = EspMath.chunkRadius(
 					scanRange,
@@ -154,12 +256,22 @@ public final class EspHud implements HudElement {
 		return target != null && identifiers.contains(target.toString());
 	}
 
-	static boolean shouldScan(long scanTime, long gameTime, long scannedRevision, long revision, boolean levelChanged) {
-		return levelChanged
-				|| scanTime == Long.MIN_VALUE
-				|| gameTime < scanTime
-				|| scannedRevision != revision
-				|| gameTime - scanTime >= BLOCK_SCAN_INTERVAL;
+	static boolean shouldScan(
+			long scanTime,
+			long gameTime,
+			long scannedRevision,
+			long revision,
+			boolean levelChanged,
+			long scanInterval
+	) {
+		return EspPerformance.shouldScan(
+				scanTime,
+				gameTime,
+				scannedRevision,
+				revision,
+				levelChanged,
+				scanInterval
+		);
 	}
 
 	private List<BlockEspTarget> scanBlocks(
@@ -229,12 +341,18 @@ public final class EspHud implements HudElement {
 			}
 		}
 		sections.sort(Comparator.comparingDouble(SectionScanTarget::distanceSq));
-		PriorityQueue<BlockEspTarget> nearest = new PriorityQueue<>(
-				MAX_BLOCK_TARGETS,
-				Comparator.comparingDouble(BlockEspTarget::distanceSq).reversed()
+		EspTargetPriority priority = config.blockEspPriority();
+		int maximum = config.blockEspMaxTargets();
+		Vec3 lookAngle = priority == EspTargetPriority.LOOK_CENTER ? player.getLookAngle() : null;
+		Comparator<BlockEspTarget> comparator = EspPerformance.comparator(
+				priority,
+				BlockEspTarget::distanceSq,
+				BlockEspTarget::centerScore
 		);
+		PriorityQueue<BlockEspTarget> best = new PriorityQueue<>(maximum, comparator.reversed());
 		for (SectionScanTarget target : sections) {
-			if (!canImproveNearest(nearest, target.distanceSq())) {
+			if (priority == EspTargetPriority.NEAREST
+					&& !canImproveNearest(best, target.distanceSq(), maximum)) {
 				break;
 			}
 			LevelChunkSection section = target.section();
@@ -250,7 +368,8 @@ public final class EspHud implements HudElement {
 						}
 						BlockPos pos = target.origin().offset(x, y, z);
 						Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-						double distanceSq = player.distanceToSqr(Vec3.atCenterOf(pos));
+						Vec3 position = Vec3.atCenterOf(pos);
+						double distanceSq = player.distanceToSqr(position);
 						if (!EspMath.isWithinRange(distanceSq, config.blockEspRangeFor(blockId))) {
 							continue;
 						}
@@ -266,35 +385,41 @@ public final class EspHud implements HudElement {
 								&& !EspVisibility.isVisible(level, player, box, pos)) {
 							continue;
 						}
-						offerNearest(nearest, new BlockEspTarget(
-							pos,
-							box,
-							state.getBlock().getName(),
-							blockId,
-							distanceSq
-					));
+						double centerScore = lookAngle == null
+								? 0.0
+								: EspPerformance.lookCenterScore(playerPosition, lookAngle, position);
+						EspPerformance.offerBest(best, new BlockEspTarget(
+								pos,
+								box,
+								state.getBlock().getName(),
+								blockId,
+								distanceSq,
+								centerScore
+						), maximum, comparator);
 					}
 				}
 			}
 		}
-		List<BlockEspTarget> targets = new ArrayList<>(nearest);
-		targets.sort(Comparator.comparingDouble(BlockEspTarget::distanceSq));
+		List<BlockEspTarget> targets = new ArrayList<>(best);
+		targets.sort(comparator);
 		return List.copyOf(targets);
 	}
 
-	static void offerNearest(PriorityQueue<BlockEspTarget> targets, BlockEspTarget target) {
-		if (targets.size() < MAX_BLOCK_TARGETS) {
-			targets.add(target);
-			return;
-		}
-		if (target.distanceSq() < targets.peek().distanceSq()) {
-			targets.poll();
-			targets.add(target);
-		}
+	static void offerNearest(PriorityQueue<BlockEspTarget> targets, BlockEspTarget target, int maximum) {
+		EspPerformance.offerBest(
+				targets,
+				target,
+				maximum,
+				Comparator.comparingDouble(BlockEspTarget::distanceSq)
+		);
 	}
 
-	static boolean canImproveNearest(PriorityQueue<BlockEspTarget> targets, double minimumDistanceSq) {
-		return targets.size() < MAX_BLOCK_TARGETS || minimumDistanceSq < targets.peek().distanceSq();
+	static boolean canImproveNearest(
+			PriorityQueue<BlockEspTarget> targets,
+			double minimumDistanceSq,
+			int maximum
+	) {
+		return targets.size() < maximum || minimumDistanceSq < targets.peek().distanceSq();
 	}
 
 	private static void drawTarget(
@@ -365,7 +490,20 @@ public final class EspHud implements HudElement {
 		return String.format(Locale.ROOT, "%.1f", Math.sqrt(distanceSq));
 	}
 
-	record BlockEspTarget(BlockPos pos, AABB box, Component name, Identifier id, double distanceSq) {
+	record BlockEspTarget(
+			BlockPos pos,
+			AABB box,
+			Component name,
+			Identifier id,
+			double distanceSq,
+			double centerScore
+	) {
+		BlockEspTarget(BlockPos pos, AABB box, Component name, Identifier id, double distanceSq) {
+			this(pos, box, name, id, distanceSq, 0.0);
+		}
+	}
+
+	private record EntityEspTarget(Entity entity, Identifier id, double distanceSq, double centerScore) {
 	}
 
 	private record SectionScanTarget(

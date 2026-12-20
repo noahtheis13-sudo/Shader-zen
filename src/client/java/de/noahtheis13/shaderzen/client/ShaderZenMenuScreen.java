@@ -688,8 +688,8 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	static int detailRows(String feature) {
 		return switch (feature) {
-			case "entity_esp" -> 9;
-			case "block_esp" -> 8;
+			case "entity_esp" -> 12;
+			case "block_esp" -> 11;
 			case "freecam" -> 5;
 			case "auto_craft" -> 4;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
@@ -872,6 +872,7 @@ public final class ShaderZenMenuScreen extends Screen {
 						controller.settingsChanged(minecraft);
 					});
 		}
+		addEspPerformanceSettings(contentX, cardY, entity ? 9 : 8, entity, contentWidth);
 	}
 
 	private void buildXrayDetailSettings(int cardY) {
@@ -1270,9 +1271,9 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspPage() {
 		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(9) + ROW_GAP;
-		addCard(left, y, columnWidth, 9, "menu.shaderzen.section.entity_esp");
-		addCard(right, rightY, columnWidth, 8, "menu.shaderzen.section.block_esp");
+		int rightY = twoColumns ? y : y + cardHeight(12) + ROW_GAP;
+		addCard(left, y, columnWidth, 12, "menu.shaderzen.section.entity_esp");
+		addCard(right, rightY, columnWidth, 11, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addRangeAt(left, rowY(y, 1), columnWidth, "entity_esp_range",
@@ -1352,6 +1353,54 @@ public final class ShaderZenMenuScreen extends Screen {
 					config.cycleEntityEspGroup();
 					controller.settingsChanged(minecraft);
 				});
+		addEspPerformanceSettings(left, y, 9, true, columnWidth);
+		addEspPerformanceSettings(right, rightY, 8, false, columnWidth);
+	}
+
+	private void addEspPerformanceSettings(int x, int cardY, int row, boolean entity, int width) {
+		addValueAt(x, rowY(cardY, row), width, "esp_scan_interval",
+				() -> espScanIntervalText(entity), () -> {
+					if (entity) {
+						config.cycleEntityEspScanInterval();
+					} else {
+						config.cycleBlockEspScanInterval();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addValueAt(x, rowY(cardY, row + 1), width, "esp_max_targets",
+				() -> espMaxTargetsText(entity), () -> {
+					if (entity) {
+						config.cycleEntityEspMaxTargets();
+					} else {
+						config.cycleBlockEspMaxTargets();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addValueAt(x, rowY(cardY, row + 2), width, "esp_priority",
+				() -> Component.translatable(entity
+						? config.entityEspPriority().translationKey()
+						: config.blockEspPriority().translationKey()).getString(), () -> {
+					if (entity) {
+						config.cycleEntityEspPriority();
+					} else {
+						config.cycleBlockEspPriority();
+					}
+					controller.settingsChanged(minecraft);
+				});
+	}
+
+	private String espScanIntervalText(boolean entity) {
+		int interval = entity ? config.entityEspScanInterval() : config.blockEspScanInterval();
+		return interval == 0
+				? Component.translatable("menu.shaderzen.esp_every_frame").getString()
+				: Component.translatable("menu.shaderzen.esp_ticks", interval).getString();
+	}
+
+	private String espMaxTargetsText(boolean entity) {
+		int maximum = entity ? config.entityEspMaxTargets() : config.blockEspMaxTargets();
+		return maximum == 0
+				? Component.translatable("menu.shaderzen.esp_unlimited").getString()
+				: Integer.toString(maximum);
 	}
 
 	private void buildEspTargetPage(boolean entity) {

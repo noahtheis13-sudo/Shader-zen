@@ -47,6 +47,18 @@ public final class CheatConfig {
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
 	public static final int ESP_RANGE_MIN = 1;
 	public static final int ESP_RANGE_MAX = 1000;
+	public static final int ESP_SCAN_INTERVAL_MIN = 1;
+	public static final int ESP_SCAN_INTERVAL_MAX = 100;
+	public static final int ESP_MAX_TARGETS_MIN = 1;
+	public static final int ESP_MAX_TARGETS_MAX = 512;
+	private static final int ENTITY_ESP_SCAN_INTERVAL_DEFAULT = 0;
+	private static final int BLOCK_ESP_SCAN_INTERVAL_DEFAULT = 10;
+	private static final int ENTITY_ESP_MAX_TARGETS_DEFAULT = 0;
+	private static final int BLOCK_ESP_MAX_TARGETS_DEFAULT = 128;
+	private static final int[] ENTITY_ESP_SCAN_INTERVAL_LEVELS = {0, 1, 5, 10, 20, 40, 100};
+	private static final int[] BLOCK_ESP_SCAN_INTERVAL_LEVELS = {1, 5, 10, 20, 40, 100};
+	private static final int[] ENTITY_ESP_MAX_TARGET_LEVELS = {0, 16, 32, 64, 128, 256, 512};
+	private static final int[] BLOCK_ESP_MAX_TARGET_LEVELS = {16, 32, 64, 128, 256, 512};
 	private static final int[] ENTITY_ESP_RANGE_LEVELS = {16, 32, 64};
 	private static final int[] BLOCK_ESP_RANGE_LEVELS = {8, 12, 16, 24};
 	private static final int[] ESP_COLORS = {
@@ -83,6 +95,12 @@ public final class CheatConfig {
 	private boolean entityEspThroughWalls;
 	private boolean blockEspThroughWalls;
 	private EspEntityGroup entityEspGroup;
+	private int entityEspScanInterval;
+	private int blockEspScanInterval;
+	private int entityEspMaxTargets;
+	private int blockEspMaxTargets;
+	private EspTargetPriority entityEspPriority;
+	private EspTargetPriority blockEspPriority;
 	private int entityEspColorIndex;
 	private int blockEspColorIndex;
 	private int entityEspCustomColor;
@@ -256,6 +274,114 @@ public final class CheatConfig {
 		blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
 		save();
 		return blockEspRangeValue;
+	}
+
+	public int entityEspScanInterval() {
+		return entityEspScanInterval;
+	}
+
+	public int setEntityEspScanInterval(int ticks) {
+		int newValue = clampValue(ticks, 0, ESP_SCAN_INTERVAL_MAX);
+		if (newValue == entityEspScanInterval) {
+			return entityEspScanInterval;
+		}
+		entityEspScanInterval = newValue;
+		save();
+		return entityEspScanInterval;
+	}
+
+	public int cycleEntityEspScanInterval() {
+		return setEntityEspScanInterval(nextLevel(entityEspScanInterval, ENTITY_ESP_SCAN_INTERVAL_LEVELS));
+	}
+
+	public int blockEspScanInterval() {
+		return blockEspScanInterval;
+	}
+
+	public int setBlockEspScanInterval(int ticks) {
+		int newValue = clampValue(ticks, ESP_SCAN_INTERVAL_MIN, ESP_SCAN_INTERVAL_MAX);
+		if (newValue == blockEspScanInterval) {
+			return blockEspScanInterval;
+		}
+		blockEspScanInterval = newValue;
+		save();
+		return blockEspScanInterval;
+	}
+
+	public int cycleBlockEspScanInterval() {
+		return setBlockEspScanInterval(nextLevel(blockEspScanInterval, BLOCK_ESP_SCAN_INTERVAL_LEVELS));
+	}
+
+	public int entityEspMaxTargets() {
+		return entityEspMaxTargets;
+	}
+
+	public int setEntityEspMaxTargets(int maximum) {
+		int newValue = clampValue(maximum, 0, ESP_MAX_TARGETS_MAX);
+		if (newValue == entityEspMaxTargets) {
+			return entityEspMaxTargets;
+		}
+		entityEspMaxTargets = newValue;
+		save();
+		return entityEspMaxTargets;
+	}
+
+	public int cycleEntityEspMaxTargets() {
+		return setEntityEspMaxTargets(nextLevel(entityEspMaxTargets, ENTITY_ESP_MAX_TARGET_LEVELS));
+	}
+
+	public int blockEspMaxTargets() {
+		return blockEspMaxTargets;
+	}
+
+	public int setBlockEspMaxTargets(int maximum) {
+		int newValue = clampValue(maximum, ESP_MAX_TARGETS_MIN, ESP_MAX_TARGETS_MAX);
+		if (newValue == blockEspMaxTargets) {
+			return blockEspMaxTargets;
+		}
+		blockEspMaxTargets = newValue;
+		save();
+		return blockEspMaxTargets;
+	}
+
+	public int cycleBlockEspMaxTargets() {
+		return setBlockEspMaxTargets(nextLevel(blockEspMaxTargets, BLOCK_ESP_MAX_TARGET_LEVELS));
+	}
+
+	public EspTargetPriority entityEspPriority() {
+		return entityEspPriority;
+	}
+
+	public EspTargetPriority setEntityEspPriority(EspTargetPriority priority) {
+		EspTargetPriority normalized = priority == null ? EspTargetPriority.NEAREST : priority;
+		if (normalized == entityEspPriority) {
+			return entityEspPriority;
+		}
+		entityEspPriority = normalized;
+		save();
+		return entityEspPriority;
+	}
+
+	public EspTargetPriority cycleEntityEspPriority() {
+		return setEntityEspPriority(entityEspPriority.next());
+	}
+
+	public EspTargetPriority blockEspPriority() {
+		return blockEspPriority;
+	}
+
+	public EspTargetPriority setBlockEspPriority(EspTargetPriority priority) {
+		EspTargetPriority normalized = priority == null ? EspTargetPriority.NEAREST : priority;
+		if (normalized == blockEspPriority) {
+			return blockEspPriority;
+		}
+		blockEspPriority = normalized;
+		save();
+		return blockEspPriority;
+	}
+
+	public EspTargetPriority cycleBlockEspPriority() {
+		return setBlockEspPriority(blockEspPriority.next());
 	}
 
 	public boolean entityEspThroughWalls() {
@@ -807,6 +933,22 @@ public final class CheatConfig {
 		if (json.has("entityEspGroup")) {
 			entityEspGroup = EspEntityGroup.fromString(json.get("entityEspGroup").getAsString());
 		}
+		entityEspScanInterval = loadedValue(
+				json, "entityEspScanInterval", ENTITY_ESP_SCAN_INTERVAL_DEFAULT, 0, ESP_SCAN_INTERVAL_MAX);
+		blockEspScanInterval = loadedValue(
+				json, "blockEspScanInterval", BLOCK_ESP_SCAN_INTERVAL_DEFAULT,
+				ESP_SCAN_INTERVAL_MIN, ESP_SCAN_INTERVAL_MAX);
+		entityEspMaxTargets = loadedValue(
+				json, "entityEspMaxTargets", ENTITY_ESP_MAX_TARGETS_DEFAULT, 0, ESP_MAX_TARGETS_MAX);
+		blockEspMaxTargets = loadedValue(
+				json, "blockEspMaxTargets", BLOCK_ESP_MAX_TARGETS_DEFAULT,
+				ESP_MAX_TARGETS_MIN, ESP_MAX_TARGETS_MAX);
+		if (json.has("entityEspPriority")) {
+			entityEspPriority = EspTargetPriority.fromString(json.get("entityEspPriority").getAsString());
+		}
+		if (json.has("blockEspPriority")) {
+			blockEspPriority = EspTargetPriority.fromString(json.get("blockEspPriority").getAsString());
+		}
 		entityEspColorIndex = loadedIndex(json, "entityEspColorIndex", 0, ESP_COLORS.length);
 		blockEspColorIndex = loadedIndex(json, "blockEspColorIndex", 1, ESP_COLORS.length);
 		entityEspCustomColor = loadedValue(json, "entityEspCustomColor", -1, -1, 0xFFFFFF);
@@ -917,6 +1059,12 @@ public final class CheatConfig {
 		json.addProperty("entityEspThroughWalls", entityEspThroughWalls);
 		json.addProperty("blockEspThroughWalls", blockEspThroughWalls);
 		json.addProperty("entityEspGroup", entityEspGroup.name());
+		json.addProperty("entityEspScanInterval", entityEspScanInterval);
+		json.addProperty("blockEspScanInterval", blockEspScanInterval);
+		json.addProperty("entityEspMaxTargets", entityEspMaxTargets);
+		json.addProperty("blockEspMaxTargets", blockEspMaxTargets);
+		json.addProperty("entityEspPriority", entityEspPriority.name());
+		json.addProperty("blockEspPriority", blockEspPriority.name());
 		json.addProperty("entityEspColorIndex", entityEspColorIndex);
 		json.addProperty("blockEspColorIndex", blockEspColorIndex);
 		json.addProperty("entityEspCustomColor", entityEspCustomColor);
@@ -1042,6 +1190,12 @@ public final class CheatConfig {
 		entityEspThroughWalls = true;
 		blockEspThroughWalls = true;
 		entityEspGroup = EspEntityGroup.ALL;
+		entityEspScanInterval = ENTITY_ESP_SCAN_INTERVAL_DEFAULT;
+		blockEspScanInterval = BLOCK_ESP_SCAN_INTERVAL_DEFAULT;
+		entityEspMaxTargets = ENTITY_ESP_MAX_TARGETS_DEFAULT;
+		blockEspMaxTargets = BLOCK_ESP_MAX_TARGETS_DEFAULT;
+		entityEspPriority = EspTargetPriority.NEAREST;
+		blockEspPriority = EspTargetPriority.NEAREST;
 		entityEspColorIndex = 0;
 		blockEspColorIndex = 1;
 		entityEspCustomColor = -1;
@@ -1101,6 +1255,15 @@ public final class CheatConfig {
 			throw new IllegalArgumentException("RGB color must be between 0x000000 and 0xFFFFFF");
 		}
 		return rgb;
+	}
+
+	private static int nextLevel(int current, int[] levels) {
+		for (int level : levels) {
+			if (level > current) {
+				return level;
+			}
+		}
+		return levels[0];
 	}
 
 	private static int closestLevelIndex(int[] levels, int value) {

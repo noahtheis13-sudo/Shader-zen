@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client.esp;
 
+import de.noahtheis13.shaderzen.client.EspTargetPriority;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
@@ -40,30 +41,79 @@ public final class EspMathSmoke {
 				"Accept a point inside a section box");
 		require(!EspMath.isWithinRange(Double.NaN, 5.0), "Reject non-finite target distance");
 		require(!EspMath.isWithinRange(1.0, Double.NaN), "Reject non-finite range");
-		require(EspHud.shouldScan(Long.MIN_VALUE, 0, 0, 0, false), "Scan on first frame");
-		require(EspHud.shouldScan(100, 100, 0, 0, true), "Scan after level change");
-		require(EspHud.shouldScan(100, 100, 0, 1, false), "Scan after config change");
-		require(EspHud.shouldScan(100, 99, 0, 0, false), "Scan after game-time rollback");
-		require(!EspHud.shouldScan(100, 109, 0, 0, false), "Keep block cache inside scan interval");
-		require(EspHud.shouldScan(100, 110, 0, 0, false), "Scan at interval boundary");
+		require(EspHud.shouldScan(Long.MIN_VALUE, 0, 0, 0, false, 10), "Scan on first frame");
+		require(EspHud.shouldScan(100, 100, 0, 0, true, 10), "Scan after level change");
+		require(EspHud.shouldScan(100, 100, 0, 1, false, 10), "Scan after config change");
+		require(EspHud.shouldScan(100, 99, 0, 0, false, 10), "Scan after game-time rollback");
+		require(!EspHud.shouldScan(100, 109, 0, 0, false, 10), "Keep block cache inside scan interval");
+		require(EspHud.shouldScan(100, 110, 0, 0, false, 10), "Scan at interval boundary");
+		require(!EspHud.shouldScan(100, 119, 0, 0, false, 20), "Keep custom scan cache inside interval");
+		require(EspHud.shouldScan(100, 120, 0, 0, false, 20), "Scan at custom interval boundary");
+		require(EspHud.shouldScan(100, 100, 0, 0, false, 0), "Scan every frame at zero interval");
 		PriorityQueue<EspHud.BlockEspTarget> nearest = new PriorityQueue<>(
 				128,
 				Comparator.comparingDouble(EspHud.BlockEspTarget::distanceSq).reversed()
 		);
 		for (int distance = 1000; distance >= 1; distance--) {
-			EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, distance));
+			EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, distance), 128);
 		}
 		require(nearest.size() == 128, "Cap block ESP target count");
 		require(nearest.peek().distanceSq() == 128.0, "Keep the nearest block ESP targets");
-		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, 999.0));
+		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, 999.0), 128);
 		require(nearest.peek().distanceSq() == 128.0, "Reject a farther block ESP target");
-		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, 0.5));
+		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, 0.5), 128);
 		require(nearest.size() == 128 && nearest.peek().distanceSq() == 127.0,
 				"Replace the farthest cached block ESP target");
-		require(!EspHud.canImproveNearest(nearest, 127.0), "Stop when sections cannot improve the nearest targets");
-		require(EspHud.canImproveNearest(nearest, 126.9), "Continue when a section can improve the nearest targets");
-		require(EspHud.canImproveNearest(new PriorityQueue<>(), Double.POSITIVE_INFINITY),
+		require(!EspHud.canImproveNearest(nearest, 127.0, 128),
+				"Stop when sections cannot improve the nearest targets");
+		require(EspHud.canImproveNearest(nearest, 126.9, 128),
+				"Continue when a section can improve the nearest targets");
+		require(EspHud.canImproveNearest(new PriorityQueue<>(), Double.POSITIVE_INFINITY, 128),
 				"Continue while the nearest-target cache is incomplete");
+		PriorityQueue<EspHud.BlockEspTarget> small = new PriorityQueue<>(
+				2,
+				Comparator.comparingDouble(EspHud.BlockEspTarget::distanceSq).reversed()
+		);
+		for (double distance : new double[] {10.0, 2.0, 5.0, 1.0}) {
+			EspHud.offerNearest(small, new EspHud.BlockEspTarget(null, null, null, null, distance), 2);
+		}
+		require(small.size() == 2 && small.peek().distanceSq() == 2.0, "Apply a custom block target limit");
+
+		List<TestTarget> candidates = List.of(
+				new TestTarget(100.0, 0.9),
+				new TestTarget(1.0, 0.1),
+				new TestTarget(4.0, 0.5)
+		);
+		Comparator<TestTarget> nearestFirst = EspPerformance.comparator(
+				EspTargetPriority.NEAREST,
+				TestTarget::distanceSq,
+				TestTarget::centerScore
+		);
+		Comparator<TestTarget> centerFirst = EspPerformance.comparator(
+				EspTargetPriority.LOOK_CENTER,
+				TestTarget::distanceSq,
+				TestTarget::centerScore
+		);
+		require(EspPerformance.select(candidates, 2, nearestFirst).equals(
+				List.of(candidates.get(1), candidates.get(2))), "Select nearest targets");
+		require(EspPerformance.select(candidates, 2, centerFirst).equals(
+				List.of(candidates.get(0), candidates.get(2))), "Select look-center targets before nearer outliers");
+		require(EspPerformance.select(candidates, 0, nearestFirst).equals(candidates),
+				"Zero entity limit preserves unlimited encounter order");
+		PriorityQueue<TestTarget> centerBest = new PriorityQueue<>(2, centerFirst.reversed());
+		for (TestTarget candidate : candidates) {
+			EspPerformance.offerBest(centerBest, candidate, 2, centerFirst);
+		}
+		require(centerBest.size() == 2 && centerBest.peek().equals(candidates.get(2)),
+				"Priority queue retains the best look-center targets");
+		require(EspPerformance.lookCenterScore(Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), new Vec3(0.0, 0.0, 10.0)) == 1.0,
+				"Look-center score favors the view direction");
+		require(EspPerformance.lookCenterScore(Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), new Vec3(10.0, 0.0, 0.0)) == 0.0,
+				"Look-center score for a perpendicular target");
+		require(EspPerformance.lookCenterScore(Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), new Vec3(0.0, 0.0, -10.0)) == -1.0,
+				"Look-center score for a target behind the player");
+		require(EspPerformance.lookCenterScore(Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), Vec3.ZERO) == -1.0,
+				"Look-center score rejects a zero-length offset");
 		Set<String> identifiers = Set.of("minecraft:zombie");
 		require(EspHud.isListed(identifiers, Identifier.parse("zombie")), "Accept listed ESP target");
 		require(!EspHud.isListed(identifiers, Identifier.parse("stone")), "Reject unlisted ESP target");
@@ -97,6 +147,9 @@ public final class EspMathSmoke {
 		require(!EspVisibility.isVisibleHit(hit, null), "Entity hit requires an unobstructed ray");
 		require(!EspVisibility.isVisibleHit(hit, new BlockPos(9, 9, 9)), "Other block occludes target");
 		System.out.println("ESP math smoke test passed.");
+	}
+
+	private record TestTarget(double distanceSq, double centerScore) {
 	}
 
 	private static void requirePoint(EspMath.ScreenPoint point, int x, int y, String message) {
