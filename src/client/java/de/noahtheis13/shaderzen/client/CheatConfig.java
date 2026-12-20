@@ -100,6 +100,7 @@ public final class CheatConfig {
 	private boolean freecamShowPlayer;
 	private String autoCraftRecipe;
 	private boolean hudEnabled;
+	private boolean coordsHudEnabled;
 	private List<String> xrayBlockIds;
 	private List<String> entityEspEntityIds;
 	private List<String> blockEspBlockIds;
@@ -486,6 +487,15 @@ public final class CheatConfig {
 		save();
 	}
 
+	public boolean coordsHudEnabled() {
+		return coordsHudEnabled;
+	}
+
+	public void toggleCoordsHud() {
+		coordsHudEnabled = !coordsHudEnabled;
+		save();
+	}
+
 	public List<String> xrayBlockIds() {
 		return xrayBlockIds;
 	}
@@ -684,6 +694,7 @@ public final class CheatConfig {
 			autoCraftRecipe = normalizeIdentifier(json.get("autoCraftRecipe").getAsString());
 		}
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
+		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
 		if (json.has("xrayBlocks")) {
 			List<String> identifiers = readIdentifiers(json, "xrayBlocks");
 			if (!identifiers.isEmpty()) {
@@ -737,6 +748,7 @@ public final class CheatConfig {
 		json.addProperty("freecamShowPlayer", freecamShowPlayer);
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
+		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
 		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
@@ -832,6 +844,7 @@ public final class CheatConfig {
 		freecamShowPlayer = true;
 		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
+		coordsHudEnabled = false;
 		xrayBlockIds = defaultXrayBlockIds();
 		entityEspEntityIds = List.of();
 		blockEspBlockIds = List.of();

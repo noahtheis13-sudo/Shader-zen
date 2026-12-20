@@ -329,6 +329,17 @@ public final class CheatConfigSmoke {
 			require(freecamReloaded.setFreecamDistance(0) == 16, "Clamp Freecam distance minimum");
 			require(freecamReloaded.setFreecamDistance(999) == 512, "Clamp Freecam distance maximum");
 
+			Files.writeString(file, "{}");
+			CheatConfig coords = new CheatConfig(file, 4);
+			requireDefaults(coords);
+			coords.toggleCoordsHud();
+			require(coords.coordsHudEnabled(), "Enable coords HUD");
+			CheatConfig coordsReloaded = new CheatConfig(file, 4);
+			require(coordsReloaded.coordsHudEnabled(), "Persist coords HUD state");
+			coordsReloaded.toggleCoordsHud();
+			require(!coordsReloaded.coordsHudEnabled(), "Disable coords HUD");
+			require(!new CheatConfig(file, 4).coordsHudEnabled(), "Persist disabled coords HUD state");
+
 			Path protectedFile = directory.resolve("protected.json");
 			Path protectedBackup = backupPath(protectedFile);
 			CheatConfig protectedConfig = new CheatConfig(protectedFile, 4);
@@ -392,6 +403,7 @@ public final class CheatConfigSmoke {
 		require(config.freecamShowPlayer(), "Default Freecam player visibility");
 		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");
 		require(config.hudEnabled(), "Default HUD state");
+		require(!config.coordsHudEnabled(), "Default coords HUD state");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
 	}
 

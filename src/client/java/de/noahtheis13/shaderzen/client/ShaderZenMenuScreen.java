@@ -973,7 +973,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 9, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 10, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -991,6 +991,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 6, "auto_click", NativeCheatState.AUTO_CLICK_ENABLED, controller::toggleAutoClick);
 		addToggle(right, rightY, 7, "freecam", NativeCheatState.FREECAM_ENABLED, controller::toggleFreecam);
 		addHudToggle(right, rightY, 8);
+		addCoordsHudToggle(right, rightY, 9);
 	}
 
 	private void buildExtrasPage() {
@@ -1543,6 +1544,25 @@ public final class ShaderZenMenuScreen extends Screen {
 				enabled,
 				() -> {
 					controller.toggleHud(minecraft);
+					rebuildWidgets();
+				}
+		));
+	}
+
+	private void addCoordsHudToggle(int x, int cardY, int row) {
+		boolean enabled = config.coordsHudEnabled();
+		addContentWidget(new UiButton(
+				font,
+				x,
+				rowY(cardY, row),
+				columnWidth,
+				ROW_HEIGHT,
+				Component.translatable("feature.shaderzen.coords_hud"),
+				Component.translatable(enabled ? "menu.shaderzen.on" : "menu.shaderzen.off"),
+				UiButton.Style.TOGGLE,
+				enabled,
+				() -> {
+					controller.toggleCoordsHud(minecraft);
 					rebuildWidgets();
 				}
 		));

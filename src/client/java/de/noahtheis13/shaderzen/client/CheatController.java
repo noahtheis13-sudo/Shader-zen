@@ -665,6 +665,14 @@ public final class CheatController {
 		}
 	}
 
+	public void toggleCoordsHud(Minecraft minecraft) {
+		config.toggleCoordsHud();
+		if (minecraft.player != null) {
+			String state = config.coordsHudEnabled() ? "enabled" : "disabled";
+			showMessage(minecraft.player, Component.translatable("message.shaderzen.coords_hud." + state));
+		}
+	}
+
 	public void panic(Minecraft minecraft) {
 		reset();
 		if (minecraft.player != null) {

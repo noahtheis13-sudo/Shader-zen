@@ -18,6 +18,7 @@ public class ShaderZenClient implements ClientModInitializer {
 	private final CheatConfig config = new CheatConfig();
 	private final CheatController controller = new CheatController(config);
 	private final CheatHud hud = new CheatHud(controller, config);
+	private final CoordsHud coordsHud = new CoordsHud(config);
 	private final EspHud espHud = new EspHud(controller, config);
 	private KeyMapping menuKey;
 	private KeyMapping masterKey;
@@ -41,6 +42,7 @@ public class ShaderZenClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(this::onEndTick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> controller.close());
 		HudElementRegistry.addLast(ShaderZen.id("cheats_hud"), hud);
+		HudElementRegistry.addLast(ShaderZen.id("coords_hud"), coordsHud);
 		HudElementRegistry.addLast(ShaderZen.id("esp_hud"), espHud);
 	}
 
