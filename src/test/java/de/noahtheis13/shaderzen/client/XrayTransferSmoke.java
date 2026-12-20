@@ -28,6 +28,19 @@ public final class XrayTransferSmoke {
 			CheatConfig reloaded = new CheatConfig(file, 4);
 			require(reloaded.xrayBlockIds().equals(config.xrayBlockIds()), "Persist imported XRay IDs");
 
+			List<String> sorted = EspTargetBulk.sorted(reloaded.xrayBlockIds());
+			require(sorted.equals(List.of("minecraft:chest", "minecraft:diamond_ore")),
+					"Sort XRay IDs alphabetically");
+			reloaded.setXrayBlockIds(sorted);
+			require(reloaded.xrayBlockIds().equals(sorted), "Apply sorted XRay IDs");
+			long sortedRevision = reloaded.revision();
+			List<String> repeated = EspTargetBulk.sorted(reloaded.xrayBlockIds());
+			if (!repeated.equals(reloaded.xrayBlockIds())) {
+				reloaded.setXrayBlockIds(repeated);
+			}
+			require(reloaded.revision() == sortedRevision, "Repeated XRay sort does not save");
+			require(new CheatConfig(file, 4).xrayBlockIds().equals(sorted), "Persist sorted XRay IDs");
+
 			long revision = reloaded.revision();
 			List<String> beforeInvalid = reloaded.xrayBlockIds();
 			boolean rejected = false;

@@ -715,8 +715,8 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	static int detailRows(String feature) {
 		return switch (feature) {
-			case "entity_esp" -> 17;
-			case "block_esp" -> 17;
+			case "entity_esp" -> 18;
+			case "block_esp" -> 18;
 			case "freecam" -> 5;
 			case "auto_craft" -> 5;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
@@ -907,6 +907,8 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		addEspPerformanceSettings(contentX, cardY, 9, entity, contentWidth);
 		addEspRenderSettings(contentX, cardY, 12, entity, contentWidth);
+		addContentButton(contentX, rowY(cardY, 17), contentWidth, "menu.shaderzen.esp_overrides_clear",
+				UiButton.Style.GHOST, () -> clearEspTargetOverrides(entity));
 	}
 
 	private void buildXrayDetailSettings(int cardY) {
@@ -1091,7 +1093,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 15, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 16, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -1130,14 +1132,16 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		addBooleanValueAt(right, rowY(rightY, 14), columnWidth, "coords_hud_direction",
 				config.coordsHudShowDirection(), config::toggleCoordsHudShowDirection);
-		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(15)) + ROW_GAP;
+		addBooleanValueAt(right, rowY(rightY, 15), columnWidth, "coords_hud_fps",
+				config.coordsHudShowFps(), config::toggleCoordsHudShowFps);
+		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(16)) + ROW_GAP;
 		buildProfileCard(profilesY);
 	}
 
 	private void buildProfileCard(int y) {
 		List<String> allProfiles = profileStore.listProfiles();
 		List<String> profiles = profileStore.filterProfiles(profileSearch);
-		int rows = 2 + Math.max(1, profiles.size() * 2);
+		int rows = 3 + Math.max(1, profiles.size() * 2);
 		addCard(contentX, y, contentWidth, rows, "menu.shaderzen.section.profiles");
 		int buttonWidth = Math.max(64, Math.min(96, contentWidth / 4));
 		int editorWidth = Math.max(1, contentWidth - buttonWidth - 6);
@@ -1193,6 +1197,23 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.GHOST,
 				this::clearProfileSearch
 		);
+		int transferWidth = Math.max(1, (contentWidth - ROW_GAP) / 2);
+		addContentButton(
+				contentX,
+				rowY(y, 2),
+				transferWidth,
+				"menu.shaderzen.profile_export",
+				UiButton.Style.GHOST,
+				this::exportProfile
+		);
+		addContentButton(
+				contentX + transferWidth + ROW_GAP,
+				rowY(y, 2),
+				Math.max(1, contentWidth - transferWidth - ROW_GAP),
+				"menu.shaderzen.profile_import",
+				UiButton.Style.PRIMARY,
+				this::importProfile
+		);
 		if (profiles.isEmpty()) {
 			String emptyKey = allProfiles.isEmpty()
 					? "menu.shaderzen.no_profiles"
@@ -1200,7 +1221,7 @@ public final class ShaderZenMenuScreen extends Screen {
 			addContentWidget(new UiButton(
 					font,
 					contentX,
-					rowY(y, 2),
+					rowY(y, 3),
 					contentWidth,
 					ROW_HEIGHT,
 					Component.translatable(emptyKey),
@@ -1214,7 +1235,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		for (int index = 0; index < profiles.size(); index++) {
 			String profile = profiles.get(index);
-			int entryRow = 2 + index * 2;
+			int entryRow = 3 + index * 2;
 			int entryY = rowY(y, entryRow);
 			int deleteWidth = Math.max(48, Math.min(72, contentWidth / 5));
 			int loadWidth = deleteWidth;
@@ -1247,13 +1268,22 @@ public final class ShaderZenMenuScreen extends Screen {
 					UiButton.Style.DANGER,
 					() -> deleteProfile(profile)
 			);
+			int actionWidth = Math.max(1, (contentWidth - ROW_GAP) / 2);
 			addContentButton(
 					contentX,
 					rowY(y, entryRow + 1),
-					contentWidth,
+					actionWidth,
 					"menu.shaderzen.profile_duplicate",
 					UiButton.Style.GHOST,
 					() -> duplicateProfile(profile)
+			);
+			addContentButton(
+					contentX + actionWidth + ROW_GAP,
+					rowY(y, entryRow + 1),
+					Math.max(1, contentWidth - actionWidth - ROW_GAP),
+					"menu.shaderzen.profile_rename",
+					UiButton.Style.GHOST,
+					() -> renameProfile(profile)
 			);
 		}
 	}
@@ -1271,10 +1301,9 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void saveProfile() {
-		EditBox editor = profileNameEditor;
 		String name;
 		try {
-			name = ProfileStore.normalizeName(editor == null ? "" : editor.getValue());
+			name = normalizedProfileName();
 		} catch (IllegalArgumentException exception) {
 			listStatus = Component.translatable("menu.shaderzen.profile_invalid_name");
 			listStatusColor = UiTheme.RED;
@@ -1293,10 +1322,9 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void duplicateProfile(String sourceName) {
-		EditBox editor = profileNameEditor;
 		String newName;
 		try {
-			newName = ProfileStore.normalizeName(editor == null ? "" : editor.getValue());
+			newName = normalizedProfileName();
 		} catch (IllegalArgumentException exception) {
 			listStatus = Component.translatable("menu.shaderzen.profile_invalid_name");
 			listStatusColor = UiTheme.RED;
@@ -1316,6 +1344,81 @@ public final class ShaderZenMenuScreen extends Screen {
 			return;
 		}
 		rebuildWidgets();
+	}
+
+	private void renameProfile(String oldName) {
+		String newName;
+		try {
+			newName = normalizedProfileName();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			profileStore.renameProfile(oldName, newName);
+			listStatus = Component.translatable("menu.shaderzen.profile_renamed", oldName, newName);
+			listStatusColor = UiTheme.GREEN;
+		} catch (FileAlreadyExistsException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_rename_conflict", newName);
+			listStatusColor = UiTheme.RED;
+			return;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_rename_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		rebuildWidgets();
+	}
+
+	private void exportProfile() {
+		String name;
+		try {
+			name = normalizedProfileName();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			String json = profileStore.exportProfile(name, NativeCheatState.SPEED_LEVEL_COUNT);
+			minecraft.keyboardHandler.setClipboard(json);
+			listStatus = Component.translatable("menu.shaderzen.profile_exported", name);
+			listStatusColor = UiTheme.GREEN;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_export_failed");
+			listStatusColor = UiTheme.RED;
+		}
+	}
+
+	private void importProfile() {
+		String name;
+		try {
+			name = normalizedProfileName();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			profileStore.importProfile(
+					name,
+					minecraft.keyboardHandler.getClipboard(),
+					NativeCheatState.SPEED_LEVEL_COUNT
+			);
+			listStatus = Component.translatable("menu.shaderzen.profile_imported", name);
+			listStatusColor = UiTheme.GREEN;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_import_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		rebuildWidgets();
+	}
+
+	private String normalizedProfileName() {
+		EditBox editor = profileNameEditor;
+		return ProfileStore.normalizeName(editor == null ? "" : editor.getValue());
 	}
 
 	private void loadProfile(String name) {
@@ -2357,6 +2460,19 @@ public final class ShaderZenMenuScreen extends Screen {
 		rebuildWidgets();
 	}
 
+	private void clearEspTargetOverrides(boolean entity) {
+		int cleared = entity ? config.clearEntityEspTargetOverrides() : config.clearBlockEspTargetOverrides();
+		if (cleared == 0) {
+			listStatus = Component.translatable("menu.shaderzen.esp_overrides_clear_no_changes");
+			listStatusColor = UiTheme.MUTED;
+			return;
+		}
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable("menu.shaderzen.esp_overrides_cleared", cleared);
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
+	}
+
 	private static List<EspTargetFilter.Entry> entityTargetEntries() {
 		List<EspTargetFilter.Entry> entries = new ArrayList<>();
 		for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
@@ -2787,21 +2903,31 @@ public final class ShaderZenMenuScreen extends Screen {
 				this::resetBlockList
 		);
 		int transferY = buttonY + ROW_HEIGHT + ROW_GAP;
+		int transferWidth = Math.max(1, (contentWidth - 36) / 3);
+		int transferX = contentX + 12;
 		addContentButton(
-				contentX + 12,
+				transferX,
 				transferY,
-				firstWidth,
+				transferWidth,
 				"menu.shaderzen.list_export",
 				UiButton.Style.GHOST,
 				this::exportBlockList
 		);
 		addContentButton(
-				contentX + 12 + firstWidth + 6,
+				transferX + transferWidth + ROW_GAP,
 				transferY,
-				secondWidth,
+				transferWidth,
 				"menu.shaderzen.list_import",
 				UiButton.Style.PRIMARY,
 				this::importBlockList
+		);
+		addContentButton(
+				transferX + (transferWidth + ROW_GAP) * 2,
+				transferY,
+				Math.max(1, contentWidth - 24 - (transferWidth + ROW_GAP) * 2),
+				"menu.shaderzen.esp_sort",
+				UiButton.Style.GHOST,
+				this::sortBlockList
 		);
 		buildXrayTemplateCard(y + 170 + ROW_GAP);
 	}
@@ -2840,6 +2966,21 @@ public final class ShaderZenMenuScreen extends Screen {
 		config.setXrayBlockIds(update.identifiers());
 		controller.settingsChanged(minecraft);
 		listStatus = Component.translatable("menu.shaderzen.xray_template_applied", templateName, update.changed());
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
+	}
+
+	private void sortBlockList() {
+		List<String> current = config.xrayBlockIds();
+		List<String> sorted = EspTargetBulk.sorted(current);
+		if (sorted.equals(current)) {
+			listStatus = Component.translatable("menu.shaderzen.xray_sort_no_changes");
+			listStatusColor = UiTheme.MUTED;
+			return;
+		}
+		config.setXrayBlockIds(sorted);
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable("menu.shaderzen.xray_sorted", sorted.size());
 		listStatusColor = UiTheme.GREEN;
 		rebuildWidgets();
 	}

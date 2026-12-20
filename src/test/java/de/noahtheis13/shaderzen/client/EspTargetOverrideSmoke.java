@@ -112,6 +112,45 @@ public final class EspTargetOverrideSmoke {
 					"Read nullable override fields");
 			require(pruned.entityEspTargetOverride("player") == null,
 					"Read prunes overrides for unselected targets");
+
+			Path clearFile = directory.resolve("clear.json");
+			CheatConfig cleared = new CheatConfig(clearFile, 4);
+			cleared.setEntityEspRange(100);
+			cleared.setBlockEspRange(16);
+			cleared.setEntityEspEntityIds(List.of("zombie", "player"));
+			cleared.setBlockEspBlockIds(List.of("chest", "stone"));
+			cleared.setEntityEspTargetOverride("zombie", new EspTargetOverride(0x123ABC, 64));
+			cleared.setEntityEspTargetOverride("player", new EspTargetOverride(null, 32));
+			cleared.setBlockEspTargetOverride("chest", new EspTargetOverride(null, 64));
+			cleared.setBlockEspTargetOverride("stone", new EspTargetOverride(0xFF0000, null));
+			List<String> entityTargets = cleared.entityEspEntityIds();
+			List<String> blockTargets = cleared.blockEspBlockIds();
+			long beforeClear = cleared.revision();
+			require(cleared.clearEntityEspTargetOverrides() == 2, "Count cleared entity overrides");
+			require(cleared.revision() == beforeClear + 1, "Clear entity overrides saves once");
+			require(cleared.entityEspTargetOverride("zombie") == null, "Clear first entity override");
+			require(cleared.entityEspTargetOverride("player") == null, "Clear second entity override");
+			require(cleared.blockEspTargetOverride("chest") != null, "Entity reset preserves block overrides");
+			require(cleared.entityEspEntityIds().equals(entityTargets), "Entity reset preserves targets");
+			require(cleared.entityEspRangeFor(zombie) == 100.0F, "Entity reset restores range fallback");
+			long emptyEntityRevision = cleared.revision();
+			require(cleared.clearEntityEspTargetOverrides() == 0, "Empty entity reset reports no changes");
+			require(cleared.revision() == emptyEntityRevision, "Empty entity reset does not save");
+
+			require(cleared.clearBlockEspTargetOverrides() == 2, "Count cleared block overrides");
+			require(cleared.blockEspTargetOverride("chest") == null, "Clear first block override");
+			require(cleared.blockEspTargetOverride("stone") == null, "Clear second block override");
+			require(cleared.blockEspBlockIds().equals(blockTargets), "Block reset preserves targets");
+			require(cleared.entityEspEntityIds().equals(entityTargets), "Block reset preserves entity targets");
+			require(cleared.blockEspScanRange() == 16, "Block reset restores category scan range");
+			CheatConfig clearedReloaded = new CheatConfig(clearFile, 4);
+			require(clearedReloaded.entityEspTargetOverride("zombie") == null, "Persist entity override reset");
+			require(clearedReloaded.blockEspTargetOverride("stone") == null, "Persist block override reset");
+			require(clearedReloaded.entityEspEntityIds().equals(entityTargets), "Reload retained entity targets");
+			require(clearedReloaded.blockEspBlockIds().equals(blockTargets), "Reload retained block targets");
+			long emptyRevision = clearedReloaded.revision();
+			require(clearedReloaded.clearBlockEspTargetOverrides() == 0, "Empty block reset reports no changes");
+			require(clearedReloaded.revision() == emptyRevision, "Empty block reset does not save");
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {

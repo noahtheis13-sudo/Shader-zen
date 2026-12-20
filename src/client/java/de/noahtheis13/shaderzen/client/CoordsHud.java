@@ -46,7 +46,9 @@ public final class CoordsHud implements HudElement {
 				"hud.shaderzen.coords.dimension",
 				minecraft.level.dimension().identifier().toString()
 		));
-		lines.add(Component.translatable("hud.shaderzen.coords.fps", Integer.toString(minecraft.getFps())));
+		if (config.coordsHudShowFps()) {
+			lines.add(Component.translatable("hud.shaderzen.coords.fps", Integer.toString(minecraft.getFps())));
+		}
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line)).max().orElse(0);
 		int height = lines.size() * minecraft.font.lineHeight;

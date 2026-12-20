@@ -68,6 +68,38 @@ public final class ProfileStore {
 		saveProfile(newNormalized, json);
 	}
 
+	public void renameProfile(String oldName, String newName) throws IOException {
+		String oldNormalized = normalizeName(oldName);
+		String newNormalized = normalizeName(newName);
+		String json = loadProfile(oldNormalized);
+		if (oldNormalized.equals(newNormalized)) {
+			return;
+		}
+		if (Files.exists(profilePath(newNormalized))) {
+			throw new FileAlreadyExistsException(newNormalized);
+		}
+		saveProfile(newNormalized, json);
+		Files.deleteIfExists(profilePath(oldNormalized));
+	}
+
+	public String exportProfile(String name, int speedLevelCount) throws IOException {
+		String json = loadProfile(name);
+		requireValidProfile(json, speedLevelCount);
+		return json;
+	}
+
+	public void importProfile(String name, String json, int speedLevelCount) throws IOException {
+		String normalized = normalizeName(name);
+		requireValidProfile(json, speedLevelCount);
+		saveProfile(normalized, json);
+	}
+
+	private static void requireValidProfile(String json, int speedLevelCount) throws IOException {
+		if (!CheatConfig.isValidProfileJson(json, speedLevelCount)) {
+			throw new IOException("Invalid profile JSON");
+		}
+	}
+
 	public boolean deleteProfile(String name) {
 		try {
 			return Files.deleteIfExists(profilePath(name));

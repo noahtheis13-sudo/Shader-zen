@@ -414,6 +414,13 @@ public final class CheatConfigSmoke {
 					"Reject invalid profile values");
 			require(importConfig.freecamSpeed() == 24, "Invalid values preserve previous config");
 			require(importConfig.coordsHudEnabled(), "Invalid values preserve coords HUD state");
+			String beforeValidation = importConfig.exportJson();
+			long validationRevision = importConfig.revision();
+			require(CheatConfig.isValidProfileJson(exported, 4), "Validate profile JSON without importing");
+			require(!CheatConfig.isValidProfileJson("{\"xrayBlocks\":[\"not a valid id\"]}", 4),
+					"Validation rejects invalid profile values");
+			require(importConfig.exportJson().equals(beforeValidation), "Validation preserves active config");
+			require(importConfig.revision() == validationRevision, "Validation does not save active config");
 
 			Files.writeString(file, "{}");
 			CheatConfig menuPage = new CheatConfig(file, 4);
@@ -495,6 +502,7 @@ public final class CheatConfigSmoke {
 		require(config.hudEnabled(), "Default HUD state");
 		require(!config.coordsHudEnabled(), "Default coords HUD state");
 		require(config.coordsHudShowDirection(), "Default coords HUD direction");
+		require(config.coordsHudShowFps(), "Default coords HUD FPS");
 		require(config.hudBackgroundEnabled(), "Default HUD background state");
 		require(config.hudBackgroundOpacity() == 50, "Default HUD background opacity");
 		require(config.hudPosition() == HudLayout.Corner.TOP_LEFT, "Default HUD position");

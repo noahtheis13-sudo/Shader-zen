@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client;
 
+import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,6 +44,27 @@ public final class ProfileStoreSmoke {
 			expectDuplicateConflict(store, "standard", "standard");
 			require(store.loadProfile("Kopie").equals("{\"a\":99}"), "Duplicate conflict preserves target");
 
+			store.renameProfile("Kopie", "Umbenannt");
+			require(Files.notExists(directory.resolve("Kopie.json")), "Rename removes old profile");
+			require(store.loadProfile("Umbenannt").equals("{\"a\":99}"), "Rename preserves raw JSON");
+			store.renameProfile("Umbenannt", " Umbenannt ");
+			require(store.loadProfile("Umbenannt").equals("{\"a\":99}"), "Same-name rename is a no-op");
+			expectRenameConflict(store, "standard", "Umbenannt");
+			require(store.loadProfile("standard").equals("{\"a\":99}"), "Rename conflict preserves source");
+			require(store.loadProfile("Umbenannt").equals("{\"a\":99}"), "Rename conflict preserves target");
+
+			String exported = store.exportProfile("Umbenannt", 4);
+			require(exported.equals("{\"a\":99}"), "Export returns raw profile JSON");
+			store.importProfile("Importiert", exported, 4);
+			require(store.loadProfile("Importiert").equals(exported), "Import persists raw profile JSON");
+			expectInvalidImport(store, "Importiert", "{", 4);
+			expectInvalidImport(store, "Importiert", "{\"xrayBlocks\":[\"not a valid id\"]}", 4);
+			require(store.loadProfile("Importiert").equals(exported), "Invalid import preserves target");
+			expectInvalidImport(store, "Neu", "[]", 4);
+			require(Files.notExists(directory.resolve("Neu.json")), "Invalid import creates no profile");
+			store.saveProfile("Broken", "{");
+			expectInvalidExport(store, "Broken", 4);
+
 			require(ProfileStore.normalizeName("  mein Profil-1  ").equals("mein Profil-1"), "Normalize trims name");
 			expectInvalid(null, "Null name");
 			expectInvalid("", "Empty name");
@@ -80,6 +102,34 @@ public final class ProfileStoreSmoke {
 			return;
 		}
 		throw new AssertionError("Duplicate should reject existing target: " + target);
+	}
+
+	private static void expectRenameConflict(ProfileStore store, String source, String target) throws Exception {
+		try {
+			store.renameProfile(source, target);
+		} catch (FileAlreadyExistsException exception) {
+			return;
+		}
+		throw new AssertionError("Rename should reject existing target: " + target);
+	}
+
+	private static void expectInvalidImport(ProfileStore store, String name, String json, int speedLevelCount)
+			throws Exception {
+		try {
+			store.importProfile(name, json, speedLevelCount);
+		} catch (IOException exception) {
+			return;
+		}
+		throw new AssertionError("Import should reject invalid profile JSON");
+	}
+
+	private static void expectInvalidExport(ProfileStore store, String name, int speedLevelCount) throws Exception {
+		try {
+			store.exportProfile(name, speedLevelCount);
+		} catch (IOException exception) {
+			return;
+		}
+		throw new AssertionError("Export should reject invalid profile JSON");
 	}
 
 	private static void expectInvalid(String name, String message) {

@@ -140,6 +140,7 @@ public final class CheatConfig {
 	private boolean hudEnabled;
 	private boolean coordsHudEnabled;
 	private boolean coordsHudShowDirection;
+	private boolean coordsHudShowFps;
 	private boolean hudBackgroundEnabled;
 	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
@@ -160,13 +161,19 @@ public final class CheatConfig {
 	}
 
 	CheatConfig(Path path, int speedLevelCount) {
+		this(path, speedLevelCount, true);
+	}
+
+	private CheatConfig(Path path, int speedLevelCount, boolean loadConfig) {
 		if (speedLevelCount <= 0) {
 			throw new IllegalArgumentException("speedLevelCount must be positive");
 		}
 		this.path = path;
 		this.speedLevelCount = speedLevelCount;
 		resetDefaults();
-		load();
+		if (loadConfig) {
+			load();
+		}
 	}
 
 	public int speedLevelIndex() {
@@ -881,6 +888,15 @@ public final class CheatConfig {
 		save();
 	}
 
+	public boolean coordsHudShowFps() {
+		return coordsHudShowFps;
+	}
+
+	public void toggleCoordsHudShowFps() {
+		coordsHudShowFps = !coordsHudShowFps;
+		save();
+	}
+
 	public boolean hudBackgroundEnabled() {
 		return hudBackgroundEnabled;
 	}
@@ -1049,6 +1065,26 @@ public final class CheatConfig {
 			blockEspTargetOverrides = updated;
 			save();
 		}
+	}
+
+	public int clearEntityEspTargetOverrides() {
+		if (entityEspTargetOverrides.isEmpty()) {
+			return 0;
+		}
+		int cleared = entityEspTargetOverrides.size();
+		entityEspTargetOverrides = Map.of();
+		save();
+		return cleared;
+	}
+
+	public int clearBlockEspTargetOverrides() {
+		if (blockEspTargetOverrides.isEmpty()) {
+			return 0;
+		}
+		int cleared = blockEspTargetOverrides.size();
+		blockEspTargetOverrides = Map.of();
+		save();
+		return cleared;
 	}
 
 	public int entityEspColorFor(Identifier entityId) {
@@ -1248,6 +1284,7 @@ public final class CheatConfig {
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
 		coordsHudShowDirection = !json.has("coordsHudShowDirection")
 				|| json.get("coordsHudShowDirection").getAsBoolean();
+		coordsHudShowFps = !json.has("coordsHudShowFps") || json.get("coordsHudShowFps").getAsBoolean();
 		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
 				|| json.get("hudBackgroundEnabled").getAsBoolean();
 		hudBackgroundOpacity = loadedValue(
@@ -1346,6 +1383,7 @@ public final class CheatConfig {
 		json.addProperty("hudEnabled", hudEnabled);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		json.addProperty("coordsHudShowDirection", coordsHudShowDirection);
+		json.addProperty("coordsHudShowFps", coordsHudShowFps);
 		json.addProperty("hudBackgroundEnabled", hudBackgroundEnabled);
 		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
@@ -1361,6 +1399,16 @@ public final class CheatConfig {
 
 	public String exportJson() {
 		return GSON.toJson(buildJson());
+	}
+
+	static boolean isValidProfileJson(String json, int speedLevelCount) {
+		try {
+			CheatConfig validator = new CheatConfig(null, speedLevelCount, false);
+			validator.apply(JsonParser.parseString(json).getAsJsonObject());
+			return true;
+		} catch (RuntimeException exception) {
+			return false;
+		}
 	}
 
 	public boolean importJson(String json) {
@@ -1491,6 +1539,7 @@ public final class CheatConfig {
 		hudEnabled = true;
 		coordsHudEnabled = false;
 		coordsHudShowDirection = true;
+		coordsHudShowFps = true;
 		hudBackgroundEnabled = true;
 		hudBackgroundOpacity = HUD_BACKGROUND_OPACITY_DEFAULT;
 		hudPositionIndex = 0;
