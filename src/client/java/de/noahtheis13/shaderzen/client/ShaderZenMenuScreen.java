@@ -3,6 +3,7 @@ package de.noahtheis13.shaderzen.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -49,6 +50,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private final CheatController controller;
 	private final CheatConfig config;
 	private final ProfileStore profileStore;
+	private final EspTargetPresetStore espTargetPresetStore;
 	private final KeyMapping menuKey;
 	private final KeyMapping masterKey;
 	private final Identifier initialEntityId;
@@ -89,6 +91,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private EditBox recipeEditor;
 	private EditBox cheatSearchEditor;
 	private EditBox profileNameEditor;
+	private EditBox espPresetNameEditor;
 	private String cheatSearchQuery = "";
 	private Component listStatus;
 	private int listStatusColor = UiTheme.GREEN;
@@ -120,6 +123,9 @@ public final class ShaderZenMenuScreen extends Screen {
 		this.config = config;
 		this.profileStore = new ProfileStore(
 				FabricLoader.getInstance().getConfigDir().resolve("shaderzen-profiles")
+		);
+		this.espTargetPresetStore = new EspTargetPresetStore(
+				FabricLoader.getInstance().getConfigDir().resolve("shaderzen-esp-presets")
 		);
 		this.menuKey = menuKey;
 		this.masterKey = masterKey;
@@ -165,6 +171,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		recipeEditor = null;
 		cheatSearchEditor = null;
 		profileNameEditor = null;
+		espPresetNameEditor = null;
 		buildSidebar();
 		if (espTargetEntity != null) {
 			if (espEditTarget != null) {
@@ -614,6 +621,7 @@ public final class ShaderZenMenuScreen extends Screen {
 				|| isFocused(blockListEditor)
 				|| isFocused(recipeEditor)
 				|| isFocused(profileNameEditor)
+				|| isFocused(espPresetNameEditor)
 				|| isFocused(cheatSearchEditor);
 	}
 
@@ -1369,6 +1377,184 @@ public final class ShaderZenMenuScreen extends Screen {
 		addEspPerformanceSettings(right, rightY, 9, false, columnWidth);
 		addEspRenderSettings(left, y, 12, true, columnWidth);
 		addEspRenderSettings(right, rightY, 12, false, columnWidth);
+		int presetsY = Math.max(y + cardHeight(17), rightY + cardHeight(17)) + ROW_GAP;
+		buildEspPresetCard(presetsY);
+	}
+
+	private void buildEspPresetCard(int y) {
+		List<String> presets = espTargetPresetStore.listPresets();
+		addCard(contentX, y, contentWidth, Math.max(1, presets.size()) + 1,
+				"menu.shaderzen.section.esp_presets");
+		int saveWidth = Math.max(64, Math.min(112, contentWidth / 4));
+		int editorWidth = Math.max(1, contentWidth - saveWidth - 6);
+		UiEditBox editor = new UiEditBox(
+				font,
+				contentX,
+				rowY(y, 0),
+				editorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.esp_preset_name_hint")
+		);
+		editor.setMaxLength(32);
+		editor.setHint(Component.translatable("menu.shaderzen.esp_preset_name_hint"));
+		editor.setTextColor(UiTheme.TEXT);
+		addContentWidget(editor);
+		espPresetNameEditor = editor;
+		addContentButton(
+				contentX + editorWidth + 6,
+				rowY(y, 0),
+				saveWidth,
+				"menu.shaderzen.esp_preset_save",
+				UiButton.Style.PRIMARY,
+				this::saveEspPreset
+		);
+		if (presets.isEmpty()) {
+			addContentWidget(new UiButton(
+					font,
+					contentX,
+					rowY(y, 1),
+					contentWidth,
+					ROW_HEIGHT,
+					Component.translatable("menu.shaderzen.no_esp_presets"),
+					null,
+					UiButton.Style.GHOST,
+					false,
+					() -> {
+					}
+			));
+			return;
+		}
+		for (int index = 0; index < presets.size(); index++) {
+			String preset = presets.get(index);
+			int entryY = rowY(y, index + 1);
+			int loadWidth = Math.max(48, Math.min(72, contentWidth / 6));
+			int renameWidth = Math.max(64, Math.min(96, contentWidth / 5));
+			int deleteWidth = Math.max(48, Math.min(72, contentWidth / 6));
+			int nameWidth = Math.max(1, contentWidth - loadWidth - renameWidth - deleteWidth - 18);
+			addContentWidget(new UiButton(
+					font,
+					contentX,
+					entryY,
+					nameWidth,
+					ROW_HEIGHT,
+					Component.literal(preset),
+					null,
+					UiButton.Style.VALUE,
+					false,
+					() -> loadEspPreset(preset)
+			));
+			addContentButton(
+					contentX + nameWidth + 6,
+					entryY,
+					loadWidth,
+					"menu.shaderzen.esp_preset_load",
+					UiButton.Style.PRIMARY,
+					() -> loadEspPreset(preset)
+			);
+			addContentButton(
+					contentX + nameWidth + loadWidth + 12,
+					entryY,
+					renameWidth,
+					"menu.shaderzen.esp_preset_rename",
+					UiButton.Style.GHOST,
+					() -> renameEspPreset(preset)
+			);
+			addContentButton(
+					contentX + nameWidth + loadWidth + renameWidth + 18,
+					entryY,
+					deleteWidth,
+					"menu.shaderzen.esp_preset_delete",
+					UiButton.Style.DANGER,
+					() -> deleteEspPreset(preset)
+			);
+		}
+	}
+
+	private void saveEspPreset() {
+		String name;
+		try {
+			name = normalizedEspPresetName();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			espTargetPresetStore.savePreset(new EspTargetPreset(
+					name,
+					config.entityEspEntityIds(),
+					config.blockEspBlockIds()
+			));
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_saved", name);
+			listStatusColor = UiTheme.GREEN;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_save_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		rebuildWidgets();
+	}
+
+	private void loadEspPreset(String name) {
+		try {
+			EspTargetPreset preset = espTargetPresetStore.loadPreset(name);
+			config.setEspTargetLists(preset.entityIds(), preset.blockIds());
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_load_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable("menu.shaderzen.esp_preset_loaded", name);
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
+	}
+
+	private void renameEspPreset(String oldName) {
+		String newName;
+		try {
+			newName = normalizedEspPresetName();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			espTargetPresetStore.renamePreset(oldName, newName);
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_renamed", oldName, newName);
+			listStatusColor = UiTheme.GREEN;
+		} catch (FileAlreadyExistsException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_rename_conflict", newName);
+			listStatusColor = UiTheme.RED;
+			return;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_rename_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		rebuildWidgets();
+	}
+
+	private void deleteEspPreset(String name) {
+		boolean deleted;
+		try {
+			deleted = espTargetPresetStore.deletePreset(name);
+		} catch (RuntimeException exception) {
+			deleted = false;
+		}
+		if (!deleted) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_delete_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		listStatus = Component.translatable("menu.shaderzen.esp_preset_deleted", name);
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
+	}
+
+	private String normalizedEspPresetName() {
+		EditBox editor = espPresetNameEditor;
+		return ProfileStore.normalizeName(editor == null ? "" : editor.getValue());
 	}
 
 	private void addEspPerformanceSettings(int x, int cardY, int row, boolean entity, int width) {

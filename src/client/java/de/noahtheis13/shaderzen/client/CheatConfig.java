@@ -942,6 +942,19 @@ public final class CheatConfig {
 		save();
 	}
 
+	public void setEspTargetLists(Collection<String> entityIds, Collection<String> blockIds) {
+		List<String> normalizedEntities = normalizeEspIds(entityIds);
+		List<String> normalizedBlocks = normalizeEspIds(blockIds);
+		if (entityEspEntityIds.equals(normalizedEntities) && blockEspBlockIds.equals(normalizedBlocks)) {
+			return;
+		}
+		entityEspEntityIds = normalizedEntities;
+		blockEspBlockIds = normalizedBlocks;
+		entityEspTargetOverrides = retainTargetOverrides(entityEspTargetOverrides, entityEspEntityIds);
+		blockEspTargetOverrides = retainTargetOverrides(blockEspTargetOverrides, blockEspBlockIds);
+		save();
+	}
+
 	public boolean addBlockEspBlock(String blockId) {
 		String normalized = normalizeIdentifier(blockId);
 		if (blockEspBlockIds.contains(normalized)) {

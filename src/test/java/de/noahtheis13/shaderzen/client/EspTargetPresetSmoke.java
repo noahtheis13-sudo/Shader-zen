@@ -1,0 +1,235 @@
+package de.noahtheis13.shaderzen.client;
+
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
+
+public final class EspTargetPresetSmoke {
+	private EspTargetPresetSmoke() {
+	}
+
+	public static void main(String[] args) throws Exception {
+		Path directory = Files.createTempDirectory("shaderzen-esp-presets-test-");
+		try {
+			testPresetSerialization();
+			testStore(directory.resolve("store"), directory.resolve("invalid"));
+			testConfig(directory.resolve("shaderzen.json"));
+		} finally {
+			try (var paths = Files.walk(directory)) {
+				for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+					Files.deleteIfExists(path);
+				}
+			}
+		}
+		System.out.println("ESP target preset smoke test passed.");
+	}
+
+	private static void testPresetSerialization() {
+		EspTargetPreset preset = new EspTargetPreset(
+				"  Farm  ",
+				List.of(" zombie ", "minecraft:zombie", "player"),
+				List.of(" chest ", "minecraft:chest")
+		);
+		require(preset.name().equals("Farm"), "Normalize preset name");
+		require(preset.entityIds().equals(List.of("minecraft:zombie", "minecraft:player")),
+				"Normalize and deduplicate entity IDs");
+		require(preset.blockIds().equals(List.of("minecraft:chest")),
+				"Normalize and deduplicate block IDs");
+		String json = preset.toJson();
+		require(json.contains("\"entityEspEntities\""), "Serialize entity list");
+		require(json.contains("\"blockEspBlocks\""), "Serialize block list");
+		require(EspTargetPreset.fromJson(json).equals(preset), "Preset JSON roundtrip");
+		EspTargetPreset empty = new EspTargetPreset("Leer", List.of(), List.of());
+		require(EspTargetPreset.fromJson(empty.toJson()).equals(empty), "Allow empty preset lists");
+
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset(null, List.of(), List.of()), "Reject null name");
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset("../escape", List.of(), List.of()), "Reject path traversal");
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset("x".repeat(33), List.of(), List.of()), "Reject long name");
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset("Präsentation", List.of(), List.of()), "Reject unsupported name");
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset("Farm", null, List.of()), "Reject null entity list");
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset("Farm", List.of(), null), "Reject null block list");
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset("Farm", List.of("not a valid id"), List.of()),
+				"Reject invalid entity ID");
+		expectThrows(IllegalArgumentException.class,
+				() -> new EspTargetPreset("Farm", List.of(), List.of(" ")), "Reject blank block ID");
+		expectThrows(IllegalArgumentException.class, () -> EspTargetPreset.fromJson("{"), "Reject malformed JSON");
+		expectThrows(IllegalArgumentException.class, () -> EspTargetPreset.fromJson("[]"), "Reject JSON array");
+		expectThrows(IllegalArgumentException.class,
+				() -> EspTargetPreset.fromJson("{\"entityEspEntities\":[],\"blockEspBlocks\":[]}"),
+				"Reject missing name");
+		expectThrows(IllegalArgumentException.class,
+				() -> EspTargetPreset.fromJson("{\"name\":123,\"entityEspEntities\":[],\"blockEspBlocks\":[]}"),
+				"Reject non-string name");
+		expectThrows(IllegalArgumentException.class,
+				() -> EspTargetPreset.fromJson("{\"name\":\"Farm\",\"blockEspBlocks\":[]}"),
+				"Reject missing entity list");
+		expectThrows(IllegalArgumentException.class,
+				() -> EspTargetPreset.fromJson("{\"name\":\"Farm\",\"entityEspEntities\":[],\"blockEspBlocks\":{}}"),
+				"Reject non-array block list");
+		expectThrows(IllegalArgumentException.class,
+				() -> EspTargetPreset.fromJson("{\"name\":\"Farm\",\"entityEspEntities\":[1],\"blockEspBlocks\":[]}"),
+				"Reject non-string identifier");
+	}
+
+	private static void testStore(Path directory, Path invalidDirectory) throws Exception {
+		EspTargetPresetStore store = new EspTargetPresetStore(directory);
+		require(store.listPresets().isEmpty(), "Empty store lists no presets");
+		EspTargetPreset standard = new EspTargetPreset(
+				"standard", List.of("zombie"), List.of("chest")
+		);
+		store.savePreset(standard);
+		store.savePreset(new EspTargetPreset("zweites profil", List.of("player"), List.of("stone")));
+		store.savePreset(new EspTargetPreset("Alpha", List.of(), List.of()));
+		Files.writeString(directory.resolve("ignored.txt"), "ignored");
+		require(store.listPresets().equals(List.of("Alpha", "standard", "zweites profil")),
+				"List presets sorted without extension");
+		require(store.loadPreset("standard").equals(standard), "Load preset roundtrip");
+
+		EspTargetPreset overwritten = new EspTargetPreset(
+				"standard", List.of("player"), List.of("diamond_ore")
+		);
+		store.savePreset(overwritten);
+		require(store.loadPreset("standard").equals(overwritten), "Overwrite existing preset");
+		store.renamePreset("standard", "Renamed");
+		require(Files.notExists(directory.resolve("standard.json")), "Rename removes old file");
+		require(store.loadPreset("Renamed").equals(
+				new EspTargetPreset("Renamed", overwritten.entityIds(), overwritten.blockIds())),
+				"Rename updates embedded name");
+		store.renamePreset("Renamed", " Renamed ");
+		require(store.loadPreset("Renamed").name().equals("Renamed"), "Same-name rename is a no-op");
+		store.savePreset(new EspTargetPreset("Conflict", List.of("skeleton"), List.of("stone")));
+		expectThrows(FileAlreadyExistsException.class, () -> store.renamePreset("Conflict", "Renamed"),
+				"Rename does not overwrite target");
+		require(store.loadPreset("Conflict").name().equals("Conflict"), "Conflict preserves source");
+		require(store.loadPreset("Renamed").name().equals("Renamed"), "Conflict preserves target");
+		require(store.deletePreset("Alpha"), "Delete existing preset");
+		require(!store.deletePreset("Alpha"), "Delete missing preset returns false");
+		expectThrows(IllegalArgumentException.class, () -> store.deletePreset("../escape"),
+				"Store rejects path traversal");
+		require(Files.notExists(directory.resolve("escape.json")), "No file outside preset directory");
+
+		EspTargetPresetStore invalidStore = new EspTargetPresetStore(invalidDirectory);
+		Files.createDirectories(invalidDirectory);
+		Files.writeString(invalidDirectory.resolve("Broken.json"), "{");
+		expectThrows(IOException.class, () -> invalidStore.loadPreset("Broken"), "Store rejects malformed JSON");
+		Files.writeString(invalidDirectory.resolve("Missing.json"),
+				"{\"name\":\"Missing\",\"entityEspEntities\":[]}");
+		expectThrows(IOException.class, () -> invalidStore.loadPreset("Missing"),
+				"Store rejects missing list");
+		Files.writeString(invalidDirectory.resolve("Mismatch.json"),
+				"{\"name\":\"Other\",\"entityEspEntities\":[],\"blockEspBlocks\":[]}");
+		expectThrows(IOException.class, () -> invalidStore.loadPreset("Mismatch"),
+				"Store rejects name and filename mismatch");
+		Files.writeString(invalidDirectory.resolve("InvalidId.json"),
+				"{\"name\":\"InvalidId\",\"entityEspEntities\":[\"not a valid id\"],\"blockEspBlocks\":[]}");
+		expectThrows(IOException.class, () -> invalidStore.loadPreset("InvalidId"),
+				"Store rejects invalid identifier");
+	}
+
+	private static void testConfig(Path file) throws Exception {
+		Files.writeString(file, "{}");
+		CheatConfig config = new CheatConfig(file, 4);
+		config.setEspTargetLists(
+				List.of(" zombie ", "minecraft:zombie", "player"),
+				List.of(" chest ", "stone", "chest")
+		);
+		require(config.entityEspEntityIds().equals(List.of("minecraft:zombie", "minecraft:player")),
+				"Set normalized entity targets atomically");
+		require(config.blockEspBlockIds().equals(List.of("minecraft:chest", "minecraft:stone")),
+				"Set normalized block targets atomically");
+		EspTargetOverride zombieOverride = new EspTargetOverride(0x123ABC, 64);
+		EspTargetOverride playerOverride = new EspTargetOverride(null, 32);
+		EspTargetOverride chestOverride = new EspTargetOverride(0xFF0000, null);
+		EspTargetOverride stoneOverride = new EspTargetOverride(null, 128);
+		config.setEntityEspTargetOverride("zombie", zombieOverride);
+		config.setEntityEspTargetOverride("player", playerOverride);
+		config.setBlockEspTargetOverride("chest", chestOverride);
+		config.setBlockEspTargetOverride("stone", stoneOverride);
+
+		long revision = config.revision();
+		config.setEspTargetLists(
+				List.of("minecraft:zombie", "player", "zombie"),
+				List.of("minecraft:chest", "stone")
+		);
+		require(config.revision() == revision, "Unchanged preset does not save again");
+		String beforeInvalid = Files.readString(file);
+		expectThrows(IllegalArgumentException.class,
+				() -> config.setEspTargetLists(List.of("skeleton"), List.of("not a valid id")),
+				"Reject invalid second preset list");
+		require(config.entityEspEntityIds().equals(List.of("minecraft:zombie", "minecraft:player")),
+				"Invalid block list preserves entity targets");
+		require(config.blockEspBlockIds().equals(List.of("minecraft:chest", "minecraft:stone")),
+				"Invalid block list preserves block targets");
+		require(config.entityEspTargetOverride("zombie").equals(zombieOverride),
+				"Invalid preset preserves entity overrides");
+		require(config.blockEspTargetOverride("stone").equals(stoneOverride),
+				"Invalid preset preserves block overrides");
+		require(config.revision() == revision, "Invalid preset does not increment revision");
+		require(Files.readString(file).equals(beforeInvalid), "Invalid preset does not write config");
+
+		config.setEspTargetLists(List.of("player"), List.of("chest"));
+		require(config.revision() == revision + 1, "Preset load saves exactly once");
+		require(config.entityEspEntityIds().equals(List.of("minecraft:player")), "Apply preset entity list");
+		require(config.blockEspBlockIds().equals(List.of("minecraft:chest")), "Apply preset block list");
+		require(config.entityEspTargetOverride("zombie") == null, "Preset prunes removed entity override");
+		require(config.entityEspTargetOverride("player").equals(playerOverride),
+				"Preset retains selected entity override");
+		require(config.blockEspTargetOverride("stone") == null, "Preset prunes removed block override");
+		require(config.blockEspTargetOverride("chest").equals(chestOverride),
+				"Preset retains selected block override");
+		CheatConfig reloaded = new CheatConfig(file, 4);
+		require(reloaded.entityEspEntityIds().equals(List.of("minecraft:player")), "Persist preset entity list");
+		require(reloaded.blockEspBlockIds().equals(List.of("minecraft:chest")), "Persist preset block list");
+		require(reloaded.entityEspTargetOverride("player").equals(playerOverride),
+				"Persist retained entity override");
+		require(reloaded.blockEspTargetOverride("chest").equals(chestOverride),
+				"Persist retained block override");
+		long beforeEmpty = reloaded.revision();
+		reloaded.setEspTargetLists(List.of(), List.of());
+		require(reloaded.revision() == beforeEmpty + 1, "Empty preset saves exactly once");
+		require(reloaded.entityEspEntityIds().isEmpty(), "Empty preset clears entity targets");
+		require(reloaded.blockEspBlockIds().isEmpty(), "Empty preset clears block targets");
+		require(reloaded.entityEspTargetOverride("player") == null, "Empty preset prunes entity overrides");
+		require(reloaded.blockEspTargetOverride("chest") == null, "Empty preset prunes block overrides");
+		CheatConfig emptyReloaded = new CheatConfig(file, 4);
+		require(emptyReloaded.entityEspEntityIds().isEmpty(), "Persist empty preset entity list");
+		require(emptyReloaded.blockEspBlockIds().isEmpty(), "Persist empty preset block list");
+	}
+
+	private static void expectThrows(
+			Class<? extends Throwable> expected,
+			ThrowingRunnable action,
+			String message
+	) {
+		try {
+			action.run();
+		} catch (Throwable throwable) {
+			if (expected.isInstance(throwable)) {
+				return;
+			}
+			throw new AssertionError(message + ": wrong exception " + throwable, throwable);
+		}
+		throw new AssertionError(message + ": no exception");
+	}
+
+	private static void require(boolean condition, String message) {
+		if (!condition) {
+			throw new AssertionError(message);
+		}
+	}
+
+	@FunctionalInterface
+	private interface ThrowingRunnable {
+		void run() throws Exception;
+	}
+}
