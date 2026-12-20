@@ -1,0 +1,180 @@
+package de.noahtheis13.shaderzen.client;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+final class EspTargetTable extends AbstractWidget {
+	static final int HEADER_HEIGHT = 20;
+	static final int ROW_HEIGHT = 30;
+
+	private final Font font;
+	private final List<EspTargetFilter.Entry> entries;
+	private final Supplier<List<String>> selectedIds;
+	private final Consumer<String> onToggle;
+	private List<EspTargetFilter.Entry> filteredEntries;
+	private int scrollOffset;
+
+	EspTargetTable(
+			Font font,
+			int x,
+			int y,
+			int width,
+			int height,
+			List<EspTargetFilter.Entry> entries,
+			Supplier<List<String>> selectedIds,
+			Consumer<String> onToggle,
+			String initialQuery
+	) {
+		super(x, y, width, height, Component.translatable("menu.shaderzen.esp_target_table"));
+		this.font = font;
+		this.entries = List.copyOf(entries);
+		this.selectedIds = selectedIds;
+		this.onToggle = onToggle;
+		setQuery(initialQuery);
+	}
+
+	void setQuery(String query) {
+		filteredEntries = EspTargetFilter.filter(entries, query);
+		scrollOffset = 0;
+	}
+
+	@Override
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+		int x = getX();
+		int y = getY();
+		int width = getWidth();
+		int height = getHeight();
+		if (width <= 0 || height <= 0) {
+			return;
+		}
+		graphics.fill(x, y, x + width, y + height, UiTheme.SLIDER_TRACK);
+		graphics.outline(x, y, x + width, y + height, UiTheme.BORDER);
+		int actionWidth = actionWidth(width);
+		int nameWidth = (width - actionWidth) * 2 / 5;
+		int idX = x + nameWidth;
+		int actionX = x + width - actionWidth;
+		graphics.fill(x, y, x + width, y + Math.min(HEADER_HEIGHT, height), UiTheme.BUTTON);
+		drawTranslatedText(graphics, "menu.shaderzen.esp_table_name", x + 6, y + 6, nameWidth - 12, UiTheme.MUTED);
+		drawTranslatedText(graphics, "menu.shaderzen.esp_table_id", idX + 6, y + 6,
+				actionX - idX - 12, UiTheme.MUTED);
+		drawTranslatedText(graphics, "menu.shaderzen.esp_table_action", actionX + 6, y + 6,
+				actionWidth - 12, UiTheme.MUTED);
+		graphics.fill(idX - 3, y, idX - 2, y + height, UiTheme.BORDER);
+		graphics.fill(actionX - 3, y, actionX - 2, y + height, UiTheme.BORDER);
+
+		List<String> selected = selectedIds.get();
+		int rows = visibleRows(height);
+		scrollOffset = clampScroll(scrollOffset, filteredEntries.size(), height);
+		for (int row = 0; row < rows; row++) {
+			int index = scrollOffset + row;
+			if (index >= filteredEntries.size()) {
+				break;
+			}
+			EspTargetFilter.Entry entry = filteredEntries.get(index);
+			int rowY = y + HEADER_HEIGHT + row * ROW_HEIGHT;
+			boolean isSelected = selected.contains(entry.id());
+			boolean hovered = mouseX >= x && mouseX < x + width && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
+			int background = isSelected ? 0xFF123B3D : hovered ? UiTheme.BUTTON_HOVER : UiTheme.BUTTON;
+			graphics.fill(x + 1, rowY, x + width - 1, rowY + ROW_HEIGHT, background);
+			graphics.fill(x + 1, rowY + ROW_HEIGHT - 1, x + width - 1, rowY + ROW_HEIGHT, UiTheme.BORDER);
+			int textY = rowY + (ROW_HEIGHT - font.lineHeight) / 2;
+			drawText(graphics, entry.name(), x + 6, textY, nameWidth - 12,
+					isSelected ? UiTheme.GREEN : UiTheme.TEXT);
+			drawText(graphics, entry.id(), idX + 6, textY, actionX - idX - 12, UiTheme.MUTED);
+			drawTranslatedText(graphics,
+					isSelected ? "menu.shaderzen.esp_remove_short" : "menu.shaderzen.esp_add_short",
+					actionX + 6,
+					textY,
+					actionWidth - 12,
+					isSelected ? UiTheme.GREEN : UiTheme.ACCENT_BRIGHT
+			);
+		}
+		if (filteredEntries.isEmpty() && height > HEADER_HEIGHT) {
+			drawTranslatedText(graphics, "menu.shaderzen.esp_no_results", x + 8, y + HEADER_HEIGHT + 8,
+					width - 16, UiTheme.MUTED);
+		}
+		drawScrollBar(graphics, x, y, width, height, rows);
+	}
+
+	private void drawScrollBar(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int rows) {
+		int maximum = maxScroll(filteredEntries.size(), height);
+		if (maximum <= 0 || rows <= 0) {
+			return;
+		}
+		int trackY = y + HEADER_HEIGHT;
+		int trackHeight = Math.max(0, height - HEADER_HEIGHT);
+		int thumbHeight = Math.max(12, trackHeight * rows / filteredEntries.size());
+		int thumbY = trackY + (trackHeight - thumbHeight) * scrollOffset / maximum;
+		graphics.fill(x + width - 3, trackY, x + width, trackY + trackHeight, UiTheme.BORDER);
+		graphics.fill(x + width - 3, thumbY, x + width, thumbY + thumbHeight, UiTheme.ACCENT);
+	}
+
+	private void drawTranslatedText(GuiGraphicsExtractor graphics, String key, int x, int y, int width, int color) {
+		drawText(graphics, Component.translatable(key).getString(), x, y, width, color);
+	}
+
+	private void drawText(GuiGraphicsExtractor graphics, String text, int x, int y, int width, int color) {
+		if (width > 0) {
+			graphics.text(font, font.plainSubstrByWidth(text, width), x, y, color);
+		}
+	}
+
+	@Override
+	public void onClick(MouseButtonEvent event, boolean doubleClick) {
+		int index = rowIndex(event.y(), getY(), getHeight(), scrollOffset, filteredEntries.size());
+		if (index >= 0) {
+			onToggle.accept(filteredEntries.get(index).id());
+		}
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+		if (!active || !visible || vertical == 0.0 || !isMouseOver(mouseX, mouseY)) {
+			return false;
+		}
+		int direction = vertical > 0.0 ? -2 : 2;
+		scrollOffset = clampScroll(scrollOffset + direction, filteredEntries.size(), getHeight());
+		return true;
+	}
+
+	@Override
+	protected void updateWidgetNarration(NarrationElementOutput narration) {
+		defaultButtonNarrationText(narration);
+	}
+
+	static int visibleRows(int height) {
+		return Math.max(0, height - HEADER_HEIGHT) / ROW_HEIGHT;
+	}
+
+	static int maxScroll(int resultCount, int height) {
+		return Math.max(0, resultCount - visibleRows(height));
+	}
+
+	static int clampScroll(int scroll, int resultCount, int height) {
+		return Math.max(0, Math.min(scroll, maxScroll(resultCount, height)));
+	}
+
+	static int rowIndex(double mouseY, int tableY, int height, int scrollOffset, int resultCount) {
+		int relativeY = (int) Math.floor(mouseY - tableY) - HEADER_HEIGHT;
+		if (relativeY < 0) {
+			return -1;
+		}
+		int row = relativeY / ROW_HEIGHT;
+		if (row >= visibleRows(height)) {
+			return -1;
+		}
+		int index = scrollOffset + row;
+		return index >= 0 && index < resultCount ? index : -1;
+	}
+
+	private static int actionWidth(int width) {
+		return Math.max(1, Math.min(110, width / 4));
+	}
+}

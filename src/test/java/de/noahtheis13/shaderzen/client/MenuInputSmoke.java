@@ -78,8 +78,8 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("auto_attack") == 3, "Kill Aura detail includes range and CPS");
 		require(ShaderZenMenuScreen.detailRows("aim_assist") == 3, "Aim Assist detail includes range and strength");
 		require(ShaderZenMenuScreen.detailRows("hitbox_size") == 3, "Hitbox detail includes height and width");
-		require(ShaderZenMenuScreen.detailRows("entity_esp") == 8, "Entity ESP detail includes all target settings");
-		require(ShaderZenMenuScreen.detailRows("block_esp") == 8, "Block ESP detail includes all target settings");
+		require(ShaderZenMenuScreen.detailRows("entity_esp") == 7, "Entity ESP detail includes searchable targets");
+		require(ShaderZenMenuScreen.detailRows("block_esp") == 7, "Block ESP detail includes searchable targets");
 		require(ShaderZenMenuScreen.detailRows("xray") == 3, "XRay detail includes its block list");
 		require(ShaderZenMenuScreen.detailRows("auto_craft") == 4, "AutoCraft detail includes interval and recipe");
 		require(ShaderZenMenuScreen.parseRgb("#12aBcF") == 0x12ABCf, "Parse custom ESP color");
