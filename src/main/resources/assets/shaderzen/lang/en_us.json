@@ -66,6 +66,7 @@
 	"menu.shaderzen.tab.esp": "ESP",
 	"menu.shaderzen.tab.blocks": "XRay",
 	"menu.shaderzen.close": "Close",
+	"menu.shaderzen.back": "Back",
 	"menu.shaderzen.panic": "PANIC",
 	"menu.shaderzen.on": "ON",
 	"menu.shaderzen.off": "OFF",
@@ -209,7 +210,8 @@
 	"menu.shaderzen.active_count": "%s / %s active",
 	"menu.shaderzen.footer_hint": "F6: Close  •  M: Toggle selection",
 	"menu.shaderzen.scroll_hint": "Scroll",
-	"menu.shaderzen.description.features": "All cheats at a glance – green means active.",
+	"menu.shaderzen.description.features": "Click a cheat for details; ON/OFF toggles it directly.",
+	"menu.shaderzen.description.feature_detail": "Toggle the cheat and adjust its settings.",
 	"menu.shaderzen.description.values": "Adjust values and apply them immediately.",
 	"menu.shaderzen.description.esp": "Select and color individual entities and blocks.",
 	"menu.shaderzen.description.blocks": "Manage XRay targets centrally.",
@@ -225,5 +227,6 @@
 	"menu.shaderzen.section.aim": "AIM ASSIST",
 	"menu.shaderzen.section.entity_esp": "ENTITY ESP",
 	"menu.shaderzen.section.block_esp": "BLOCK ESP",
-	"menu.shaderzen.section.blocks": "XRAY BLOCK LIST"
+	"menu.shaderzen.section.blocks": "XRAY BLOCK LIST",
+	"menu.shaderzen.section.settings": "CHEAT SETTINGS"
 }

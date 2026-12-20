@@ -18,7 +18,7 @@ Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält sechs Reiter:
 5. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoGap, Anti Hunger, No Fog, AutoRespawn, AntiAFK, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
 6. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
-Das **RustPerf Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → RustPerf** geändert werden.
+Das **RustPerf Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Ein Klick auf den **Namen eines Cheats** öffnet seine eigene Detailseite mit AN/AUS-Schalter und allen zugehörigen Einstellungen; über **Zurück** kehrt das Menü zur vorherigen Seite und Scrollposition zurück. Der kleine **AN/AUS-Button** direkt in der Cheat-Zeile schaltet weiterhin ohne Umweg um. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → RustPerf** geändert werden.
 
 Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integrierte Server. Ein Welt- oder Spielerwechsel, der Menü-Panik-Button und das Schließen der Mod verwerfen die gespeicherte Auswahl. Sind beim nächsten `M` manuell andere Funktionen aktiv, wird stattdessen diese neue aktuelle Auswahl gespeichert und deaktiviert. Ohne gespeicherte Auswahl zeigt `M` nur einen Hinweis an.
 

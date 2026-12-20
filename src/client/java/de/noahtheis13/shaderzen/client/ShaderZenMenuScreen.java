@@ -3,8 +3,10 @@ package de.noahtheis13.shaderzen.client;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -42,10 +44,14 @@ public final class ShaderZenMenuScreen extends Screen {
 	private final Identifier initialEntityId;
 	private final Identifier initialBlockId;
 	private final List<Card> cards = new ArrayList<>();
+	private final Map<String, FeatureControl> featureControls = new HashMap<>();
 	private final List<Renderable> contentRenderables = new ArrayList<>();
 	private final List<Renderable> chromeRenderables = new ArrayList<>();
 	private final List<GuiEventListener> contentListeners = new ArrayList<>();
 	private int page;
+	private String selectedFeature;
+	private int returnPage;
+	private int returnScroll;
 	private EditBox entityEspColorEditor;
 	private EditBox blockEspColorEditor;
 	private EditBox entityEspEditor;
@@ -112,7 +118,9 @@ public final class ShaderZenMenuScreen extends Screen {
 		blockListEditor = null;
 		recipeEditor = null;
 		buildSidebar();
-		if (page == 0) {
+		if (selectedFeature != null) {
+			buildFeatureDetailPage();
+		} else if (page == 0) {
 			buildFeaturePage();
 		} else if (page == 1) {
 			buildValuePage();
@@ -307,8 +315,14 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void drawPageHeading(GuiGraphicsExtractor graphics) {
-		Component heading = Component.translatable("menu.shaderzen.tab." + TABS[page]);
-		Component description = Component.translatable("menu.shaderzen.description." + TABS[page]);
+		Component heading = selectedFeature == null
+				? Component.translatable("menu.shaderzen.tab." + TABS[page])
+				: Component.translatable("feature.shaderzen." + selectedFeature);
+		Component description = Component.translatable(
+				selectedFeature == null
+						? "menu.shaderzen.description." + TABS[page]
+						: "menu.shaderzen.description.feature_detail"
+		);
 		Component hint = Component.translatable("menu.shaderzen.scroll_hint");
 		int hintWidth = maxScrollOffset() > 0 ? font.width(hint) + 8 : 0;
 		graphics.text(
@@ -473,6 +487,211 @@ public final class ShaderZenMenuScreen extends Screen {
 		minecraft.gui.setScreen(null);
 	}
 
+	private void buildFeatureDetailPage() {
+		FeatureControl control = featureControls.get(selectedFeature);
+		if (control == null) {
+			throw new IllegalStateException("Unknown cheat detail: " + selectedFeature);
+		}
+		int y = pageY();
+		addContentButton(
+				contentX,
+				y,
+				Math.min(140, contentWidth),
+				"menu.shaderzen.back",
+				UiButton.Style.GHOST,
+				this::closeFeature
+		);
+		int cardY = y + ROW_HEIGHT + ROW_GAP;
+		addCard(contentX, cardY, contentWidth, detailRows(selectedFeature), "menu.shaderzen.section.settings");
+		addToggleControl(
+				contentX,
+				rowY(cardY, 0),
+				contentWidth,
+				selectedFeature,
+				control.flag(),
+				control.toggle(),
+				false
+		);
+		buildDetailSettings(cardY);
+	}
+
+	static int detailRows(String feature) {
+		return switch (feature) {
+			case "entity_esp", "block_esp" -> 8;
+			case "auto_craft" -> 4;
+			case "xray", "auto_attack", "aim_assist" -> 3;
+			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
+					"auto_eat", "auto_gap", "auto_totem", "hitbox_size" -> 2;
+			case "fly", "fullbright", "noclip", "no_fall", "auto_sprint", "auto_crit",
+					"auto_breach_swap", "auto_mace", "no_fog", "inv_move", "anti_hunger",
+					"auto_respawn", "anti_afk", "auto_stun_slam" -> 1;
+			default -> throw new IllegalArgumentException("Unknown cheat detail: " + feature);
+		};
+	}
+
+	private void buildDetailSettings(int cardY) {
+		switch (selectedFeature) {
+			case "speed" -> addValueAt(contentX, rowY(cardY, 1), contentWidth, "speed",
+					() -> format(controller.speedMultiplier(), 1), () -> {
+						config.cycleSpeedLevel();
+						controller.settingsChanged(minecraft);
+					});
+			case "reach" -> addValueAt(contentX, rowY(cardY, 1), contentWidth, "reach",
+					() -> format(config.reachMultiplier(), 2), () -> {
+						config.cycleReachLevel();
+						controller.settingsChanged(minecraft);
+					});
+			case "fast_break" -> addValueAt(contentX, rowY(cardY, 1), contentWidth, "fast_break",
+					() -> format(config.fastBreakMultiplier(), 1), () -> {
+						config.cycleFastBreakLevel();
+						controller.settingsChanged(minecraft);
+					});
+			case "high_jump" -> addValueAt(contentX, rowY(cardY, 1), contentWidth, "high_jump",
+					() -> format(config.highJumpMultiplier(), 2), () -> {
+						config.cycleHighJumpLevel();
+						controller.settingsChanged(minecraft);
+					});
+			case "step" -> addValueAt(contentX, rowY(cardY, 1), contentWidth, "step",
+					() -> format(config.stepHeightBlocks(), 1), () -> {
+						config.cycleStepHeight();
+						controller.settingsChanged(minecraft);
+					});
+			case "fake_lag" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "fake_lag_ticks",
+					CheatConfig.FAKE_LAG_TICKS_MIN, CheatConfig.FAKE_LAG_TICKS_MAX, config.fakeLagTicks(), value -> {
+						config.setFakeLagTicks(value);
+						controller.settingsChanged(minecraft);
+					});
+			case "auto_click" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_click_cps",
+					CheatConfig.AUTO_CLICK_CPS_MIN, CheatConfig.AUTO_CLICK_CPS_MAX, config.autoClickCps(), value -> {
+						config.setAutoClickCps(value);
+						controller.settingsChanged(minecraft);
+					});
+			case "auto_attack" -> {
+				addValueAt(contentX, rowY(cardY, 1), contentWidth, "auto_attack_range",
+						() -> format(config.autoAttackRange(), 0), () -> {
+							config.cycleAutoAttackRange();
+							controller.settingsChanged(minecraft);
+						});
+				addRangeAt(contentX, rowY(cardY, 2), contentWidth, "auto_attack_cps",
+						CheatConfig.AUTO_ATTACK_CPS_MIN, CheatConfig.AUTO_ATTACK_CPS_MAX, config.autoAttackCps(), value -> {
+							config.setAutoAttackCps(value);
+							controller.settingsChanged(minecraft);
+						});
+			}
+			case "auto_eat" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_eat_food",
+					CheatConfig.AUTO_EAT_FOOD_MIN, CheatConfig.AUTO_EAT_FOOD_MAX, config.autoEatFoodLevel(), value -> {
+						config.setAutoEatFoodLevel(value);
+						controller.settingsChanged(minecraft);
+					});
+			case "auto_gap" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_gap_health",
+					CheatConfig.AUTO_GAP_HEALTH_MIN, CheatConfig.AUTO_GAP_HEALTH_MAX, config.autoGapHealth(), value -> {
+						config.setAutoGapHealth(value);
+						controller.settingsChanged(minecraft);
+					});
+			case "auto_totem" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_totem_health",
+					CheatConfig.AUTO_TOTEM_HEALTH_MIN, CheatConfig.AUTO_TOTEM_HEALTH_MAX,
+					(int) config.autoTotemHealth(), value -> {
+						config.setAutoTotemHealth(value);
+						controller.settingsChanged(minecraft);
+					});
+			case "hitbox_size" -> addValueAt(contentX, rowY(cardY, 1), contentWidth, "hitbox_scale",
+					() -> format(config.hitboxScale(), 2), () -> {
+						config.cycleHitboxScale();
+						controller.settingsChanged(minecraft);
+					});
+			case "aim_assist" -> {
+				addValueAt(contentX, rowY(cardY, 1), contentWidth, "aim_assist_range",
+						() -> format(config.aimAssistRange(), 0), () -> {
+							config.cycleAimAssistRange();
+							controller.settingsChanged(minecraft);
+						});
+				addValueAt(contentX, rowY(cardY, 2), contentWidth, "aim_assist_strength",
+						() -> format(config.aimAssistStrength() * 100.0F, 0), () -> {
+							config.cycleAimAssistStrength();
+							controller.settingsChanged(minecraft);
+						});
+			}
+			case "entity_esp" -> buildEspDetailSettings(cardY, true);
+			case "block_esp" -> buildEspDetailSettings(cardY, false);
+			case "xray" -> buildXrayDetailSettings(cardY);
+			case "auto_craft" -> buildAutoCraftDetailSettings(cardY);
+			default -> {
+			}
+		}
+	}
+
+	private void buildEspDetailSettings(int cardY, boolean entity) {
+		if (entity) {
+			addValueAt(contentX, rowY(cardY, 1), contentWidth, "entity_esp_range",
+					() -> format(config.entityEspRange(), 0), () -> {
+						config.cycleEntityEspRange();
+						controller.settingsChanged(minecraft);
+					});
+		} else {
+			addValueAt(contentX, rowY(cardY, 1), contentWidth, "block_esp_range",
+					() -> Integer.toString(config.blockEspRange()), () -> {
+						config.cycleBlockEspRange();
+						controller.settingsChanged(minecraft);
+					});
+		}
+		addColorValue(contentX, cardY, 2, entity, contentWidth);
+		addColorEditor(contentX, cardY, entity, contentWidth);
+		addContentButton(contentX, rowY(cardY, 4), contentWidth,
+				entity ? "menu.shaderzen.esp_add_entity" : "menu.shaderzen.esp_add_block",
+				UiButton.Style.PRIMARY, () -> {
+					if (entity) {
+						updateTargetedEntity(true);
+					} else {
+						updateTargetedBlock(true);
+					}
+				});
+		addContentButton(contentX, rowY(cardY, 5), contentWidth,
+				entity ? "menu.shaderzen.esp_remove_entity" : "menu.shaderzen.esp_remove_block",
+				UiButton.Style.GHOST, () -> {
+					if (entity) {
+						updateTargetedEntity(false);
+					} else {
+						updateTargetedBlock(false);
+					}
+				});
+		EditBox editor = createEspEditor(
+				contentX,
+				cardY,
+				entity ? config.entityEspEntityIds() : config.blockEspBlockIds(),
+				entity ? "menu.shaderzen.esp_entity_list" : "menu.shaderzen.esp_block_list",
+				contentWidth
+		);
+		if (entity) {
+			entityEspEditor = editor;
+		} else {
+			blockEspEditor = editor;
+		}
+		addContentButton(contentX, rowY(cardY, 7), contentWidth, "menu.shaderzen.save_list",
+				UiButton.Style.PRIMARY, entity ? this::saveEntityEspList : this::saveBlockEspList);
+	}
+
+	private void buildXrayDetailSettings(int cardY) {
+		blockListEditor = createBlockListEditor(contentX, rowY(cardY, 1), contentWidth);
+		int buttonY = rowY(cardY, 2);
+		int firstWidth = Math.max(1, (contentWidth - 6) / 2);
+		addContentButton(contentX, buttonY, firstWidth, "menu.shaderzen.save_list",
+				UiButton.Style.PRIMARY, this::saveBlockList);
+		addContentButton(contentX + firstWidth + 6, buttonY, Math.max(1, contentWidth - firstWidth - 6),
+				"menu.shaderzen.reset_list", UiButton.Style.GHOST, this::resetBlockList);
+	}
+
+	private void buildAutoCraftDetailSettings(int cardY) {
+		addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_craft_interval",
+				CheatConfig.AUTO_CRAFT_INTERVAL_MIN, CheatConfig.AUTO_CRAFT_INTERVAL_MAX,
+				config.autoCraftIntervalTicks(), value -> {
+					config.setAutoCraftIntervalTicks(value);
+					controller.settingsChanged(minecraft);
+				});
+		recipeEditor = createRecipeEditor(contentX, rowY(cardY, 2), contentWidth);
+		addContentButton(contentX, rowY(cardY, 3), contentWidth, "menu.shaderzen.save_recipe",
+				UiButton.Style.PRIMARY, this::saveRecipe);
+	}
+
 	private void buildFeaturePage() {
 		int y = pageY();
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
@@ -595,19 +814,11 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 6, "anti_afk", NativeCheatState.ANTI_AFK_ENABLED, controller::toggleAntiAfk);
 		int recipeY = rightY + cardHeight(7) + ROW_GAP;
 		addCardWithHeight(contentX, recipeY, contentWidth, 88, "menu.shaderzen.section.recipe");
-		recipeEditor = new EditBox(
-				font,
+		recipeEditor = createRecipeEditor(
 				contentX + 12,
 				recipeY + CARD_HEADER,
-				Math.max(1, contentWidth - 24),
-				ROW_HEIGHT,
-				Component.translatable("menu.shaderzen.recipe_label")
+				Math.max(1, contentWidth - 24)
 		);
-		recipeEditor.setMaxLength(256);
-		recipeEditor.setHint(Component.translatable("menu.shaderzen.recipe_hint"));
-		recipeEditor.setValue(config.autoCraftRecipe());
-		recipeEditor.setTextColor(UiTheme.TEXT);
-		addContentWidget(recipeEditor);
 		addContentButton(
 				contentX + 12,
 				recipeY + CARD_HEADER + ROW_HEIGHT + ROW_GAP,
@@ -650,10 +861,10 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleBlockEspRange();
 			controller.settingsChanged(minecraft);
 		});
-		addColorValue(left, y, 2, true);
-		addColorValue(right, rightY, 2, false);
-		addColorEditor(left, y, true);
-		addColorEditor(right, rightY, false);
+		addColorValue(left, y, 2, true, columnWidth);
+		addColorValue(right, rightY, 2, false, columnWidth);
+		addColorEditor(left, y, true, columnWidth);
+		addColorEditor(right, rightY, false, columnWidth);
 		addContentButton(
 				left,
 				rowY(y, 4),
@@ -686,8 +897,10 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.GHOST,
 				() -> updateTargetedBlock(false)
 		);
-		entityEspEditor = createEspEditor(left, y, config.entityEspEntityIds(), "menu.shaderzen.esp_entity_list");
-		blockEspEditor = createEspEditor(right, rightY, config.blockEspBlockIds(), "menu.shaderzen.esp_block_list");
+		entityEspEditor = createEspEditor(
+				left, y, config.entityEspEntityIds(), "menu.shaderzen.esp_entity_list", columnWidth);
+		blockEspEditor = createEspEditor(
+				right, rightY, config.blockEspBlockIds(), "menu.shaderzen.esp_block_list", columnWidth);
 		addContentButton(
 				left,
 				rowY(y, 7),
@@ -706,12 +919,12 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 	}
 
-	private EditBox createEspEditor(int x, int cardY, List<String> identifiers, String labelKey) {
+	private EditBox createEspEditor(int x, int cardY, List<String> identifiers, String labelKey, int width) {
 		EditBox editor = new EditBox(
 				font,
 				x,
 				rowY(cardY, 6),
-				columnWidth,
+				width,
 				ROW_HEIGHT,
 				Component.translatable(labelKey)
 		);
@@ -723,14 +936,14 @@ public final class ShaderZenMenuScreen extends Screen {
 		return editor;
 	}
 
-	private void addColorValue(int x, int cardY, int row, boolean entity) {
+	private void addColorValue(int x, int cardY, int row, boolean entity, int width) {
 		int color = entity ? config.entityEspColor() : config.blockEspColor();
 		String value = String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
 		addContentWidget(new UiButton(
 				font,
 				x,
 				rowY(cardY, row),
-				columnWidth,
+				width,
 				ROW_HEIGHT,
 				Component.translatable("value.shaderzen.esp_color"),
 				Component.literal(value),
@@ -748,10 +961,10 @@ public final class ShaderZenMenuScreen extends Screen {
 		));
 	}
 
-	private void addColorEditor(int x, int cardY, boolean entity) {
+	private void addColorEditor(int x, int cardY, boolean entity, int width) {
 		int color = entity ? config.entityEspColor() : config.blockEspColor();
-		int buttonWidth = Math.max(40, Math.min(72, columnWidth / 3));
-		int editorWidth = Math.max(1, columnWidth - buttonWidth - 6);
+		int buttonWidth = Math.max(40, Math.min(72, width / 3));
+		int editorWidth = Math.max(1, width - buttonWidth - 6);
 		EditBox editor = new EditBox(
 				font,
 				x,
@@ -906,19 +1119,11 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildBlockListPage() {
 		int y = pageY();
 		addCardWithHeight(contentX, y, contentWidth, 140, "menu.shaderzen.section.blocks");
-		blockListEditor = new EditBox(
-				font,
+		blockListEditor = createBlockListEditor(
 				contentX + 12,
 				y + CARD_HEADER,
-				Math.max(1, contentWidth - 24),
-				ROW_HEIGHT,
-				Component.translatable("menu.shaderzen.block_list")
+				Math.max(1, contentWidth - 24)
 		);
-		blockListEditor.setMaxLength(32767);
-		blockListEditor.setHint(Component.translatable("menu.shaderzen.list_hint"));
-		blockListEditor.setValue(String.join(", ", config.xrayBlockIds()));
-		blockListEditor.setTextColor(UiTheme.TEXT);
-		addContentWidget(blockListEditor);
 		int buttonY = y + 86;
 		int firstWidth = Math.max(1, (contentWidth - 30) / 2);
 		addContentButton(contentX + 12, buttonY, firstWidth, "menu.shaderzen.save_list", UiButton.Style.PRIMARY, this::saveBlockList);
@@ -928,14 +1133,50 @@ public final class ShaderZenMenuScreen extends Screen {
 				Math.max(1, contentWidth - 24 - firstWidth - 6),
 				"menu.shaderzen.reset_list",
 				UiButton.Style.GHOST,
-				() -> {
-					config.resetXrayBlockIds();
-					controller.settingsChanged(minecraft);
-					listStatus = Component.translatable("menu.shaderzen.list_reset");
-					listStatusColor = UiTheme.GREEN;
-					rebuildWidgets();
-				}
+				this::resetBlockList
 		);
+	}
+
+	private EditBox createRecipeEditor(int x, int y, int width) {
+		EditBox editor = new EditBox(
+				font,
+				x,
+				y,
+				width,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.recipe_label")
+		);
+		editor.setMaxLength(256);
+		editor.setHint(Component.translatable("menu.shaderzen.recipe_hint"));
+		editor.setValue(config.autoCraftRecipe());
+		editor.setTextColor(UiTheme.TEXT);
+		addContentWidget(editor);
+		return editor;
+	}
+
+	private EditBox createBlockListEditor(int x, int y, int width) {
+		EditBox editor = new EditBox(
+				font,
+				x,
+				y,
+				width,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.block_list")
+		);
+		editor.setMaxLength(32767);
+		editor.setHint(Component.translatable("menu.shaderzen.list_hint"));
+		editor.setValue(String.join(", ", config.xrayBlockIds()));
+		editor.setTextColor(UiTheme.TEXT);
+		addContentWidget(editor);
+		return editor;
+	}
+
+	private void resetBlockList() {
+		config.resetXrayBlockIds();
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable("menu.shaderzen.list_reset");
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
 	}
 
 	private void saveRecipe() {
@@ -964,15 +1205,45 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void addToggle(int x, int cardY, int row, String feature, long flag, Consumer<Minecraft> toggle) {
-		boolean enabled = (controller.flags() & flag) != 0;
+		featureControls.put(feature, new FeatureControl(flag, toggle));
+		int gap = Math.min(6, Math.max(0, columnWidth - 2));
+		int toggleWidth = Math.max(1, Math.min(58, (columnWidth - gap) / 3));
+		int settingsWidth = Math.max(1, columnWidth - gap - toggleWidth);
+		int y = rowY(cardY, row);
 		addContentWidget(new UiButton(
 				font,
 				x,
-				rowY(cardY, row),
-				columnWidth,
+				y,
+				settingsWidth,
 				ROW_HEIGHT,
 				Component.translatable("feature.shaderzen." + feature),
-				Component.translatable(enabled ? "menu.shaderzen.on" : "menu.shaderzen.off"),
+				Component.literal(">"),
+				UiButton.Style.VALUE,
+				false,
+				() -> openFeature(feature)
+		));
+		addToggleControl(x + settingsWidth + gap, y, toggleWidth, feature, flag, toggle, true);
+	}
+
+	private void addToggleControl(
+			int x,
+			int y,
+			int width,
+			String feature,
+			long flag,
+			Consumer<Minecraft> toggle,
+			boolean compact
+	) {
+		boolean enabled = (controller.flags() & flag) != 0;
+		Component state = Component.translatable(enabled ? "menu.shaderzen.on" : "menu.shaderzen.off");
+		addContentWidget(new UiButton(
+				font,
+				x,
+				y,
+				width,
+				ROW_HEIGHT,
+				compact ? state : Component.translatable("feature.shaderzen." + feature),
+				compact ? null : state,
 				UiButton.Style.TOGGLE,
 				enabled,
 				() -> {
@@ -1002,11 +1273,24 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void addRange(int x, int cardY, int row, String setting, int min, int max, int value, IntConsumer onChange) {
+		addRangeAt(x, rowY(cardY, row), columnWidth, setting, min, max, value, onChange);
+	}
+
+	private void addRangeAt(
+			int x,
+			int y,
+			int width,
+			String setting,
+			int min,
+			int max,
+			int value,
+			IntConsumer onChange
+	) {
 		addContentWidget(new IntRangeSlider(
 				font,
 				x,
-				rowY(cardY, row),
-				columnWidth,
+				y,
+				width,
 				ROW_HEIGHT,
 				setting,
 				min,
@@ -1017,11 +1301,15 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void addValue(int x, int cardY, int row, String setting, Supplier<String> value, Runnable cycle) {
+		addValueAt(x, rowY(cardY, row), columnWidth, setting, value, cycle);
+	}
+
+	private void addValueAt(int x, int y, int width, String setting, Supplier<String> value, Runnable cycle) {
 		addContentWidget(new UiButton(
 				font,
 				x,
-				rowY(cardY, row),
-				columnWidth,
+				y,
+				width,
 				ROW_HEIGHT,
 				Component.translatable("value.shaderzen." + setting),
 				Component.literal(value.get()),
@@ -1062,9 +1350,31 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void setPage(int newPage) {
 		page = newPage;
+		selectedFeature = null;
 		scrollOffset = 0;
 		listStatus = null;
 		rebuildWidgets();
+	}
+
+	private void openFeature(String feature) {
+		returnPage = page;
+		returnScroll = scrollOffset;
+		selectedFeature = feature;
+		scrollOffset = 0;
+		listStatus = null;
+		rebuildWidgets();
+	}
+
+	private void closeFeature() {
+		page = returnPage;
+		selectedFeature = null;
+		scrollOffset = 0;
+		listStatus = null;
+		rebuildWidgets();
+		scrollOffset = clampScrollOffset(returnScroll, contentExtent, viewportHeight());
+		if (scrollOffset != 0) {
+			rebuildWidgets();
+		}
 	}
 
 	private static String format(float value, int decimals) {
@@ -1072,5 +1382,8 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private record Card(int x, int y, int width, int height, String titleKey) {
+	}
+
+	private record FeatureControl(long flag, Consumer<Minecraft> toggle) {
 	}
 }

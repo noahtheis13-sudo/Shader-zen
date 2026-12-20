@@ -89,9 +89,14 @@ final class UiButton extends AbstractButton {
 		}
 		int textY = y + (height - font.lineHeight) / 2;
 		int trailingWidth = trailing == null ? 0 : font.width(trailing);
-		int labelWidth = Math.max(1, width - 20 - trailingWidth - (trailing == null ? 0 : 8));
+		int labelPadding = style == Style.TOGGLE && trailing == null ? 8 : 20;
+		int labelWidth = Math.max(1, width - labelPadding - trailingWidth - (trailing == null ? 0 : 8));
 		String label = font.plainSubstrByWidth(getMessage().getString(), labelWidth);
-		graphics.text(font, label, x + 10, textY, textColor());
+		if (style == Style.TOGGLE && trailing == null) {
+			graphics.centeredText(font, label, x + width / 2, textY, textColor());
+		} else {
+			graphics.text(font, label, x + 10, textY, textColor());
+		}
 		if (trailing != null) {
 			graphics.text(font, trailing, x + width - 10 - trailingWidth, textY, trailingColor());
 		}

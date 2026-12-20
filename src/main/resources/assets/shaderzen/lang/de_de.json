@@ -66,6 +66,7 @@
 	"menu.shaderzen.tab.esp": "ESP",
 	"menu.shaderzen.tab.blocks": "XRay",
 	"menu.shaderzen.close": "Schließen",
+	"menu.shaderzen.back": "Zurück",
 	"menu.shaderzen.panic": "PANIK",
 	"menu.shaderzen.on": "AN",
 	"menu.shaderzen.off": "AUS",
@@ -209,7 +210,8 @@
 	"menu.shaderzen.active_count": "%s / %s aktiv",
 	"menu.shaderzen.footer_hint": "F6: Schließen  •  M: Auswahl an/aus",
 	"menu.shaderzen.scroll_hint": "Scrollen",
-	"menu.shaderzen.description.features": "Alle Cheats auf einen Blick – grün ist aktiv.",
+	"menu.shaderzen.description.features": "Klicke auf einen Cheat für Details; AN/AUS schaltet direkt um.",
+	"menu.shaderzen.description.feature_detail": "Cheat umschalten und seine Einstellungen anpassen.",
 	"menu.shaderzen.description.values": "Werte direkt anpassen und sofort anwenden.",
 	"menu.shaderzen.description.esp": "Entity und Block einzeln auswählen und einfärben.",
 	"menu.shaderzen.description.blocks": "XRay-Ziele zentral verwalten.",
@@ -225,5 +227,6 @@
 	"menu.shaderzen.section.aim": "AIM ASSIST",
 	"menu.shaderzen.section.entity_esp": "ENTITY ESP",
 	"menu.shaderzen.section.block_esp": "BLOCK ESP",
-	"menu.shaderzen.section.blocks": "XRAY-BLOCKLISTE"
+	"menu.shaderzen.section.blocks": "XRAY-BLOCKLISTE",
+	"menu.shaderzen.section.settings": "CHEAT-EINSTELLUNGEN"
 }
