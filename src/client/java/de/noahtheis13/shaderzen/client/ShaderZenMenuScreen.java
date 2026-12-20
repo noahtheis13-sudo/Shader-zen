@@ -69,7 +69,12 @@ public final class ShaderZenMenuScreen extends Screen {
 	private MultiLineEditBox espBulkEditor;
 	private EditBox espTargetSearchEditor;
 	private EspTargetTable espTargetTable;
+	private UiButton espActiveListButton;
+	private UiButton espRemoveFilteredButton;
+	private List<EspTargetFilter.Entry> espActiveEntries = List.of();
 	private Boolean espTargetEntity;
+	private boolean espActiveList;
+	private int espActiveReturnScroll;
 	private String espEditTarget;
 	private int espOverrideReturnScroll;
 	private EditBox espOverrideColorEditor;
@@ -78,6 +83,8 @@ public final class ShaderZenMenuScreen extends Screen {
 	private boolean espOverrideRangeEnabled;
 	private String entityEspSearch = "";
 	private String blockEspSearch = "";
+	private String entityEspActiveSearch = "";
+	private String blockEspActiveSearch = "";
 	private EditBox blockListEditor;
 	private EditBox recipeEditor;
 	private EditBox cheatSearchEditor;
@@ -149,6 +156,9 @@ public final class ShaderZenMenuScreen extends Screen {
 		espBulkEditor = null;
 		espTargetSearchEditor = null;
 		espTargetTable = null;
+		espActiveListButton = null;
+		espRemoveFilteredButton = null;
+		espActiveEntries = List.of();
 		espOverrideColorEditor = null;
 		espOverrideRangeEditor = null;
 		blockListEditor = null;
@@ -159,6 +169,8 @@ public final class ShaderZenMenuScreen extends Screen {
 		if (espTargetEntity != null) {
 			if (espEditTarget != null) {
 				buildEspTargetOverridePage(espTargetEntity, espEditTarget);
+			} else if (espActiveList) {
+				buildEspActiveListPage(espTargetEntity);
 			} else {
 				buildEspTargetPage(espTargetEntity);
 			}
@@ -435,6 +447,9 @@ public final class ShaderZenMenuScreen extends Screen {
 			if (espEditTarget != null) {
 				heading = Component.translatable("menu.shaderzen.esp_override_title", espEditTarget);
 				description = Component.translatable("menu.shaderzen.description.esp_override");
+			} else if (espActiveList) {
+				heading = Component.translatable("menu.shaderzen.esp_active_title", currentEspTargets(espTargetEntity).size());
+				description = Component.translatable("menu.shaderzen.description.esp_active");
 			} else {
 				heading = Component.translatable(espTargetEntity
 						? "menu.shaderzen.esp_entity_targets"
@@ -1341,11 +1356,25 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspTargetPage(boolean entity) {
 		int y = pageY();
-		int backWidth = Math.min(140, Math.max(1, (contentWidth - 6) / 2));
-		int clearWidth = Math.min(160, Math.max(1, contentWidth - backWidth - 6));
-		addContentButton(contentX, y, backWidth, "menu.shaderzen.back",
+		int buttonWidth = Math.max(1, (contentWidth - ROW_GAP * 2) / 3);
+		int activeX = contentX + buttonWidth + ROW_GAP;
+		int clearX = activeX + buttonWidth + ROW_GAP;
+		int clearWidth = Math.max(1, contentX + contentWidth - clearX);
+		addContentButton(contentX, y, buttonWidth, "menu.shaderzen.back",
 				UiButton.Style.GHOST, this::closeEspTargets);
-		addContentButton(contentX + contentWidth - clearWidth, y, clearWidth, "menu.shaderzen.esp_clear",
+		espActiveListButton = addContentWidget(new UiButton(
+				font,
+				activeX,
+				y,
+				buttonWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.esp_active_list", currentEspTargets(entity).size()),
+				null,
+				UiButton.Style.PRIMARY,
+				false,
+				() -> openEspActiveList(entity)
+		));
+		addContentButton(clearX, y, clearWidth, "menu.shaderzen.esp_clear",
 				UiButton.Style.GHOST, () -> clearEspTargets(entity));
 		int cardY = y + ROW_HEIGHT + ROW_GAP;
 		int cardHeight = Math.max(300, viewportBottom() - cardY);
@@ -1450,6 +1479,79 @@ public final class ShaderZenMenuScreen extends Screen {
 		espTargetSearchEditor.setResponder(value -> {
 			setEspSearch(entity, value);
 			table.setQuery(value);
+		});
+		addContentWidget(espTargetSearchEditor);
+	}
+
+	private void buildEspActiveListPage(boolean entity) {
+		int y = pageY();
+		int backWidth = Math.min(140, Math.max(1, (contentWidth - ROW_GAP) / 2));
+		int clearWidth = Math.min(160, Math.max(1, contentWidth - backWidth - ROW_GAP));
+		addContentButton(contentX, y, backWidth, "menu.shaderzen.esp_all_targets",
+				UiButton.Style.GHOST, this::closeEspActiveList);
+		addContentButton(contentX + contentWidth - clearWidth, y, clearWidth, "menu.shaderzen.esp_clear",
+				UiButton.Style.GHOST, () -> clearEspTargets(entity));
+		int cardY = y + ROW_HEIGHT + ROW_GAP;
+		int cardHeight = Math.max(220, viewportBottom() - cardY);
+		addCardWithHeight(contentX, cardY, contentWidth, cardHeight, "menu.shaderzen.esp_active_card");
+		int editorX = contentX + 12;
+		int editorWidth = Math.max(1, contentWidth - 24);
+		espActiveEntries = EspActiveTargets.entries(
+				currentEspTargets(entity),
+				entity ? entityTargetEntries() : blockTargetEntries()
+		);
+		String query = espActiveSearch(entity);
+		int filteredCount = EspTargetFilter.filter(espActiveEntries, query).size();
+		int removeY = cardY + CARD_HEADER;
+		espRemoveFilteredButton = addContentWidget(new UiButton(
+				font,
+				editorX,
+				removeY,
+				editorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.esp_active_remove_filtered", filteredCount),
+				null,
+				UiButton.Style.GHOST,
+				false,
+				() -> removeFilteredEspTargets(entity)
+		));
+		updateEspRemoveFilteredButton(entity);
+		int searchY = removeY + ROW_HEIGHT + ROW_GAP;
+		espTargetSearchEditor = new UiEditBox(
+				font,
+				editorX,
+				searchY,
+				editorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.esp_active_card")
+		);
+		espTargetSearchEditor.setMaxLength(128);
+		espTargetSearchEditor.setHint(Component.translatable("menu.shaderzen.esp_active_search_hint"));
+		espTargetSearchEditor.setValue(query);
+		espTargetSearchEditor.setTextColor(UiTheme.TEXT);
+		int tableY = searchY + ROW_HEIGHT + ROW_GAP;
+		int tableHeight = Math.max(
+				EspTargetTable.HEADER_HEIGHT + EspTargetTable.ROW_HEIGHT,
+				cardHeight - (tableY - cardY) - CARD_PADDING
+		);
+		EspTargetTable table = new EspTargetTable(
+				font,
+				editorX,
+				tableY,
+				editorWidth,
+				tableHeight,
+				espActiveEntries,
+				() -> currentEspTargets(entity),
+				identifier -> toggleEspTarget(entity, identifier),
+				identifier -> openEspTargetOverride(entity, identifier),
+				query
+		);
+		espTargetTable = table;
+		addContentWidget(table);
+		espTargetSearchEditor.setResponder(value -> {
+			setEspActiveSearch(entity, value);
+			table.setQuery(value);
+			updateEspRemoveFilteredButton(entity);
 		});
 		addContentWidget(espTargetSearchEditor);
 	}
@@ -1658,17 +1760,53 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 	}
 
+	private String espActiveSearch(boolean entity) {
+		return entity ? entityEspActiveSearch : blockEspActiveSearch;
+	}
+
+	private void setEspActiveSearch(boolean entity, String value) {
+		if (entity) {
+			entityEspActiveSearch = value;
+		} else {
+			blockEspActiveSearch = value;
+		}
+	}
+
 	private void openEspTargets(boolean entity) {
 		returnScroll = scrollOffset;
 		espTargetEntity = entity;
+		espActiveList = false;
 		espEditTarget = null;
 		scrollOffset = 0;
 		listStatus = null;
 		rebuildWidgets();
 	}
 
+	private void openEspActiveList(boolean entity) {
+		espActiveReturnScroll = scrollOffset;
+		espTargetEntity = entity;
+		espActiveList = true;
+		espEditTarget = null;
+		scrollOffset = 0;
+		listStatus = null;
+		rebuildWidgets();
+	}
+
+	private void closeEspActiveList() {
+		espActiveList = false;
+		espEditTarget = null;
+		scrollOffset = 0;
+		listStatus = null;
+		rebuildWidgets();
+		scrollOffset = clampScrollOffset(espActiveReturnScroll, contentExtent, viewportHeight());
+		if (scrollOffset != 0) {
+			rebuildWidgets();
+		}
+	}
+
 	private void closeEspTargets() {
 		espTargetEntity = null;
+		espActiveList = false;
 		espEditTarget = null;
 		scrollOffset = 0;
 		listStatus = null;
@@ -1680,13 +1818,49 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void clearEspTargets(boolean entity) {
-		if (entity) {
-			config.setEntityEspEntityIds(List.of());
-		} else {
-			config.setBlockEspBlockIds(List.of());
-		}
+		setEspTargets(entity, List.of());
 		listStatus = Component.translatable("menu.shaderzen.esp_cleared");
 		listStatusColor = UiTheme.GREEN;
+		if (espActiveList) {
+			rebuildWidgets();
+		}
+	}
+
+	private void removeFilteredEspTargets(boolean entity) {
+		EspActiveTargets.Removal removal = EspActiveTargets.removeFiltered(
+				currentEspTargets(entity),
+				espActiveEntries,
+				espActiveSearch(entity)
+		);
+		if (removal.removed() == 0) {
+			listStatus = Component.translatable("menu.shaderzen.esp_active_empty");
+			listStatusColor = UiTheme.MUTED;
+			return;
+		}
+		setEspTargets(entity, removal.identifiers());
+		listStatus = Component.translatable("menu.shaderzen.esp_active_removed", removal.removed());
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
+	}
+
+	private void updateEspActiveListButton(boolean entity) {
+		if (espActiveListButton != null) {
+			espActiveListButton.setMessage(Component.translatable(
+					"menu.shaderzen.esp_active_list",
+					currentEspTargets(entity).size()
+			));
+		}
+	}
+
+	private void updateEspRemoveFilteredButton(boolean entity) {
+		if (espRemoveFilteredButton != null) {
+			int count = EspTargetFilter.filter(espActiveEntries, espActiveSearch(entity)).size();
+			espRemoveFilteredButton.setMessage(Component.translatable(
+					"menu.shaderzen.esp_active_remove_filtered",
+					count
+			));
+			espRemoveFilteredButton.active = count > 0;
+		}
 	}
 
 	private void updateManualEspTarget(boolean entity, boolean add) {
@@ -1715,6 +1889,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		} else {
 			config.setBlockEspBlockIds(identifiers);
 		}
+		updateEspActiveListButton(entity);
 	}
 
 	private void updateBulkEspTargets(boolean entity, boolean add) {
@@ -1769,6 +1944,12 @@ public final class ShaderZenMenuScreen extends Screen {
 				: (entity ? config.addEntityEspEntity(identifier) : config.addBlockEspBlock(identifier));
 		setEspStatus(espTargetStatusKey(!remove, changed), Identifier.parse(identifier),
 				changed ? UiTheme.GREEN : UiTheme.MUTED);
+		if (changed) {
+			updateEspActiveListButton(entity);
+			if (espActiveList) {
+				rebuildWidgets();
+			}
+		}
 	}
 
 	static String espTargetStatusKey(boolean add, boolean changed) {
@@ -2247,6 +2428,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		config.setLastMenuPage(newPage);
 		selectedFeature = null;
 		espTargetEntity = null;
+		espActiveList = false;
 		espEditTarget = null;
 		cheatSearchQuery = "";
 		scrollOffset = 0;
@@ -2262,6 +2444,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		returnPage = page;
 		returnScroll = scrollOffset;
 		espTargetEntity = null;
+		espActiveList = false;
 		espEditTarget = null;
 		selectedFeature = feature;
 		scrollOffset = 0;
@@ -2272,6 +2455,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void closeFeature() {
 		page = returnPage;
 		espTargetEntity = null;
+		espActiveList = false;
 		selectedFeature = null;
 		scrollOffset = 0;
 		listStatus = null;
