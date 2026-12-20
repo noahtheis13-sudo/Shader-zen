@@ -89,6 +89,13 @@ tasks.register('xrayTransferSmokeTest', JavaExec) {
 	mainClass = 'de.noahtheis13.shaderzen.client.XrayTransferSmoke'
 }
 
+tasks.register('recipeTransferSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.RecipeTransferSmoke'
+}
+
 tasks.register('masterToggleSmokeTest', JavaExec) {
 	group = 'verification'
 	dependsOn tasks.named('testClasses')
@@ -192,6 +199,13 @@ tasks.register('espTargetTemplatesSmokeTest', JavaExec) {
 	dependsOn tasks.named('testClasses')
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'de.noahtheis13.shaderzen.client.EspTargetTemplatesSmoke'
+}
+
+tasks.register('xrayTemplatesSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.XrayTemplatesSmoke'
 }
 
 tasks.register('cheatSearchSmokeTest', JavaExec) {
@@ -301,7 +315,8 @@ tasks.register('hitboxStateSmokeTest', JavaExec) {
 
 tasks.named('check') {
 	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest'), tasks.named('configSmokeTest'),
-			tasks.named('xrayTransferSmokeTest'), tasks.named('masterToggleSmokeTest'),
+			tasks.named('xrayTransferSmokeTest'), tasks.named('recipeTransferSmokeTest'),
+			tasks.named('masterToggleSmokeTest'),
 			tasks.named('multiplayerPolicySmokeTest'),
 			tasks.named('speedControllerSmokeTest'),
 			tasks.named('aimAssistMathSmokeTest'), tasks.named('freecamMathSmokeTest'), tasks.named('fakeLagSmokeTest'),
@@ -310,6 +325,7 @@ tasks.named('check') {
 			tasks.named('colorPaletteMathSmokeTest'),
 			tasks.named('profileStoreSmokeTest'), tasks.named('espMathSmokeTest'),
 			tasks.named('espTargetPresetSmokeTest'), tasks.named('espTargetTemplatesSmokeTest'),
+			tasks.named('xrayTemplatesSmokeTest'),
 			tasks.named('espTargetTableSmokeTest'), tasks.named('espTargetBulkSmokeTest'),
 			tasks.named('espTargetOverrideSmokeTest'), tasks.named('espEntityGroupSmokeTest'),
 			tasks.named('espBlockGroupSmokeTest'), tasks.named('espActiveTargetsSmokeTest'),

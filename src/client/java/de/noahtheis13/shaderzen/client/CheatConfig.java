@@ -139,6 +139,7 @@ public final class CheatConfig {
 	private String autoCraftRecipe;
 	private boolean hudEnabled;
 	private boolean coordsHudEnabled;
+	private boolean coordsHudShowDirection;
 	private boolean hudBackgroundEnabled;
 	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
@@ -871,6 +872,15 @@ public final class CheatConfig {
 		save();
 	}
 
+	public boolean coordsHudShowDirection() {
+		return coordsHudShowDirection;
+	}
+
+	public void toggleCoordsHudShowDirection() {
+		coordsHudShowDirection = !coordsHudShowDirection;
+		save();
+	}
+
 	public boolean hudBackgroundEnabled() {
 		return hudBackgroundEnabled;
 	}
@@ -1236,6 +1246,8 @@ public final class CheatConfig {
 		}
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
+		coordsHudShowDirection = !json.has("coordsHudShowDirection")
+				|| json.get("coordsHudShowDirection").getAsBoolean();
 		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
 				|| json.get("hudBackgroundEnabled").getAsBoolean();
 		hudBackgroundOpacity = loadedValue(
@@ -1333,6 +1345,7 @@ public final class CheatConfig {
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
+		json.addProperty("coordsHudShowDirection", coordsHudShowDirection);
 		json.addProperty("hudBackgroundEnabled", hudBackgroundEnabled);
 		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
@@ -1477,6 +1490,7 @@ public final class CheatConfig {
 		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
 		coordsHudEnabled = false;
+		coordsHudShowDirection = true;
 		hudBackgroundEnabled = true;
 		hudBackgroundOpacity = HUD_BACKGROUND_OPACITY_DEFAULT;
 		hudPositionIndex = 0;

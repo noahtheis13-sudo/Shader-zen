@@ -1,6 +1,7 @@
 package de.noahtheis13.shaderzen.client;
 
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -37,6 +38,17 @@ public final class ProfileStore {
 		}
 	}
 
+	public List<String> filterProfiles(String query) {
+		String normalizedQuery = EspTargetFilter.normalize(query);
+		List<String> profiles = listProfiles();
+		if (normalizedQuery.isEmpty()) {
+			return profiles;
+		}
+		return profiles.stream()
+				.filter(name -> EspTargetFilter.normalize(name).contains(normalizedQuery))
+				.toList();
+	}
+
 	public void saveProfile(String name, String json) throws IOException {
 		Files.createDirectories(directory);
 		Files.writeString(profilePath(name), json);
@@ -44,6 +56,16 @@ public final class ProfileStore {
 
 	public String loadProfile(String name) throws IOException {
 		return Files.readString(profilePath(name));
+	}
+
+	public void duplicateProfile(String sourceName, String newName) throws IOException {
+		String sourceNormalized = normalizeName(sourceName);
+		String newNormalized = normalizeName(newName);
+		String json = loadProfile(sourceNormalized);
+		if (Files.exists(profilePath(newNormalized))) {
+			throw new FileAlreadyExistsException(newNormalized);
+		}
+		saveProfile(newNormalized, json);
 	}
 
 	public boolean deleteProfile(String name) {

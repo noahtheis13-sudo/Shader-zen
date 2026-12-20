@@ -494,6 +494,7 @@ public final class CheatConfigSmoke {
 		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");
 		require(config.hudEnabled(), "Default HUD state");
 		require(!config.coordsHudEnabled(), "Default coords HUD state");
+		require(config.coordsHudShowDirection(), "Default coords HUD direction");
 		require(config.hudBackgroundEnabled(), "Default HUD background state");
 		require(config.hudBackgroundOpacity() == 50, "Default HUD background opacity");
 		require(config.hudPosition() == HudLayout.Corner.TOP_LEFT, "Default HUD position");

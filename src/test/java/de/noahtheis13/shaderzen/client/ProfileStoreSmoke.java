@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client;
 
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -20,6 +21,11 @@ public final class ProfileStoreSmoke {
 			Files.writeString(directory.resolve("not-a-profile.txt"), "ignored");
 			require(store.listProfiles().equals(List.of("Alpha", "standard", "zweites profil")),
 					"Profiles are listed sorted without extension");
+			require(store.filterProfiles(null).equals(store.listProfiles()), "Empty profile filter returns all");
+			require(store.filterProfiles("  ZWEITES ").equals(List.of("zweites profil")),
+					"Profile filter ignores case and trims query");
+			require(store.filterProfiles("alpha").equals(List.of("Alpha")), "Profile filter matches substring");
+			require(store.filterProfiles("missing").isEmpty(), "Profile filter can return no matches");
 			require(store.loadProfile("standard").equals("{\"a\":1}"), "Load roundtrip");
 			require(store.loadProfile("zweites profil").equals("{\"b\":2}"), "Load name with space");
 
@@ -29,6 +35,13 @@ public final class ProfileStoreSmoke {
 			require(store.deleteProfile("Alpha"), "Delete existing profile");
 			require(!store.deleteProfile("Alpha"), "Delete missing profile returns false");
 			require(store.listProfiles().equals(List.of("standard", "zweites profil")), "List after delete");
+
+			store.duplicateProfile("standard", "Kopie");
+			require(store.loadProfile("Kopie").equals("{\"a\":99}"), "Duplicate copies raw profile JSON");
+			require(store.loadProfile("standard").equals("{\"a\":99}"), "Duplicate preserves source");
+			expectDuplicateConflict(store, "standard", "Kopie");
+			expectDuplicateConflict(store, "standard", "standard");
+			require(store.loadProfile("Kopie").equals("{\"a\":99}"), "Duplicate conflict preserves target");
 
 			require(ProfileStore.normalizeName("  mein Profil-1  ").equals("mein Profil-1"), "Normalize trims name");
 			expectInvalid(null, "Null name");
@@ -58,6 +71,15 @@ public final class ProfileStoreSmoke {
 			Files.deleteIfExists(directory);
 		}
 		System.out.println("Profile store smoke test passed.");
+	}
+
+	private static void expectDuplicateConflict(ProfileStore store, String source, String target) throws Exception {
+		try {
+			store.duplicateProfile(source, target);
+		} catch (FileAlreadyExistsException exception) {
+			return;
+		}
+		throw new AssertionError("Duplicate should reject existing target: " + target);
 	}
 
 	private static void expectInvalid(String name, String message) {

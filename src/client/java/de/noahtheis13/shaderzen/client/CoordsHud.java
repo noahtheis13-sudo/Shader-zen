@@ -36,10 +36,12 @@ public final class CoordsHud implements HudElement {
 				formatCoordinate(position.y),
 				formatCoordinate(position.z)
 		));
-		lines.add(Component.translatable(
-				"hud.shaderzen.coords.direction",
-				Component.translatable(directionKey(minecraft.player.getDirection()))
-		));
+		if (config.coordsHudShowDirection()) {
+			lines.add(Component.translatable(
+					"hud.shaderzen.coords.direction",
+					Component.translatable(directionKey(minecraft.player.getDirection()))
+			));
+		}
 		lines.add(Component.translatable(
 				"hud.shaderzen.coords.dimension",
 				minecraft.level.dimension().identifier().toString()

@@ -19,12 +19,15 @@ public final class HudSettingsSmoke {
 		try {
 			Path file = directory.resolve("shaderzen.json");
 			CheatConfig config = new CheatConfig(file, 4);
+			require(config.coordsHudShowDirection(), "Default coords HUD direction enabled");
 			require(config.hudBackgroundEnabled(), "Default HUD background enabled");
 			require(config.hudBackgroundOpacity() == 50, "Default HUD background opacity");
 			require(HudLayout.backgroundColor(config.hudBackgroundOpacity()) == 0x80000000,
 					"Default rendering color remains compatible");
 			config.toggleHudBackground();
 			require(!config.hudBackgroundEnabled(), "Toggle HUD background off");
+			config.toggleCoordsHudShowDirection();
+			require(!config.coordsHudShowDirection(), "Toggle coords HUD direction off");
 			require(config.setHudBackgroundOpacity(0) == 0, "Set minimum HUD opacity");
 			require(config.setHudBackgroundOpacity(100) == 100, "Set maximum HUD opacity");
 			require(config.setHudBackgroundOpacity(-10) == 0, "Clamp HUD opacity minimum");
@@ -35,13 +38,16 @@ public final class HudSettingsSmoke {
 			require(config.revision() == revision, "Unchanged HUD opacity does not save");
 
 			CheatConfig reloaded = new CheatConfig(file, 4);
+			require(!reloaded.coordsHudShowDirection(), "Persist disabled coords HUD direction");
 			require(!reloaded.hudBackgroundEnabled(), "Persist disabled HUD background");
 			require(reloaded.hudBackgroundOpacity() == 50, "Persist HUD opacity");
 			String exported = reloaded.exportJson();
+			require(exported.contains("\"coordsHudShowDirection\": false"), "Export coords HUD direction toggle");
 			require(exported.contains("\"hudBackgroundEnabled\""), "Export HUD background toggle");
 			require(exported.contains("\"hudBackgroundOpacity\""), "Export HUD opacity");
 			CheatConfig imported = new CheatConfig(file, 4);
 			require(imported.importJson(exported), "Import HUD settings profile");
+			require(!imported.coordsHudShowDirection(), "Import coords HUD direction toggle");
 			require(!imported.hudBackgroundEnabled(), "Import HUD background toggle");
 			require(imported.hudBackgroundOpacity() == 50, "Import HUD opacity");
 
@@ -51,6 +57,7 @@ public final class HudSettingsSmoke {
 			require(clamped.hudBackgroundOpacity() == 100, "Clamp persisted HUD opacity");
 			Files.writeString(file, "{}");
 			CheatConfig legacy = new CheatConfig(file, 4);
+			require(legacy.coordsHudShowDirection(), "Legacy config keeps coords HUD direction enabled");
 			require(legacy.hudBackgroundEnabled(), "Legacy config keeps HUD background enabled");
 			require(legacy.hudBackgroundOpacity() == 50, "Legacy config keeps default HUD opacity");
 		} finally {
