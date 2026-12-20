@@ -5,8 +5,10 @@ import de.noahtheis13.shaderzen.client.CheatController;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.PriorityQueue;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
@@ -15,11 +17,16 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -100,7 +107,11 @@ public final class EspHud implements HudElement {
 		long gameTime = level.getGameTime();
 		long revision = config.revision();
 		if (shouldScan(scanTime, gameTime, scannedRevision, revision, scannedLevel != level)) {
-			blockTargets = scanBlocks(level, player, center);
+			int chunkRadius = EspMath.chunkRadius(
+					config.blockEspRange(),
+					minecraft.options.getEffectiveRenderDistance()
+			);
+			blockTargets = scanBlocks(level, player, center, chunkRadius);
 			scannedLevel = level;
 			scanTime = gameTime;
 			scannedRevision = revision;
@@ -127,44 +138,128 @@ public final class EspHud implements HudElement {
 				|| gameTime - scanTime >= BLOCK_SCAN_INTERVAL;
 	}
 
-	private List<BlockEspTarget> scanBlocks(ClientLevel level, LocalPlayer player, BlockPos center) {
-		Set<String> blockIds = Set.copyOf(config.blockEspBlockIds());
-		if (blockIds.isEmpty()) {
+	private List<BlockEspTarget> scanBlocks(
+			ClientLevel level,
+			LocalPlayer player,
+			BlockPos center,
+			int chunkRadius
+	) {
+		Set<Block> blockTypes = new HashSet<>();
+		for (String blockId : config.blockEspBlockIds()) {
+			BuiltInRegistries.BLOCK.get(Identifier.parse(blockId))
+					.ifPresent(holder -> blockTypes.add(holder.value()));
+		}
+		if (blockTypes.isEmpty()) {
 			return List.of();
 		}
 		int range = config.blockEspRange();
-		List<BlockEspTarget> targets = new ArrayList<>();
-		BlockPos minimum = center.offset(-range, -range, -range);
-		BlockPos maximum = center.offset(range, range, range);
-		for (BlockPos pos : BlockPos.betweenClosed(minimum, maximum)) {
-			if (level.isOutsideBuildHeight(pos)) {
-				continue;
+		Vec3 playerPosition = player.position();
+		int minimumSectionY = Math.max(
+				level.getMinSectionY(),
+				SectionPos.blockToSectionCoord(center.getY() - range)
+		);
+		int maximumSectionY = Math.min(
+				level.getMaxSectionY(),
+				SectionPos.blockToSectionCoord(center.getY() + range)
+		);
+		List<SectionScanTarget> sections = new ArrayList<>();
+		ChunkPos centerChunk = ChunkPos.containing(center);
+		for (int chunkX = centerChunk.x() - chunkRadius; chunkX <= centerChunk.x() + chunkRadius; chunkX++) {
+			for (int chunkZ = centerChunk.z() - chunkRadius; chunkZ <= centerChunk.z() + chunkRadius; chunkZ++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+				if (chunk == null) {
+					continue;
+				}
+				for (int sectionY = minimumSectionY; sectionY <= maximumSectionY; sectionY++) {
+					BlockPos origin = SectionPos.of(chunk.getPos(), sectionY).origin();
+					int minimumX = Math.max(0, center.getX() - range - origin.getX());
+					int minimumY = Math.max(0, center.getY() - range - origin.getY());
+					int minimumZ = Math.max(0, center.getZ() - range - origin.getZ());
+					int maximumX = Math.min(SectionPos.SECTION_MASK, center.getX() + range - origin.getX());
+					int maximumY = Math.min(SectionPos.SECTION_MASK, center.getY() + range - origin.getY());
+					int maximumZ = Math.min(SectionPos.SECTION_MASK, center.getZ() + range - origin.getZ());
+					if (minimumX > maximumX || minimumY > maximumY || minimumZ > maximumZ) {
+						continue;
+					}
+					double distanceSq = EspMath.distanceToBoxSq(
+							playerPosition,
+							origin.getX() + minimumX,
+							origin.getY() + minimumY,
+							origin.getZ() + minimumZ,
+							origin.getX() + maximumX + 1.0,
+							origin.getY() + maximumY + 1.0,
+							origin.getZ() + maximumZ + 1.0
+					);
+					sections.add(new SectionScanTarget(
+							chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY)),
+							origin,
+							minimumX,
+							minimumY,
+							minimumZ,
+							maximumX,
+							maximumY,
+							maximumZ,
+							distanceSq
+					));
+				}
 			}
-			BlockState state = level.getBlockState(pos);
-			Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-			if (!isListed(blockIds, blockId)) {
-				continue;
-			}
-			BlockPos immutable = pos.immutable();
-			double distanceSq = player.distanceToSqr(Vec3.atCenterOf(immutable));
-			if (!EspMath.isWithinRange(distanceSq, range)) {
-				continue;
-			}
-			AABB box = new AABB(
-					immutable.getX(),
-					immutable.getY(),
-					immutable.getZ(),
-					immutable.getX() + 1.0,
-					immutable.getY() + 1.0,
-					immutable.getZ() + 1.0
-			);
-			targets.add(new BlockEspTarget(immutable, box, state.getBlock().getName(), distanceSq));
 		}
+		sections.sort(Comparator.comparingDouble(SectionScanTarget::distanceSq));
+		PriorityQueue<BlockEspTarget> nearest = new PriorityQueue<>(
+				MAX_BLOCK_TARGETS,
+				Comparator.comparingDouble(BlockEspTarget::distanceSq).reversed()
+		);
+		for (SectionScanTarget target : sections) {
+			if (!canImproveNearest(nearest, target.distanceSq())) {
+				break;
+			}
+			LevelChunkSection section = target.section();
+			if (!section.maybeHas(state -> blockTypes.contains(state.getBlock()))) {
+				continue;
+			}
+			for (int x = target.minimumX(); x <= target.maximumX(); x++) {
+				for (int y = target.minimumY(); y <= target.maximumY(); y++) {
+					for (int z = target.minimumZ(); z <= target.maximumZ(); z++) {
+						BlockState state = section.getBlockState(x, y, z);
+						if (!blockTypes.contains(state.getBlock())) {
+							continue;
+						}
+						BlockPos pos = target.origin().offset(x, y, z);
+						double distanceSq = player.distanceToSqr(Vec3.atCenterOf(pos));
+						if (!EspMath.isWithinRange(distanceSq, range)) {
+							continue;
+						}
+						AABB box = new AABB(
+								pos.getX(),
+								pos.getY(),
+								pos.getZ(),
+								pos.getX() + 1.0,
+								pos.getY() + 1.0,
+								pos.getZ() + 1.0
+						);
+						offerNearest(nearest, new BlockEspTarget(pos, box, state.getBlock().getName(), distanceSq));
+					}
+				}
+			}
+		}
+		List<BlockEspTarget> targets = new ArrayList<>(nearest);
 		targets.sort(Comparator.comparingDouble(BlockEspTarget::distanceSq));
-		if (targets.size() > MAX_BLOCK_TARGETS) {
-			return List.copyOf(targets.subList(0, MAX_BLOCK_TARGETS));
-		}
 		return List.copyOf(targets);
+	}
+
+	static void offerNearest(PriorityQueue<BlockEspTarget> targets, BlockEspTarget target) {
+		if (targets.size() < MAX_BLOCK_TARGETS) {
+			targets.add(target);
+			return;
+		}
+		if (target.distanceSq() < targets.peek().distanceSq()) {
+			targets.poll();
+			targets.add(target);
+		}
+	}
+
+	static boolean canImproveNearest(PriorityQueue<BlockEspTarget> targets, double minimumDistanceSq) {
+		return targets.size() < MAX_BLOCK_TARGETS || minimumDistanceSq < targets.peek().distanceSq();
 	}
 
 	private static void drawTarget(
@@ -235,6 +330,19 @@ public final class EspHud implements HudElement {
 		return String.format(Locale.ROOT, "%.1f", Math.sqrt(distanceSq));
 	}
 
-	private record BlockEspTarget(BlockPos pos, AABB box, Component name, double distanceSq) {
+	record BlockEspTarget(BlockPos pos, AABB box, Component name, double distanceSq) {
+	}
+
+	private record SectionScanTarget(
+		LevelChunkSection section,
+		BlockPos origin,
+		int minimumX,
+		int minimumY,
+		int minimumZ,
+		int maximumX,
+		int maximumY,
+		int maximumZ,
+		double distanceSq
+	) {
 	}
 }

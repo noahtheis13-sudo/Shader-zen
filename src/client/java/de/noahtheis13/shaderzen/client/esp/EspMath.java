@@ -14,6 +14,35 @@ public final class EspMath {
 				&& distanceSq <= range * range;
 	}
 
+	public static int chunkRadius(int range, int renderDistance) {
+		if (range < 0 || renderDistance <= 0) {
+			return 0;
+		}
+		return Math.min(range / 16 + 1, renderDistance);
+	}
+
+	public static double distanceToBoxSq(
+			Vec3 point,
+			double minimumX,
+			double minimumY,
+			double minimumZ,
+			double maximumX,
+			double maximumY,
+			double maximumZ
+	) {
+		double x = axisDistance(point.x, minimumX, maximumX);
+		double y = axisDistance(point.y, minimumY, maximumY);
+		double z = axisDistance(point.z, minimumZ, maximumZ);
+		return x * x + y * y + z * z;
+	}
+
+	private static double axisDistance(double value, double minimum, double maximum) {
+		if (value < minimum) {
+			return minimum - value;
+		}
+		return Math.max(0.0, value - maximum);
+	}
+
 	public static ScreenPoint project(Vec3 projected, int width, int height) {
 		if (width <= 0 || height <= 0
 				|| !Double.isFinite(projected.x)

@@ -22,8 +22,8 @@ public final class CheatConfigSmoke {
 			require(config.cycleStepHeight() == 2, "Cycle Step height");
 			require(config.cycleAutoClickCps() == 2, "Cycle AutoClick CPS");
 			require(config.cycleFakeLagDelay() == 2, "Cycle FakeLag delay");
-			require(config.cycleEntityEspRange() == 2, "Cycle Entity ESP range");
-			require(config.cycleBlockEspRange() == 2, "Cycle Block ESP range");
+			require(config.setEntityEspRange(512) == 512, "Set Entity ESP range");
+			require(config.setBlockEspRange(256) == 256, "Set Block ESP range");
 			config.toggleHud();
 			require(Float.compare(config.reachMultiplier(), 1.75F) == 0, "Updated reach multiplier");
 			require(Float.compare(config.fastBreakMultiplier(), 5.0F) == 0, "Updated FastBreak multiplier");
@@ -31,9 +31,12 @@ public final class CheatConfigSmoke {
 			require(Float.compare(config.stepHeightBlocks(), 3.0F) == 0, "Updated Step height");
 			require(config.autoClickCps() == 12, "Updated AutoClick CPS");
 			require(config.fakeLagTicks() == 20, "Updated FakeLag delay");
-			require(Float.compare(config.entityEspRange(), 64.0F) == 0, "Updated Entity ESP range");
-			require(config.blockEspRange() == 16, "Updated Block ESP range");
+			require(Float.compare(config.entityEspRange(), 512.0F) == 0, "Updated Entity ESP range");
+			require(config.blockEspRange() == 256, "Updated Block ESP range");
 			require(config.revision() == 10, "Revision tracks every setting change");
+			config.setEntityEspRange(512);
+			config.setBlockEspRange(256);
+			require(config.revision() == 10, "Unchanged ESP ranges do not save again");
 			require(config.cycleAutoAttackRange() == 2, "Cycle AutoAttack range");
 			require(config.cycleAutoAttackCps() == 4, "Cycle AutoAttack CPS");
 			require(config.cycleAutoEatFoodLevel() == 3, "Cycle AutoEat threshold");
@@ -57,8 +60,8 @@ public final class CheatConfigSmoke {
 			require(Float.compare(loaded.stepHeightBlocks(), 3.0F) == 0, "Load Step height");
 			require(loaded.autoClickCps() == 12, "Load AutoClick CPS");
 			require(loaded.fakeLagTicks() == 20, "Load FakeLag delay");
-			require(Float.compare(loaded.entityEspRange(), 64.0F) == 0, "Load Entity ESP range");
-			require(loaded.blockEspRange() == 16, "Load Block ESP range");
+			require(Float.compare(loaded.entityEspRange(), 512.0F) == 0, "Load Entity ESP range");
+			require(loaded.blockEspRange() == 256, "Load Block ESP range");
 			require(Float.compare(loaded.autoAttackRange(), 5.0F) == 0, "Load AutoAttack range");
 			require(loaded.autoAttackCps() == 12, "Load AutoAttack CPS");
 			require(loaded.autoEatFoodLevel() == 18, "Load AutoEat threshold");
@@ -81,12 +84,14 @@ public final class CheatConfigSmoke {
 			require(loaded.fakeLagTicks() == 40, "Maximum FakeLag delay");
 			require(loaded.cycleFakeLagDelay() == 0, "Wrap FakeLag delay");
 			require(loaded.fakeLagTicks() == 5, "Minimum FakeLag delay");
-			require(loaded.cycleEntityEspRange() == 0, "Wrap Entity ESP range");
-			require(Float.compare(loaded.entityEspRange(), 16.0F) == 0, "Minimum Entity ESP range");
-			require(loaded.cycleBlockEspRange() == 3, "Cycle Block ESP range to maximum");
-			require(loaded.blockEspRange() == 24, "Maximum Block ESP range");
-			require(loaded.cycleBlockEspRange() == 0, "Wrap Block ESP range");
-			require(loaded.blockEspRange() == 8, "Minimum Block ESP range");
+			require(loaded.setEntityEspRange(0) == 1, "Clamp Entity ESP range minimum");
+			require(Float.compare(loaded.entityEspRange(), 1.0F) == 0, "Minimum Entity ESP range");
+			require(loaded.setEntityEspRange(1001) == 1000, "Clamp Entity ESP range maximum");
+			require(Float.compare(loaded.entityEspRange(), 1000.0F) == 0, "Maximum Entity ESP range");
+			require(loaded.setBlockEspRange(1001) == 1000, "Clamp Block ESP range maximum");
+			require(loaded.blockEspRange() == 1000, "Maximum Block ESP range");
+			require(loaded.setBlockEspRange(0) == 1, "Clamp Block ESP range minimum");
+			require(loaded.blockEspRange() == 1, "Minimum Block ESP range");
 			require(loaded.cycleAimAssistRange() == 4, "Cycle Aim Assist range to maximum");
 			require(Float.compare(loaded.aimAssistRange(), 12.0F) == 0, "Maximum Aim Assist range");
 			require(loaded.cycleAimAssistRange() == 0, "Wrap Aim Assist range");
@@ -110,6 +115,8 @@ public final class CheatConfigSmoke {
 			require(Float.compare(custom.aimAssistRange(), 12.0F) == 0, "Custom Aim Assist range");
 			require(Float.compare(custom.aimAssistStrength(), 0.04F) == 0, "Custom Aim Assist strength");
 			require(custom.autoCraftRecipe().equals("minecraft:stone_bricks"), "Custom AutoCraft recipe");
+			require(Float.compare(custom.entityEspRange(), 1000.0F) == 0, "Legacy Entity ESP config migrates to 1000");
+			require(custom.blockEspRange() == 1000, "Legacy Block ESP config migrates to 1000");
 			long revision = custom.revision();
 			custom.setXrayBlockIds(List.of(" diamond_ore ", "minecraft:ancient_debris", "diamond_ore"));
 			require(custom.xrayBlockIds().equals(expectedBlocks), "Normalize menu XRay blocks");
@@ -147,8 +154,8 @@ public final class CheatConfigSmoke {
 			require(Float.compare(reloaded.highJumpMultiplier(), 2.0F) == 0, "Persist HighJump level");
 			require(Float.compare(reloaded.stepHeightBlocks(), 4.0F) == 0, "Persist Step height");
 			require(reloaded.fakeLagTicks() == 40, "Persist FakeLag delay");
-			require(Float.compare(reloaded.entityEspRange(), 64.0F) == 0, "Persist Entity ESP range");
-			require(reloaded.blockEspRange() == 24, "Persist Block ESP range");
+			require(Float.compare(reloaded.entityEspRange(), 1000.0F) == 0, "Persist Entity ESP range");
+			require(reloaded.blockEspRange() == 1000, "Persist Block ESP range");
 			require(Float.compare(reloaded.autoAttackRange(), 8.0F) == 0, "Persist AutoAttack range");
 			require(reloaded.autoAttackCps() == 20, "Persist AutoAttack CPS");
 			require(reloaded.autoEatFoodLevel() == 20, "Persist AutoEat threshold");
@@ -160,7 +167,7 @@ public final class CheatConfigSmoke {
 			require(Float.compare(reloaded.aimAssistStrength(), 0.04F) == 0, "Persist Aim Assist strength");
 			require(reloaded.autoCraftRecipe().equals("minecraft:stone_bricks"), "Persist AutoCraft recipe");
 
-			Files.writeString(file, "{\"speedLevelIndex\":99,\"reachLevelIndex\":-99,\"fastBreakLevelIndex\":99,\"highJumpLevelIndex\":-99,\"stepHeightLevelIndex\":99,\"autoClickCpsIndex\":99,\"fakeLagTickLevelIndex\":-99,\"entityEspRangeLevelIndex\":99,\"blockEspRangeLevelIndex\":-99,\"autoAttackRangeLevelIndex\":99,\"autoAttackCpsIndex\":-99,\"autoEatFoodLevelIndex\":99,\"autoTotemHealthLevelIndex\":-99,\"hitboxScaleLevelIndex\":99,\"autoCraftIntervalLevelIndex\":-99,\"aimAssistRangeLevelIndex\":99,\"aimAssistStrengthLevelIndex\":-99,\"autoCraftRecipe\":\"crafting_table\",\"hudEnabled\":false}");
+			Files.writeString(file, "{\"speedLevelIndex\":99,\"reachLevelIndex\":-99,\"fastBreakLevelIndex\":99,\"highJumpLevelIndex\":-99,\"stepHeightLevelIndex\":99,\"autoClickCpsIndex\":99,\"fakeLagTickLevelIndex\":-99,\"entityEspRange\":9999,\"entityEspRangeLevelIndex\":99,\"blockEspRange\":-99,\"blockEspRangeLevelIndex\":-99,\"autoAttackRangeLevelIndex\":99,\"autoAttackCpsIndex\":-99,\"autoEatFoodLevelIndex\":99,\"autoTotemHealthLevelIndex\":-99,\"hitboxScaleLevelIndex\":99,\"autoCraftIntervalLevelIndex\":-99,\"aimAssistRangeLevelIndex\":99,\"aimAssistStrengthLevelIndex\":-99,\"autoCraftRecipe\":\"crafting_table\",\"hudEnabled\":false}");
 			CheatConfig clamped = new CheatConfig(file, 4);
 			require(clamped.speedLevelIndex() == 3, "Clamp persisted speed level");
 			require(Float.compare(clamped.reachMultiplier(), 1.25F) == 0, "Clamp persisted reach level");
@@ -169,8 +176,8 @@ public final class CheatConfigSmoke {
 			require(Float.compare(clamped.stepHeightBlocks(), 4.0F) == 0, "Clamp persisted Step height");
 			require(clamped.autoClickCps() == 20, "Clamp persisted AutoClick CPS");
 			require(clamped.fakeLagTicks() == 5, "Clamp persisted FakeLag delay");
-			require(Float.compare(clamped.entityEspRange(), 64.0F) == 0, "Clamp persisted Entity ESP range");
-			require(clamped.blockEspRange() == 8, "Clamp persisted Block ESP range");
+			require(Float.compare(clamped.entityEspRange(), 1000.0F) == 0, "Clamp persisted Entity ESP range");
+			require(clamped.blockEspRange() == 1, "Clamp persisted Block ESP range");
 			require(Float.compare(clamped.autoAttackRange(), 8.0F) == 0, "Clamp AutoAttack range");
 			require(clamped.autoAttackCps() == 2, "Clamp AutoAttack CPS");
 			require(clamped.autoEatFoodLevel() == 20, "Clamp AutoEat threshold");
@@ -320,8 +327,8 @@ public final class CheatConfigSmoke {
 		require(Float.compare(config.stepHeightBlocks(), 2.0F) == 0, "Default Step height");
 		require(config.autoClickCps() == 8, "Default AutoClick CPS");
 		require(config.fakeLagTicks() == 10, "Default FakeLag delay");
-		require(Float.compare(config.entityEspRange(), 32.0F) == 0, "Default Entity ESP range");
-		require(config.blockEspRange() == 12, "Default Block ESP range");
+		require(Float.compare(config.entityEspRange(), 1000.0F) == 0, "Default Entity ESP range");
+		require(config.blockEspRange() == 1000, "Default Block ESP range");
 		require(config.entityEspColor() == 0xFF55FFFF, "Default Entity ESP color");
 		require(config.blockEspColor() == 0xFFFFFF55, "Default Block ESP color");
 		require(config.entityEspEntityIds().isEmpty(), "Default Entity ESP targets");

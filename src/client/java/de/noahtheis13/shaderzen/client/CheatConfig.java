@@ -40,7 +40,9 @@ public final class CheatConfig {
 	public static final int AUTO_GAP_HEALTH_MAX = 20;
 	private static final int[] AUTO_CLICK_CPS_LEVELS = {4, 8, 12, 16, 20};
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
-	private static final float[] ENTITY_ESP_RANGE_LEVELS = {16.0F, 32.0F, 64.0F};
+	public static final int ESP_RANGE_MIN = 1;
+	public static final int ESP_RANGE_MAX = 1000;
+	private static final int[] ENTITY_ESP_RANGE_LEVELS = {16, 32, 64};
 	private static final int[] BLOCK_ESP_RANGE_LEVELS = {8, 12, 16, 24};
 	private static final int[] ESP_COLORS = {
 		0xFF55FFFF, 0xFFFFFF55, 0xFF55FF55, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFFFF, 0xFFFFA500
@@ -66,7 +68,9 @@ public final class CheatConfig {
 	private int fakeLagTickLevelIndex;
 	private int fakeLagTicksValue;
 	private int entityEspRangeLevelIndex;
+	private int entityEspRangeValue;
 	private int blockEspRangeLevelIndex;
+	private int blockEspRangeValue;
 	private int entityEspColorIndex;
 	private int blockEspColorIndex;
 	private int entityEspCustomColor;
@@ -204,23 +208,33 @@ public final class CheatConfig {
 	}
 
 	public float entityEspRange() {
-		return ENTITY_ESP_RANGE_LEVELS[entityEspRangeLevelIndex];
+		return entityEspRangeValue;
 	}
 
-	public int cycleEntityEspRange() {
-		entityEspRangeLevelIndex = (entityEspRangeLevelIndex + 1) % ENTITY_ESP_RANGE_LEVELS.length;
+	public int setEntityEspRange(int range) {
+		int newValue = clampValue(range, ESP_RANGE_MIN, ESP_RANGE_MAX);
+		if (newValue == entityEspRangeValue) {
+			return entityEspRangeValue;
+		}
+		entityEspRangeValue = newValue;
+		entityEspRangeLevelIndex = closestLevelIndex(ENTITY_ESP_RANGE_LEVELS, entityEspRangeValue);
 		save();
-		return entityEspRangeLevelIndex;
+		return entityEspRangeValue;
 	}
 
 	public int blockEspRange() {
-		return BLOCK_ESP_RANGE_LEVELS[blockEspRangeLevelIndex];
+		return blockEspRangeValue;
 	}
 
-	public int cycleBlockEspRange() {
-		blockEspRangeLevelIndex = (blockEspRangeLevelIndex + 1) % BLOCK_ESP_RANGE_LEVELS.length;
+	public int setBlockEspRange(int range) {
+		int newValue = clampValue(range, ESP_RANGE_MIN, ESP_RANGE_MAX);
+		if (newValue == blockEspRangeValue) {
+			return blockEspRangeValue;
+		}
+		blockEspRangeValue = newValue;
+		blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
 		save();
-		return blockEspRangeLevelIndex;
+		return blockEspRangeValue;
 	}
 
 	public int entityEspColor() {
@@ -534,8 +548,10 @@ public final class CheatConfig {
 			);
 			autoClickCpsIndex = closestLevelIndex(AUTO_CLICK_CPS_LEVELS, autoClickCpsValue);
 			fakeLagTickLevelIndex = closestLevelIndex(FAKE_LAG_TICK_LEVELS, fakeLagTicksValue);
-			entityEspRangeLevelIndex = loadedIndex(json, "entityEspRangeLevelIndex", 1, ENTITY_ESP_RANGE_LEVELS.length);
-			blockEspRangeLevelIndex = loadedIndex(json, "blockEspRangeLevelIndex", 1, BLOCK_ESP_RANGE_LEVELS.length);
+			entityEspRangeValue = loadedValue(json, "entityEspRange", ESP_RANGE_MAX, ESP_RANGE_MIN, ESP_RANGE_MAX);
+			blockEspRangeValue = loadedValue(json, "blockEspRange", ESP_RANGE_MAX, ESP_RANGE_MIN, ESP_RANGE_MAX);
+			entityEspRangeLevelIndex = closestLevelIndex(ENTITY_ESP_RANGE_LEVELS, entityEspRangeValue);
+			blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
 			entityEspColorIndex = loadedIndex(json, "entityEspColorIndex", 0, ESP_COLORS.length);
 			blockEspColorIndex = loadedIndex(json, "blockEspColorIndex", 1, ESP_COLORS.length);
 			entityEspCustomColor = loadedValue(json, "entityEspCustomColor", -1, -1, 0xFFFFFF);
@@ -625,7 +641,9 @@ public final class CheatConfig {
 		json.addProperty("autoClickCpsIndex", autoClickCpsIndex);
 		json.addProperty("fakeLagTicks", fakeLagTicksValue);
 		json.addProperty("fakeLagTickLevelIndex", fakeLagTickLevelIndex);
+		json.addProperty("entityEspRange", entityEspRangeValue);
 		json.addProperty("entityEspRangeLevelIndex", entityEspRangeLevelIndex);
+		json.addProperty("blockEspRange", blockEspRangeValue);
 		json.addProperty("blockEspRangeLevelIndex", blockEspRangeLevelIndex);
 		json.addProperty("entityEspColorIndex", entityEspColorIndex);
 		json.addProperty("blockEspColorIndex", blockEspColorIndex);
@@ -671,8 +689,10 @@ public final class CheatConfig {
 		autoClickCpsValue = AUTO_CLICK_CPS_LEVELS[autoClickCpsIndex];
 		fakeLagTickLevelIndex = 1;
 		fakeLagTicksValue = FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex];
-		entityEspRangeLevelIndex = 1;
-		blockEspRangeLevelIndex = 1;
+		entityEspRangeValue = ESP_RANGE_MAX;
+		entityEspRangeLevelIndex = closestLevelIndex(ENTITY_ESP_RANGE_LEVELS, entityEspRangeValue);
+		blockEspRangeValue = ESP_RANGE_MAX;
+		blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
 		entityEspColorIndex = 0;
 		blockEspColorIndex = 1;
 		entityEspCustomColor = -1;

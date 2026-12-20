@@ -1,5 +1,7 @@
 package de.noahtheis13.shaderzen.client.esp;
 
+import java.util.Comparator;
+import java.util.PriorityQueue;
 import java.util.Set;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
@@ -19,7 +21,18 @@ public final class EspMathSmoke {
 		require(EspMath.project(new Vec3(Double.NaN, 0.0, 0.0), 100, 100) == null, "Reject non-finite projection");
 		require(EspMath.project(new Vec3(0.0, 0.0, 0.0), 0, 100) == null, "Reject invalid viewport");
 		require(EspMath.isWithinRange(25.0, 5.0), "Accept target at range boundary");
+		require(EspMath.isWithinRange(1_000_000.0, 1000.0), "Accept target at 1000-block boundary");
+		require(!EspMath.isWithinRange(1_000_001.0, 1000.0), "Reject target beyond 1000 blocks");
 		require(!EspMath.isWithinRange(25.01, 5.0), "Reject target outside range");
+		require(EspMath.chunkRadius(1000, 12) == 12, "Limit block scan to loaded render distance");
+		require(EspMath.chunkRadius(1000, 128) == 63, "Cover the 1000-block chunk boundary");
+		require(EspMath.chunkRadius(24, 12) == 2, "Cover partial chunks at shorter ranges");
+		require(EspMath.chunkRadius(-1, 12) == 0, "Reject negative block scan range");
+		require(EspMath.chunkRadius(1000, 0) == 0, "Reject invalid render distance");
+		require(EspMath.distanceToBoxSq(new Vec3(5.0, 5.0, 5.0), 0.0, 0.0, 0.0, 4.0, 4.0, 4.0) == 3.0,
+				"Measure lower-bound distance to a section box");
+		require(EspMath.distanceToBoxSq(new Vec3(2.0, 2.0, 2.0), 0.0, 0.0, 0.0, 4.0, 4.0, 4.0) == 0.0,
+				"Accept a point inside a section box");
 		require(!EspMath.isWithinRange(Double.NaN, 5.0), "Reject non-finite target distance");
 		require(!EspMath.isWithinRange(1.0, Double.NaN), "Reject non-finite range");
 		require(EspHud.shouldScan(Long.MIN_VALUE, 0, 0, 0, false), "Scan on first frame");
@@ -28,6 +41,24 @@ public final class EspMathSmoke {
 		require(EspHud.shouldScan(100, 99, 0, 0, false), "Scan after game-time rollback");
 		require(!EspHud.shouldScan(100, 109, 0, 0, false), "Keep block cache inside scan interval");
 		require(EspHud.shouldScan(100, 110, 0, 0, false), "Scan at interval boundary");
+		PriorityQueue<EspHud.BlockEspTarget> nearest = new PriorityQueue<>(
+				128,
+				Comparator.comparingDouble(EspHud.BlockEspTarget::distanceSq).reversed()
+		);
+		for (int distance = 1000; distance >= 1; distance--) {
+			EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, distance));
+		}
+		require(nearest.size() == 128, "Cap block ESP target count");
+		require(nearest.peek().distanceSq() == 128.0, "Keep the nearest block ESP targets");
+		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, 999.0));
+		require(nearest.peek().distanceSq() == 128.0, "Reject a farther block ESP target");
+		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, 0.5));
+		require(nearest.size() == 128 && nearest.peek().distanceSq() == 127.0,
+				"Replace the farthest cached block ESP target");
+		require(!EspHud.canImproveNearest(nearest, 127.0), "Stop when sections cannot improve the nearest targets");
+		require(EspHud.canImproveNearest(nearest, 126.9), "Continue when a section can improve the nearest targets");
+		require(EspHud.canImproveNearest(new PriorityQueue<>(), Double.POSITIVE_INFINITY),
+				"Continue while the nearest-target cache is incomplete");
 		Set<String> identifiers = Set.of("minecraft:zombie");
 		require(EspHud.isListed(identifiers, Identifier.parse("zombie")), "Accept listed ESP target");
 		require(!EspHud.isListed(identifiers, Identifier.parse("stone")), "Reject unlisted ESP target");

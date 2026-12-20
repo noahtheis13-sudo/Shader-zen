@@ -625,15 +625,15 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspDetailSettings(int cardY, boolean entity) {
 		if (entity) {
-			addValueAt(contentX, rowY(cardY, 1), contentWidth, "entity_esp_range",
-					() -> format(config.entityEspRange(), 0), () -> {
-						config.cycleEntityEspRange();
+			addRangeAt(contentX, rowY(cardY, 1), contentWidth, "entity_esp_range",
+					CheatConfig.ESP_RANGE_MIN, CheatConfig.ESP_RANGE_MAX, (int) config.entityEspRange(), value -> {
+						config.setEntityEspRange(value);
 						controller.settingsChanged(minecraft);
 					});
 		} else {
-			addValueAt(contentX, rowY(cardY, 1), contentWidth, "block_esp_range",
-					() -> Integer.toString(config.blockEspRange()), () -> {
-						config.cycleBlockEspRange();
+			addRangeAt(contentX, rowY(cardY, 1), contentWidth, "block_esp_range",
+					CheatConfig.ESP_RANGE_MIN, CheatConfig.ESP_RANGE_MAX, config.blockEspRange(), value -> {
+						config.setBlockEspRange(value);
 						controller.settingsChanged(minecraft);
 					});
 		}
@@ -778,14 +778,16 @@ public final class ShaderZenMenuScreen extends Screen {
 		addCard(right, rightY, columnWidth, 8, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
-		addValue(left, y, 1, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
-			config.cycleEntityEspRange();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(right, rightY, 1, "block_esp_range", () -> Integer.toString(config.blockEspRange()), () -> {
-			config.cycleBlockEspRange();
-			controller.settingsChanged(minecraft);
-		});
+		addRangeAt(left, rowY(y, 1), columnWidth, "entity_esp_range",
+				CheatConfig.ESP_RANGE_MIN, CheatConfig.ESP_RANGE_MAX, (int) config.entityEspRange(), value -> {
+					config.setEntityEspRange(value);
+					controller.settingsChanged(minecraft);
+				});
+		addRangeAt(right, rowY(rightY, 1), columnWidth, "block_esp_range",
+				CheatConfig.ESP_RANGE_MIN, CheatConfig.ESP_RANGE_MAX, config.blockEspRange(), value -> {
+					config.setBlockEspRange(value);
+					controller.settingsChanged(minecraft);
+				});
 		addColorValue(left, y, 2, true, columnWidth);
 		addColorValue(right, rightY, 2, false, columnWidth);
 		addColorEditor(left, y, true, columnWidth);
