@@ -5,6 +5,7 @@ import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +20,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.components.MultilineTextField;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -35,6 +38,7 @@ import net.minecraft.world.phys.HitResult;
 public final class ShaderZenMenuScreen extends Screen {
 	private static final int ROW_HEIGHT = 24;
 	private static final int ROW_GAP = 6;
+	private static final int ESP_BULK_HEIGHT = 72;
 	private static final int CARD_HEADER = 30;
 	private static final int CARD_PADDING = 8;
 	private static final int WINDOW_MARGIN = 12;
@@ -62,6 +66,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private EditBox entityEspColorEditor;
 	private EditBox blockEspColorEditor;
 	private EditBox espTargetIdEditor;
+	private MultiLineEditBox espBulkEditor;
 	private EditBox espTargetSearchEditor;
 	private EspTargetTable espTargetTable;
 	private Boolean espTargetEntity;
@@ -135,6 +140,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		entityEspColorEditor = null;
 		blockEspColorEditor = null;
 		espTargetIdEditor = null;
+		espBulkEditor = null;
 		espTargetSearchEditor = null;
 		espTargetTable = null;
 		blockListEditor = null;
@@ -526,6 +532,10 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+		if (espBulkEditor != null && vertical != 0 && isInsideViewport(mouseX, mouseY)
+				&& espBulkEditor.isMouseOver(mouseX, mouseY)) {
+			return espBulkEditor.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+		}
 		if (espTargetTable != null && vertical != 0 && isInsideViewport(mouseX, mouseY)
 				&& espTargetTable.isMouseOver(mouseX, mouseY)) {
 			return espTargetTable.mouseScrolled(mouseX, mouseY, horizontal, vertical);
@@ -565,6 +575,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		return isFocused(entityEspColorEditor)
 				|| isFocused(blockEspColorEditor)
 				|| isFocused(espTargetIdEditor)
+				|| isFocused(espBulkEditor)
 				|| isFocused(espTargetSearchEditor)
 				|| isFocused(blockListEditor)
 				|| isFocused(recipeEditor)
@@ -572,7 +583,7 @@ public final class ShaderZenMenuScreen extends Screen {
 				|| isFocused(cheatSearchEditor);
 	}
 
-	private static boolean isFocused(EditBox editor) {
+	private static boolean isFocused(GuiEventListener editor) {
 		return editor != null && editor.isFocused();
 	}
 
@@ -1286,7 +1297,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addContentButton(contentX + contentWidth - clearWidth, y, clearWidth, "menu.shaderzen.esp_clear",
 				UiButton.Style.GHOST, () -> clearEspTargets(entity));
 		int cardY = y + ROW_HEIGHT + ROW_GAP;
-		int cardHeight = Math.max(180, viewportBottom() - cardY);
+		int cardHeight = Math.max(300, viewportBottom() - cardY);
 		addCardWithHeight(contentX, cardY, contentWidth, cardHeight,
 				entity ? "menu.shaderzen.esp_entity_targets" : "menu.shaderzen.esp_block_targets");
 		int editorX = contentX + 12;
@@ -1314,7 +1325,41 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.PRIMARY, () -> updateManualEspTarget(entity, true));
 		addContentButton(removeX, manualY, actionWidth, "menu.shaderzen.esp_remove_short",
 				UiButton.Style.GHOST, () -> updateManualEspTarget(entity, false));
-		int searchY = manualY + ROW_HEIGHT + ROW_GAP;
+		int bulkY = manualY + ROW_HEIGHT + ROW_GAP;
+		espBulkEditor = MultiLineEditBox.builder()
+				.setX(editorX)
+				.setY(bulkY)
+				.setPlaceholder(Component.translatable(entity
+						? "menu.shaderzen.esp_bulk_entity_hint"
+						: "menu.shaderzen.esp_bulk_block_hint"))
+				.setTextColor(UiTheme.TEXT)
+				.setCursorColor(UiTheme.ACCENT_BRIGHT)
+				.setShowBackground(true)
+				.setShowDecorations(true)
+				.build(
+						font,
+						editorWidth,
+						ESP_BULK_HEIGHT,
+						Component.translatable("menu.shaderzen.esp_bulk_editor")
+				);
+		espBulkEditor.setCharacterLimit(32767);
+		espBulkEditor.setLineLimit(MultilineTextField.NO_LIMIT);
+		addContentWidget(espBulkEditor);
+		int bulkButtonsY = bulkY + ESP_BULK_HEIGHT + ROW_GAP;
+		int bulkButtonWidth = Math.max(1, (editorWidth - ROW_GAP * 3) / 4);
+		int bulkButtonX = editorX;
+		addContentButton(bulkButtonX, bulkButtonsY, bulkButtonWidth, "menu.shaderzen.esp_bulk_add",
+				UiButton.Style.PRIMARY, () -> updateBulkEspTargets(entity, true));
+		bulkButtonX += bulkButtonWidth + ROW_GAP;
+		addContentButton(bulkButtonX, bulkButtonsY, bulkButtonWidth, "menu.shaderzen.esp_bulk_remove",
+				UiButton.Style.GHOST, () -> updateBulkEspTargets(entity, false));
+		bulkButtonX += bulkButtonWidth + ROW_GAP;
+		addContentButton(bulkButtonX, bulkButtonsY, bulkButtonWidth, "menu.shaderzen.esp_bulk_export",
+				UiButton.Style.GHOST, () -> exportEspTargets(entity));
+		bulkButtonX += bulkButtonWidth + ROW_GAP;
+		addContentButton(bulkButtonX, bulkButtonsY, Math.max(1, editorX + editorWidth - bulkButtonX),
+				"menu.shaderzen.esp_bulk_import", UiButton.Style.PRIMARY, () -> importEspTargets(entity));
+		int searchY = bulkButtonsY + ROW_HEIGHT + ROW_GAP;
 		String query = espSearch(entity);
 		espTargetSearchEditor = new UiEditBox(
 				font,
@@ -1429,6 +1474,63 @@ public final class ShaderZenMenuScreen extends Screen {
 			}
 		} catch (IllegalArgumentException exception) {
 			setEspStatus("menu.shaderzen.esp_id_invalid", null, UiTheme.RED);
+		}
+	}
+
+	private List<String> currentEspTargets(boolean entity) {
+		return entity ? config.entityEspEntityIds() : config.blockEspBlockIds();
+	}
+
+	private void setEspTargets(boolean entity, Collection<String> identifiers) {
+		if (entity) {
+			config.setEntityEspEntityIds(identifiers);
+		} else {
+			config.setBlockEspBlockIds(identifiers);
+		}
+	}
+
+	private void updateBulkEspTargets(boolean entity, boolean add) {
+		try {
+			EspTargetBulk.Update update = EspTargetBulk.update(
+					currentEspTargets(entity),
+					espBulkEditor.getValue(),
+					add
+			);
+			if (update.changed() > 0) {
+				setEspTargets(entity, update.identifiers());
+				espBulkEditor.setValue("");
+			}
+			listStatus = Component.translatable(
+					add ? "menu.shaderzen.esp_bulk_added" : "menu.shaderzen.esp_bulk_removed",
+					update.changed(),
+					update.requested()
+			);
+			listStatusColor = update.changed() > 0 ? UiTheme.GREEN : UiTheme.MUTED;
+		} catch (IllegalArgumentException exception) {
+			setEspStatus("menu.shaderzen.esp_bulk_invalid", null, UiTheme.RED);
+		}
+	}
+
+	private void exportEspTargets(boolean entity) {
+		List<String> identifiers = currentEspTargets(entity);
+		String exported = EspTargetBulk.export(identifiers);
+		minecraft.keyboardHandler.setClipboard(exported);
+		espBulkEditor.setValue(exported);
+		listStatus = Component.translatable("menu.shaderzen.esp_exported", identifiers.size());
+		listStatusColor = UiTheme.GREEN;
+	}
+
+	private void importEspTargets(boolean entity) {
+		try {
+			List<String> identifiers = EspTargetBulk.parse(espBulkEditor.getValue());
+			if (!currentEspTargets(entity).equals(identifiers)) {
+				setEspTargets(entity, identifiers);
+			}
+			espBulkEditor.setValue(EspTargetBulk.export(identifiers));
+			listStatus = Component.translatable("menu.shaderzen.esp_imported", identifiers.size());
+			listStatusColor = UiTheme.GREEN;
+		} catch (IllegalArgumentException exception) {
+			setEspStatus("menu.shaderzen.esp_bulk_invalid", null, UiTheme.RED);
 		}
 	}
 
