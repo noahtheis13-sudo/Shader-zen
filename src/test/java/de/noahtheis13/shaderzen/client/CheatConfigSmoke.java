@@ -371,11 +371,14 @@ public final class CheatConfigSmoke {
 			positionsReloaded.cycleHudPosition();
 			positionsReloaded.cycleHudPosition();
 			require(positionsReloaded.hudPosition() == HudLayout.Corner.TOP_LEFT, "Wrap HUD position");
-			Files.writeString(file, "{\"hudPosition\":99,\"coordsHudPosition\":-99}");
+			Files.writeString(file,
+					"{\"hudPosition\":99,\"coordsHudPosition\":-99,\"coordsHudColorIndex\":99}");
 			CheatConfig clampedPositions = new CheatConfig(file, 4);
 			require(clampedPositions.hudPosition() == HudLayout.Corner.BOTTOM_RIGHT, "Clamp persisted HUD position");
 			require(clampedPositions.coordsHudPosition() == HudLayout.Corner.TOP_LEFT,
 					"Clamp persisted coords HUD position");
+			require(clampedPositions.coordsHudPaletteIndex() == CheatConfig.espPaletteColors().length - 1,
+					"Clamp persisted coords HUD palette index");
 
 			Files.writeString(file, "{}");
 			CheatConfig palette = new CheatConfig(file, 4);
@@ -395,19 +398,35 @@ public final class CheatConfigSmoke {
 			require(paletteReloaded.entityEspPaletteIndex() == 2, "Persist Entity ESP palette index");
 			require(paletteReloaded.blockEspPaletteIndex() == CheatConfig.espPaletteColors().length - 1,
 					"Persist Block ESP palette index");
+			require(palette.cycleCoordsHudColor() == 1, "Cycle coords HUD palette");
+			require(palette.coordsHudColor() == CheatConfig.espPaletteColors()[1], "Coords HUD palette color applied");
+			palette.setCoordsHudPaletteIndex(3);
+			require(palette.coordsHudPaletteIndex() == 3, "Set coords HUD palette index");
+			palette.setCoordsHudPaletteIndex(99);
+			require(palette.coordsHudPaletteIndex() == CheatConfig.espPaletteColors().length - 1,
+					"Clamp coords HUD palette index");
+			require(palette.cycleCoordsHudColor() == 0, "Wrap coords HUD palette");
+			palette.setCoordsHudPaletteIndex(3);
+			CheatConfig coordsPaletteReloaded = new CheatConfig(file, 4);
+			require(coordsPaletteReloaded.coordsHudPaletteIndex() == 3, "Persist coords HUD palette index");
+			require(coordsPaletteReloaded.coordsHudColor() == CheatConfig.espPaletteColors()[3],
+					"Persist coords HUD palette color");
 
 			Files.writeString(file, "{}");
 			CheatConfig exportConfig = new CheatConfig(file, 4);
 			exportConfig.setFreecamSpeed(24);
 			exportConfig.toggleCoordsHud();
+			exportConfig.cycleCoordsHudColor();
 			String exported = exportConfig.exportJson();
 			require(exported.contains("\"freecamSpeed\": 24"), "Export contains freecam speed");
 			require(exported.contains("\"coordsHudEnabled\": true"), "Export contains coords HUD state");
+			require(exported.contains("\"coordsHudColorIndex\": 1"), "Export contains coords HUD palette");
 			Files.writeString(file, "{}");
 			CheatConfig importConfig = new CheatConfig(file, 4);
 			require(importConfig.importJson(exported), "Import valid profile");
 			require(importConfig.freecamSpeed() == 24, "Imported freecam speed");
 			require(importConfig.coordsHudEnabled(), "Imported coords HUD state");
+			require(importConfig.coordsHudPaletteIndex() == 1, "Imported coords HUD palette");
 			require(!importConfig.importJson("not json"), "Reject invalid profile json");
 			require(importConfig.freecamSpeed() == 24, "Failed import preserves previous config");
 			require(!importConfig.importJson("{\"xrayBlocks\": [\"not a valid id\"]}"),
@@ -499,6 +518,8 @@ public final class CheatConfigSmoke {
 		require(config.freecamDistance() == 128, "Default Freecam distance");
 		require(config.freecamShowPlayer(), "Default Freecam player visibility");
 		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");
+		require(config.autoCraftRecipeHistory().equals(List.of(CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT)),
+				"Default AutoCraft recipe history");
 		require(config.hudEnabled(), "Default HUD state");
 		require(!config.coordsHudEnabled(), "Default coords HUD state");
 		require(config.coordsHudShowDirection(), "Default coords HUD direction");
@@ -508,6 +529,8 @@ public final class CheatConfigSmoke {
 		require(config.hudBackgroundOpacity() == 50, "Default HUD background opacity");
 		require(config.hudPosition() == HudLayout.Corner.TOP_LEFT, "Default HUD position");
 		require(config.coordsHudPosition() == HudLayout.Corner.TOP_RIGHT, "Default coords HUD position");
+		require(config.coordsHudPaletteIndex() == 0, "Default coords HUD palette index");
+		require(config.coordsHudColor() == 0xFF55FFFF, "Default coords HUD color");
 		require(config.lastMenuPage().equals("features"), "Default last menu page");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
 	}

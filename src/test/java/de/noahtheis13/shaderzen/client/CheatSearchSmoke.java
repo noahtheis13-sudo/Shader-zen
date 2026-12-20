@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client;
 
+import java.util.Arrays;
 import java.util.List;
 
 public final class CheatSearchSmoke {
@@ -38,6 +39,18 @@ public final class CheatSearchSmoke {
 		require(names(CheatSearch.filter(entries, "extras")).equals(List.of("anti_hunger", "auto_eat", "auto_attack")),
 				"Category matches are sorted by display name");
 		require(CheatSearch.filter(entries, "not present").isEmpty(), "Unknown query returns no results");
+		require(names(CheatSearch.filterByPage(entries, "all")).equals(names(entries)),
+				"All categories preserve catalog order");
+		require(names(CheatSearch.filterByPage(entries, "")).equals(names(entries)),
+				"Blank category preserves catalog order");
+		require(names(CheatSearch.filterByPage(entries, "extras"))
+						.equals(List.of("auto_eat", "auto_attack", "anti_hunger")),
+				"Category filter selects only its page");
+		require(CheatSearch.filterByPage(entries, "missing").isEmpty(), "Unknown category is empty");
+		require(CheatSearch.filterByPage(null, "all").isEmpty(), "Null catalog is safe");
+		List<CheatSearch.Entry> withNull = Arrays.asList(entries.get(0), null, entries.get(3));
+		require(names(CheatSearch.filterByPage(withNull, "all")).equals(List.of("auto_eat", "entity_esp")),
+				"Null entries are ignored");
 		require(CheatSearch.normalize("  Anti_Hunger  ").equals("anti hunger"), "Normalize feature IDs");
 		require(CheatSearch.normalize("Für").equals("fur"), "Ignore accents");
 		System.out.println("Cheat search smoke test passed.");

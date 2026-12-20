@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.regex.Pattern;
 public final class ProfileStore {
 	private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z0-9 _\\-]{1,32}");
 	private static final String EXTENSION = ".json";
+	private static final String BACKUP_EXTENSION = ".bak";
 
 	private final Path directory;
 
@@ -68,12 +70,28 @@ public final class ProfileStore {
 	}
 
 	public void saveProfile(String name, String json) throws IOException {
+		String normalized = normalizeName(name);
+		Path profile = profilePath(normalized);
 		Files.createDirectories(directory);
-		Files.writeString(profilePath(name), json);
+		if (Files.exists(profile)) {
+			Files.copy(profile, backupPath(normalized), StandardCopyOption.REPLACE_EXISTING);
+		}
+		Files.writeString(profile, json);
 	}
 
 	public String loadProfile(String name) throws IOException {
 		return Files.readString(profilePath(name));
+	}
+
+	public boolean hasBackup(String name) {
+		return Files.isRegularFile(backupPath(name));
+	}
+
+	public void restoreProfileBackup(String name, int speedLevelCount) throws IOException {
+		String normalized = normalizeName(name);
+		String json = Files.readString(backupPath(normalized));
+		requireValidProfile(json, speedLevelCount);
+		saveProfile(normalized, json);
 	}
 
 	public void duplicateProfile(String sourceName, String newName) throws IOException {
@@ -89,15 +107,33 @@ public final class ProfileStore {
 	public void renameProfile(String oldName, String newName) throws IOException {
 		String oldNormalized = normalizeName(oldName);
 		String newNormalized = normalizeName(newName);
-		String json = loadProfile(oldNormalized);
+		Path oldProfile = profilePath(oldNormalized);
+		Path newProfile = profilePath(newNormalized);
+		Path oldBackup = backupPath(oldNormalized);
+		Path newBackup = backupPath(newNormalized);
+		if (Files.notExists(oldProfile)) {
+			throw new IOException("Profile does not exist");
+		}
 		if (oldNormalized.equals(newNormalized)) {
 			return;
 		}
-		if (Files.exists(profilePath(newNormalized))) {
+		if (Files.exists(newProfile) || Files.exists(newBackup)) {
 			throw new FileAlreadyExistsException(newNormalized);
 		}
-		saveProfile(newNormalized, json);
-		Files.deleteIfExists(profilePath(oldNormalized));
+		Files.createDirectories(directory);
+		Files.move(oldProfile, newProfile);
+		try {
+			if (Files.exists(oldBackup)) {
+				Files.move(oldBackup, newBackup);
+			}
+		} catch (IOException exception) {
+			try {
+				Files.move(newProfile, oldProfile);
+			} catch (IOException rollbackException) {
+				exception.addSuppressed(rollbackException);
+			}
+			throw exception;
+		}
 	}
 
 	public String exportProfile(String name, int speedLevelCount) throws IOException {
@@ -120,7 +156,9 @@ public final class ProfileStore {
 
 	public boolean deleteProfile(String name) {
 		try {
-			return Files.deleteIfExists(profilePath(name));
+			boolean deleted = Files.deleteIfExists(profilePath(name));
+			Files.deleteIfExists(backupPath(name));
+			return deleted;
 		} catch (IOException exception) {
 			return false;
 		}
@@ -153,5 +191,10 @@ public final class ProfileStore {
 
 	private Path profilePath(String name) {
 		return directory.resolve(normalizeName(name) + EXTENSION);
+	}
+
+	private Path backupPath(String name) {
+		Path profile = profilePath(name);
+		return profile.resolveSibling(profile.getFileName() + BACKUP_EXTENSION);
 	}
 }

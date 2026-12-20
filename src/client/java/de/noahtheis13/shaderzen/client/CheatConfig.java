@@ -42,6 +42,7 @@ public final class CheatConfig {
 	public static final int AUTO_CRAFT_INTERVAL_MIN = 1;
 	public static final int AUTO_CRAFT_INTERVAL_MAX = 100;
 	public static final String AUTO_CRAFT_RECIPE_DEFAULT = "minecraft:crafting_table";
+	private static final int AUTO_CRAFT_RECIPE_HISTORY_LIMIT = 5;
 	public static final int AUTO_GAP_HEALTH_MIN = 1;
 	public static final int AUTO_GAP_HEALTH_MAX = 20;
 	private static final int[] AUTO_CLICK_CPS_LEVELS = {4, 8, 12, 16, 20};
@@ -138,6 +139,7 @@ public final class CheatConfig {
 	private int freecamDistanceValue;
 	private boolean freecamShowPlayer;
 	private String autoCraftRecipe;
+	private List<String> autoCraftRecipeHistory;
 	private boolean hudEnabled;
 	private boolean coordsHudEnabled;
 	private boolean coordsHudShowDirection;
@@ -147,6 +149,7 @@ public final class CheatConfig {
 	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
 	private int coordsHudPositionIndex;
+	private int coordsHudColorIndex;
 	private String lastMenuPage;
 	private List<String> xrayBlockIds;
 	private List<String> entityEspEntityIds;
@@ -858,8 +861,14 @@ public final class CheatConfig {
 		return autoCraftRecipe;
 	}
 
+	public List<String> autoCraftRecipeHistory() {
+		return List.copyOf(autoCraftRecipeHistory);
+	}
+
 	public void setAutoCraftRecipe(String recipe) {
-		autoCraftRecipe = normalizeIdentifier(recipe);
+		String normalized = normalizeIdentifier(recipe);
+		autoCraftRecipe = normalized;
+		rememberAutoCraftRecipe(normalized);
 		save();
 	}
 
@@ -868,8 +877,17 @@ public final class CheatConfig {
 			return false;
 		}
 		autoCraftRecipe = AUTO_CRAFT_RECIPE_DEFAULT;
+		rememberAutoCraftRecipe(autoCraftRecipe);
 		save();
 		return true;
+	}
+
+	private void rememberAutoCraftRecipe(String recipe) {
+		autoCraftRecipeHistory.remove(recipe);
+		autoCraftRecipeHistory.addFirst(recipe);
+		while (autoCraftRecipeHistory.size() > AUTO_CRAFT_RECIPE_HISTORY_LIMIT) {
+			autoCraftRecipeHistory.removeLast();
+		}
 	}
 
 	public boolean hudEnabled() {
@@ -958,6 +976,25 @@ public final class CheatConfig {
 		coordsHudPositionIndex = (coordsHudPositionIndex + 1) % HudLayout.Corner.values().length;
 		save();
 		return coordsHudPositionIndex;
+	}
+
+	public int coordsHudColor() {
+		return ESP_COLORS[coordsHudColorIndex];
+	}
+
+	public int coordsHudPaletteIndex() {
+		return coordsHudColorIndex;
+	}
+
+	public void setCoordsHudPaletteIndex(int index) {
+		coordsHudColorIndex = clampIndex(index, ESP_COLORS.length);
+		save();
+	}
+
+	public int cycleCoordsHudColor() {
+		coordsHudColorIndex = (coordsHudColorIndex + 1) % ESP_COLORS.length;
+		save();
+		return coordsHudColorIndex;
 	}
 
 	public List<String> xrayBlockIds() {
@@ -1300,6 +1337,16 @@ public final class CheatConfig {
 		if (json.has("autoCraftRecipe")) {
 			autoCraftRecipe = normalizeIdentifier(json.get("autoCraftRecipe").getAsString());
 		}
+		if (json.has("autoCraftRecipeHistory")) {
+			autoCraftRecipeHistory = new ArrayList<>();
+			for (String recipe : readIdentifiers(json, "autoCraftRecipeHistory")) {
+				String normalized = normalizeIdentifier(recipe);
+				if (!autoCraftRecipeHistory.contains(normalized)) {
+					autoCraftRecipeHistory.add(normalized);
+				}
+			}
+		}
+		rememberAutoCraftRecipe(autoCraftRecipe);
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
 		coordsHudShowDirection = !json.has("coordsHudShowDirection")
@@ -1318,6 +1365,7 @@ public final class CheatConfig {
 		);
 		hudPositionIndex = loadedIndex(json, "hudPosition", 0, HudLayout.Corner.values().length);
 		coordsHudPositionIndex = loadedIndex(json, "coordsHudPosition", 1, HudLayout.Corner.values().length);
+		coordsHudColorIndex = loadedIndex(json, "coordsHudColorIndex", 0, ESP_COLORS.length);
 		if (json.has("lastMenuPage")) {
 			String loadedPage = json.get("lastMenuPage").getAsString();
 			if (loadedPage != null && !loadedPage.isBlank() && loadedPage.length() <= 32) {
@@ -1402,6 +1450,7 @@ public final class CheatConfig {
 		json.addProperty("freecamDistance", freecamDistanceValue);
 		json.addProperty("freecamShowPlayer", freecamShowPlayer);
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
+		writeIdentifiers(json, "autoCraftRecipeHistory", autoCraftRecipeHistory);
 		json.addProperty("hudEnabled", hudEnabled);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		json.addProperty("coordsHudShowDirection", coordsHudShowDirection);
@@ -1411,6 +1460,7 @@ public final class CheatConfig {
 		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
 		json.addProperty("coordsHudPosition", coordsHudPositionIndex);
+		json.addProperty("coordsHudColorIndex", coordsHudColorIndex);
 		json.addProperty("lastMenuPage", lastMenuPage);
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
@@ -1559,6 +1609,8 @@ public final class CheatConfig {
 		freecamDistanceValue = 128;
 		freecamShowPlayer = true;
 		autoCraftRecipe = AUTO_CRAFT_RECIPE_DEFAULT;
+		autoCraftRecipeHistory = new ArrayList<>();
+		autoCraftRecipeHistory.add(AUTO_CRAFT_RECIPE_DEFAULT);
 		hudEnabled = true;
 		coordsHudEnabled = false;
 		coordsHudShowDirection = true;
@@ -1568,6 +1620,7 @@ public final class CheatConfig {
 		hudBackgroundOpacity = HUD_BACKGROUND_OPACITY_DEFAULT;
 		hudPositionIndex = 0;
 		coordsHudPositionIndex = 1;
+		coordsHudColorIndex = 0;
 		lastMenuPage = "features";
 		xrayBlockIds = defaultXrayBlockIds();
 		entityEspEntityIds = List.of();

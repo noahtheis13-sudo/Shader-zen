@@ -32,6 +32,19 @@ public final class CheatSearch {
 		return matches.stream().map(RankedEntry::entry).toList();
 	}
 
+	public static List<Entry> filterByPage(List<Entry> entries, String page) {
+		String normalizedPage = normalize(page);
+		if (entries == null) {
+			return List.of();
+		}
+		if (normalizedPage.isEmpty() || normalizedPage.equals("all")) {
+			return entries.stream().filter(entry -> entry != null).toList();
+		}
+		return entries.stream()
+				.filter(entry -> entry != null && normalize(entry.page()).equals(normalizedPage))
+				.toList();
+	}
+
 	public static String normalize(String value) {
 		if (value == null) {
 			return "";

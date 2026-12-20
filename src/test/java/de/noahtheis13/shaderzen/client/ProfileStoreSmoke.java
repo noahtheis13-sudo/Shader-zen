@@ -43,6 +43,17 @@ public final class ProfileStoreSmoke {
 
 			store.saveProfile("standard", "{\"a\":99}");
 			require(store.loadProfile("standard").equals("{\"a\":99}"), "Overwrite existing profile");
+			require(Files.readString(directory.resolve("standard.json.bak")).equals("{\"a\":1}"),
+					"Overwrite preserves previous profile as backup");
+			require(store.hasBackup("standard"), "Existing backup is reported");
+			require(!store.hasBackup("Alpha"), "Missing backup is reported");
+			require(store.listProfiles().equals(List.of("Alpha", "standard", "zweites profil")),
+					"Backup files are excluded from profile lists");
+			store.restoreProfileBackup("standard", 4);
+			require(store.loadProfile("standard").equals("{\"a\":1}"), "Restore previous profile backup");
+			require(Files.readString(directory.resolve("standard.json.bak")).equals("{\"a\":99}"),
+					"Restore backs up the replaced profile");
+			store.saveProfile("standard", "{\"a\":99}");
 
 			require(store.deleteProfile("Alpha"), "Delete existing profile");
 			require(!store.deleteProfile("Alpha"), "Delete missing profile returns false");
@@ -75,6 +86,28 @@ public final class ProfileStoreSmoke {
 			require(Files.notExists(directory.resolve("Neu.json")), "Invalid import creates no profile");
 			store.saveProfile("Broken", "{");
 			expectInvalidExport(store, "Broken", 4);
+
+			store.saveProfile("BackupRename", "{\"a\":1}");
+			store.saveProfile("BackupRename", "{\"a\":2}");
+			store.renameProfile("BackupRename", "RenamedBackup");
+			require(Files.notExists(directory.resolve("BackupRename.json")), "Rename removes old profile");
+			require(Files.notExists(directory.resolve("BackupRename.json.bak")), "Rename removes old backup");
+			require(store.loadProfile("RenamedBackup").equals("{\"a\":2}"), "Rename preserves current profile");
+			require(Files.readString(directory.resolve("RenamedBackup.json.bak")).equals("{\"a\":1}"),
+					"Rename preserves backup");
+			require(store.deleteProfile("RenamedBackup"), "Delete profile with backup");
+			require(Files.notExists(directory.resolve("RenamedBackup.json.bak")), "Delete removes backup");
+
+			store.saveProfile("InvalidBackup", "{\"a\":1}");
+			Files.writeString(directory.resolve("InvalidBackup.json.bak"), "{");
+			expectInvalidRestore(store, "InvalidBackup", 4);
+			require(store.loadProfile("InvalidBackup").equals("{\"a\":1}"),
+					"Invalid backup preserves current profile");
+			require(Files.readString(directory.resolve("InvalidBackup.json.bak")).equals("{"),
+					"Invalid backup remains untouched");
+			expectInvalidRestore(store, "MissingBackup", 4);
+			require(Files.notExists(directory.resolve("MissingBackup.json")),
+					"Missing backup creates no profile");
 
 			require(ProfileStore.normalizeName("  mein Profil-1  ").equals("mein Profil-1"), "Normalize trims name");
 			expectInvalid(null, "Null name");
@@ -132,6 +165,15 @@ public final class ProfileStoreSmoke {
 			return;
 		}
 		throw new AssertionError("Import should reject invalid profile JSON");
+	}
+
+	private static void expectInvalidRestore(ProfileStore store, String name, int speedLevelCount) throws Exception {
+		try {
+			store.restoreProfileBackup(name, speedLevelCount);
+		} catch (IOException exception) {
+			return;
+		}
+		throw new AssertionError("Restore should reject missing or invalid profile backup");
 	}
 
 	private static void expectInvalidExport(ProfileStore store, String name, int speedLevelCount) throws Exception {

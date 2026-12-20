@@ -91,8 +91,8 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("block_esp") == 18,
 				"Block ESP detail includes targets, rendering and override reset");
 		require(ShaderZenMenuScreen.detailRows("xray") == 3, "XRay detail includes its block list");
-		require(ShaderZenMenuScreen.detailRows("auto_craft") == 6,
-				"AutoCraft detail includes interval, recipe, clipboard transfer and reset");
+		require(ShaderZenMenuScreen.detailRows("auto_craft") == 7,
+				"AutoCraft detail includes interval, recipe, transfer, reset and history");
 		require(ShaderZenMenuScreen.parseRgb("#12aBcF") == 0x12ABCf, "Parse custom ESP color");
 		require(ShaderZenMenuScreen.parseRgb("FFFFFF") == 0xFFFFFF, "Parse color without hash");
 		require(ShaderZenMenuScreen.parseRgb("000000") == 0, "Parse black ESP color");

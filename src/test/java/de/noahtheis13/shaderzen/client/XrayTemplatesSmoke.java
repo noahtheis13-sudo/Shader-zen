@@ -48,6 +48,23 @@ public final class XrayTemplatesSmoke {
 		require(duplicate.changed() == 0, "Repeated XRay template is a no-op");
 		require(duplicate.identifiers().equals(added.identifiers()), "No-op preserves XRay order");
 
+		EspTargetBulk.Update removed = EspTargetBulk.update(
+				added.identifiers(),
+				String.join("\n", ores.blockIds()),
+				false
+		);
+		require(removed.changed() == ores.blockIds().size(), "Count removed ore template IDs");
+		require(removed.identifiers().equals(List.of("minecraft:stone")),
+				"Remove only template IDs and preserve other blocks");
+		EspTargetBulk.Update repeatedRemoval = EspTargetBulk.update(
+				removed.identifiers(),
+				String.join("\n", ores.blockIds()),
+				false
+		);
+		require(repeatedRemoval.changed() == 0, "Repeated template removal is a no-op");
+		require(repeatedRemoval.identifiers().equals(removed.identifiers()),
+				"No-op removal preserves XRay order");
+
 		EspTargetBulk.Update valuableUpdate = EspTargetBulk.update(
 				added.identifiers(),
 				String.join("\n", valuables.blockIds()),

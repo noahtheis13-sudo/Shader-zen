@@ -2,6 +2,7 @@ package de.noahtheis13.shaderzen.client;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 public final class RecipeTransferSmoke {
 	private RecipeTransferSmoke() {
@@ -13,6 +14,9 @@ public final class RecipeTransferSmoke {
 			Path file = directory.resolve("shaderzen.json");
 			CheatConfig config = new CheatConfig(file, 4);
 			config.setAutoCraftRecipe(" stone_bricks ");
+			require(config.autoCraftRecipeHistory().equals(List.of(
+					"minecraft:stone_bricks", CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT)),
+					"Track initial recipe history");
 			String clipboard = RecipeTransfer.export(config);
 			require(clipboard.equals("minecraft:stone_bricks"), "Export normalized AutoCraft recipe");
 
@@ -20,6 +24,9 @@ public final class RecipeTransferSmoke {
 			require(imported.changed(), "Report changed recipe import");
 			require(imported.recipe().equals("example:custom_recipe"), "Normalize imported recipe");
 			require(config.autoCraftRecipe().equals("example:custom_recipe"), "Apply imported recipe");
+			require(config.autoCraftRecipeHistory().equals(List.of(
+					"example:custom_recipe", "minecraft:stone_bricks", CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT)),
+					"Track imported recipe history");
 			require(!RecipeTransfer.export(config).equals(clipboard), "Export reflects imported recipe");
 			CheatConfig reloaded = new CheatConfig(file, 4);
 			require(reloaded.autoCraftRecipe().equals("example:custom_recipe"), "Persist imported recipe");
@@ -36,6 +43,10 @@ public final class RecipeTransferSmoke {
 			require(reloaded.resetAutoCraftRecipe(), "Reset changed AutoCraft recipe");
 			require(reloaded.autoCraftRecipe().equals(CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT),
 					"Restore default AutoCraft recipe");
+			require(reloaded.autoCraftRecipeHistory().equals(List.of(
+					CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT,
+					"example:custom_recipe",
+					"minecraft:stone_bricks")), "Reset moves default recipe to history front");
 			require(reloaded.revision() == revision + 1, "Recipe reset saves once");
 			CheatConfig resetReloaded = new CheatConfig(file, 4);
 			require(resetReloaded.autoCraftRecipe().equals(CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT),
@@ -43,6 +54,31 @@ public final class RecipeTransferSmoke {
 			long resetRevision = resetReloaded.revision();
 			require(!resetReloaded.resetAutoCraftRecipe(), "Repeated recipe reset is a no-op");
 			require(resetReloaded.revision() == resetRevision, "Repeated recipe reset does not save");
+
+			Path historyFile = directory.resolve("history.json");
+			CheatConfig history = new CheatConfig(historyFile, 4);
+			for (int index = 0; index < 6; index++) {
+				history.setAutoCraftRecipe("example:recipe_" + index);
+			}
+			require(history.autoCraftRecipeHistory().size() == 5, "Limit recipe history to five entries");
+			require(history.autoCraftRecipeHistory().getFirst().equals("example:recipe_5"),
+					"Newest recipe appears first");
+			require(history.autoCraftRecipeHistory().getLast().equals("example:recipe_1"),
+					"Oldest excess recipe is dropped");
+			history.setAutoCraftRecipe("example:recipe_3");
+			require(history.autoCraftRecipeHistory().size() == 5, "Deduplicated history keeps limit");
+			require(history.autoCraftRecipeHistory().getFirst().equals("example:recipe_3"),
+					"Reused recipe moves to history front");
+			require(history.autoCraftRecipeHistory().stream().distinct().count() == 5,
+					"Recipe history contains no duplicates");
+			CheatConfig historyReloaded = new CheatConfig(historyFile, 4);
+			require(historyReloaded.autoCraftRecipeHistory().equals(history.autoCraftRecipeHistory()),
+					"Persist recipe history");
+			Files.writeString(historyFile, "{\"autoCraftRecipe\":\"stone_bricks\"}");
+			CheatConfig legacy = new CheatConfig(historyFile, 4);
+			require(legacy.autoCraftRecipeHistory().equals(List.of(
+					"minecraft:stone_bricks", CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT)),
+					"Legacy config builds recipe history from current and default recipes");
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {

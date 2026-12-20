@@ -77,7 +77,7 @@ public final class CoordsHud implements HudElement {
 		}
 		int y = boxY + HudLayout.PADDING;
 		for (Component line : lines) {
-			graphics.text(minecraft.font, line, boxX + HudLayout.PADDING, y, 0xFF55FFFF, true);
+			graphics.text(minecraft.font, line, boxX + HudLayout.PADDING, y, config.coordsHudColor(), true);
 			y += minecraft.font.lineHeight;
 		}
 	}
