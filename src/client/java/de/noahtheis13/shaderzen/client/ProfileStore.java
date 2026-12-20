@@ -26,9 +26,8 @@ public final class ProfileStore {
 		try (var paths = Files.list(directory)) {
 			List<String> names = new ArrayList<>();
 			for (Path path : paths.toList()) {
-				String fileName = path.getFileName().toString();
-				if (Files.isRegularFile(path) && fileName.endsWith(EXTENSION)) {
-					names.add(fileName.substring(0, fileName.length() - EXTENSION.length()));
+				if (isProfile(path)) {
+					names.add(profileName(path));
 				}
 			}
 			names.sort(Comparator.naturalOrder());
@@ -38,9 +37,28 @@ public final class ProfileStore {
 		}
 	}
 
+	public List<String> listProfilesRecent() {
+		if (Files.notExists(directory)) {
+			return List.of();
+		}
+		try (var paths = Files.list(directory)) {
+			List<Path> profiles = new ArrayList<>(paths.filter(ProfileStore::isProfile).toList());
+			profiles.sort(Comparator.comparingLong(ProfileStore::lastModified)
+					.reversed()
+					.thenComparing(ProfileStore::profileName));
+			return profiles.stream().map(ProfileStore::profileName).toList();
+		} catch (IOException exception) {
+			return List.of();
+		}
+	}
+
 	public List<String> filterProfiles(String query) {
+		return filterProfiles(query, false);
+	}
+
+	public List<String> filterProfiles(String query, boolean recentFirst) {
 		String normalizedQuery = EspTargetFilter.normalize(query);
-		List<String> profiles = listProfiles();
+		List<String> profiles = recentFirst ? listProfilesRecent() : listProfiles();
 		if (normalizedQuery.isEmpty()) {
 			return profiles;
 		}
@@ -114,6 +132,23 @@ public final class ProfileStore {
 			throw new IllegalArgumentException("Invalid profile name");
 		}
 		return name;
+	}
+
+	private static boolean isProfile(Path path) {
+		return Files.isRegularFile(path) && path.getFileName().toString().endsWith(EXTENSION);
+	}
+
+	private static String profileName(Path path) {
+		String fileName = path.getFileName().toString();
+		return fileName.substring(0, fileName.length() - EXTENSION.length());
+	}
+
+	private static long lastModified(Path path) {
+		try {
+			return Files.getLastModifiedTime(path).toMillis();
+		} catch (IOException exception) {
+			return 0;
+		}
 	}
 
 	private Path profilePath(String name) {

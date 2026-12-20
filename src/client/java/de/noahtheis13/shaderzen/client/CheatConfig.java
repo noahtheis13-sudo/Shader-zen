@@ -41,6 +41,7 @@ public final class CheatConfig {
 	public static final int AUTO_TOTEM_HEALTH_MAX = 20;
 	public static final int AUTO_CRAFT_INTERVAL_MIN = 1;
 	public static final int AUTO_CRAFT_INTERVAL_MAX = 100;
+	public static final String AUTO_CRAFT_RECIPE_DEFAULT = "minecraft:crafting_table";
 	public static final int AUTO_GAP_HEALTH_MIN = 1;
 	public static final int AUTO_GAP_HEALTH_MAX = 20;
 	private static final int[] AUTO_CLICK_CPS_LEVELS = {4, 8, 12, 16, 20};
@@ -141,6 +142,7 @@ public final class CheatConfig {
 	private boolean coordsHudEnabled;
 	private boolean coordsHudShowDirection;
 	private boolean coordsHudShowFps;
+	private boolean coordsHudShowDimension;
 	private boolean hudBackgroundEnabled;
 	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
@@ -861,6 +863,15 @@ public final class CheatConfig {
 		save();
 	}
 
+	public boolean resetAutoCraftRecipe() {
+		if (AUTO_CRAFT_RECIPE_DEFAULT.equals(autoCraftRecipe)) {
+			return false;
+		}
+		autoCraftRecipe = AUTO_CRAFT_RECIPE_DEFAULT;
+		save();
+		return true;
+	}
+
 	public boolean hudEnabled() {
 		return hudEnabled;
 	}
@@ -894,6 +905,15 @@ public final class CheatConfig {
 
 	public void toggleCoordsHudShowFps() {
 		coordsHudShowFps = !coordsHudShowFps;
+		save();
+	}
+
+	public boolean coordsHudShowDimension() {
+		return coordsHudShowDimension;
+	}
+
+	public void toggleCoordsHudShowDimension() {
+		coordsHudShowDimension = !coordsHudShowDimension;
 		save();
 	}
 
@@ -1285,6 +1305,8 @@ public final class CheatConfig {
 		coordsHudShowDirection = !json.has("coordsHudShowDirection")
 				|| json.get("coordsHudShowDirection").getAsBoolean();
 		coordsHudShowFps = !json.has("coordsHudShowFps") || json.get("coordsHudShowFps").getAsBoolean();
+		coordsHudShowDimension = !json.has("coordsHudShowDimension")
+				|| json.get("coordsHudShowDimension").getAsBoolean();
 		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
 				|| json.get("hudBackgroundEnabled").getAsBoolean();
 		hudBackgroundOpacity = loadedValue(
@@ -1384,6 +1406,7 @@ public final class CheatConfig {
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		json.addProperty("coordsHudShowDirection", coordsHudShowDirection);
 		json.addProperty("coordsHudShowFps", coordsHudShowFps);
+		json.addProperty("coordsHudShowDimension", coordsHudShowDimension);
 		json.addProperty("hudBackgroundEnabled", hudBackgroundEnabled);
 		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
@@ -1535,11 +1558,12 @@ public final class CheatConfig {
 		freecamSpeedValue = 10;
 		freecamDistanceValue = 128;
 		freecamShowPlayer = true;
-		autoCraftRecipe = "minecraft:crafting_table";
+		autoCraftRecipe = AUTO_CRAFT_RECIPE_DEFAULT;
 		hudEnabled = true;
 		coordsHudEnabled = false;
 		coordsHudShowDirection = true;
 		coordsHudShowFps = true;
+		coordsHudShowDimension = true;
 		hudBackgroundEnabled = true;
 		hudBackgroundOpacity = HUD_BACKGROUND_OPACITY_DEFAULT;
 		hudPositionIndex = 0;

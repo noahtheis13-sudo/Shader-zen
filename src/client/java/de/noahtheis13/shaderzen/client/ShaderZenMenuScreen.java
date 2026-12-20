@@ -88,11 +88,13 @@ public final class ShaderZenMenuScreen extends Screen {
 	private String entityEspActiveSearch = "";
 	private String blockEspActiveSearch = "";
 	private EditBox blockListEditor;
+	private boolean xrayImportAppend;
 	private EditBox recipeEditor;
 	private EditBox cheatSearchEditor;
 	private EditBox profileNameEditor;
 	private EditBox profileSearchEditor;
 	private String profileSearch = "";
+	private boolean profileRecentFirst;
 	private EditBox espPresetNameEditor;
 	private EditBox espPresetSearchEditor;
 	private String espPresetSearch = "";
@@ -718,7 +720,7 @@ public final class ShaderZenMenuScreen extends Screen {
 			case "entity_esp" -> 18;
 			case "block_esp" -> 18;
 			case "freecam" -> 5;
-			case "auto_craft" -> 5;
+			case "auto_craft" -> 6;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
 			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
 					"auto_eat", "auto_gap", "auto_totem" -> 2;
@@ -937,6 +939,8 @@ public final class ShaderZenMenuScreen extends Screen {
 		addContentButton(contentX + transferWidth + ROW_GAP, rowY(cardY, 4),
 				Math.max(1, contentWidth - transferWidth - ROW_GAP), "menu.shaderzen.recipe_import",
 				UiButton.Style.PRIMARY, this::importRecipe);
+		addContentButton(contentX, rowY(cardY, 5), contentWidth, "menu.shaderzen.recipe_reset",
+				UiButton.Style.GHOST, this::resetRecipe);
 	}
 
 	private void registerFeatureCatalog() {
@@ -1093,7 +1097,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 16, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 17, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -1134,14 +1138,16 @@ public final class ShaderZenMenuScreen extends Screen {
 				config.coordsHudShowDirection(), config::toggleCoordsHudShowDirection);
 		addBooleanValueAt(right, rowY(rightY, 15), columnWidth, "coords_hud_fps",
 				config.coordsHudShowFps(), config::toggleCoordsHudShowFps);
-		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(16)) + ROW_GAP;
+		addBooleanValueAt(right, rowY(rightY, 16), columnWidth, "coords_hud_dimension",
+				config.coordsHudShowDimension(), config::toggleCoordsHudShowDimension);
+		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(17)) + ROW_GAP;
 		buildProfileCard(profilesY);
 	}
 
 	private void buildProfileCard(int y) {
 		List<String> allProfiles = profileStore.listProfiles();
-		List<String> profiles = profileStore.filterProfiles(profileSearch);
-		int rows = 3 + Math.max(1, profiles.size() * 2);
+		List<String> profiles = profileStore.filterProfiles(profileSearch, profileRecentFirst);
+		int rows = 4 + Math.max(1, profiles.size() * 2);
 		addCard(contentX, y, contentWidth, rows, "menu.shaderzen.section.profiles");
 		int buttonWidth = Math.max(64, Math.min(96, contentWidth / 4));
 		int editorWidth = Math.max(1, contentWidth - buttonWidth - 6);
@@ -1214,6 +1220,14 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.PRIMARY,
 				this::importProfile
 		);
+		addTranslatableValueAt(contentX, rowY(y, 3), contentWidth, "profile_sort",
+				() -> Component.translatable(profileRecentFirst
+						? "menu.shaderzen.profile_sort_recent"
+						: "menu.shaderzen.profile_sort_name"),
+				() -> {
+					profileRecentFirst = !profileRecentFirst;
+					rebuildWidgets();
+				});
 		if (profiles.isEmpty()) {
 			String emptyKey = allProfiles.isEmpty()
 					? "menu.shaderzen.no_profiles"
@@ -1221,7 +1235,7 @@ public final class ShaderZenMenuScreen extends Screen {
 			addContentWidget(new UiButton(
 					font,
 					contentX,
-					rowY(y, 3),
+					rowY(y, 4),
 					contentWidth,
 					ROW_HEIGHT,
 					Component.translatable(emptyKey),
@@ -1235,7 +1249,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		for (int index = 0; index < profiles.size(); index++) {
 			String profile = profiles.get(index);
-			int entryRow = 3 + index * 2;
+			int entryRow = 4 + index * 2;
 			int entryY = rowY(y, entryRow);
 			int deleteWidth = Math.max(48, Math.min(72, contentWidth / 5));
 			int loadWidth = deleteWidth;
@@ -1476,7 +1490,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 5, "auto_respawn", NativeCheatState.AUTO_RESPAWN_ENABLED, controller::toggleAutoRespawn);
 		addToggle(right, rightY, 6, "anti_afk", NativeCheatState.ANTI_AFK_ENABLED, controller::toggleAntiAfk);
 		int recipeY = rightY + cardHeight(7) + ROW_GAP;
-		addCard(contentX, recipeY, contentWidth, 3, "menu.shaderzen.section.recipe");
+		addCard(contentX, recipeY, contentWidth, 4, "menu.shaderzen.section.recipe");
 		int recipeWidth = Math.max(1, contentWidth - 24);
 		recipeEditor = createRecipeEditor(contentX + 12, rowY(recipeY, 0), recipeWidth);
 		addContentButton(
@@ -1503,6 +1517,14 @@ public final class ShaderZenMenuScreen extends Screen {
 				"menu.shaderzen.recipe_import",
 				UiButton.Style.PRIMARY,
 				this::importRecipe
+		);
+		addContentButton(
+				contentX + 12,
+				rowY(recipeY, 3),
+				recipeWidth,
+				"menu.shaderzen.recipe_reset",
+				UiButton.Style.GHOST,
+				this::resetRecipe
 		);
 	}
 
@@ -2296,7 +2318,7 @@ public final class ShaderZenMenuScreen extends Screen {
 				"menu.shaderzen.esp_override_reset", UiButton.Style.GHOST,
 				() -> resetEspTargetOverride(entity, identifier));
 		int cardY = y + ROW_HEIGHT + ROW_GAP;
-		addCard(contentX, cardY, contentWidth, 5, "menu.shaderzen.esp_override_settings");
+		addCard(contentX, cardY, contentWidth, 6, "menu.shaderzen.esp_override_settings");
 		int editorX = contentX + 12;
 		int editorWidth = Math.max(1, contentWidth - 24);
 		EspTargetOverride override = entity
@@ -2334,6 +2356,12 @@ public final class ShaderZenMenuScreen extends Screen {
 		espOverrideRangeEditor.setMaxLength(4);
 		addContentButton(editorX, rowY(cardY, 4), editorWidth, "menu.shaderzen.esp_override_save",
 				UiButton.Style.PRIMARY, () -> saveEspTargetOverride(entity, identifier));
+		int transferWidth = Math.max(1, (editorWidth - ROW_GAP) / 2);
+		addContentButton(editorX, rowY(cardY, 5), transferWidth, "menu.shaderzen.esp_override_export",
+				UiButton.Style.GHOST, () -> exportEspTargetOverride(entity, identifier));
+		addContentButton(editorX + transferWidth + ROW_GAP, rowY(cardY, 5),
+				Math.max(1, editorWidth - transferWidth - ROW_GAP), "menu.shaderzen.esp_override_import",
+				UiButton.Style.PRIMARY, () -> importEspTargetOverride(entity, identifier));
 	}
 
 	private UiEditBox createOverrideEditor(
@@ -2444,6 +2472,39 @@ public final class ShaderZenMenuScreen extends Screen {
 			rebuildWidgets();
 		} catch (IllegalArgumentException exception) {
 			setEspStatus("menu.shaderzen.esp_override_invalid", null, UiTheme.RED);
+		}
+	}
+
+	private void exportEspTargetOverride(boolean entity, String identifier) {
+		EspTargetOverride override = entity
+				? config.entityEspTargetOverride(identifier)
+				: config.blockEspTargetOverride(identifier);
+		String json = override == null ? new EspTargetOverride(null, null).toJson() : override.toJson();
+		minecraft.keyboardHandler.setClipboard(json);
+		listStatus = Component.translatable("menu.shaderzen.esp_override_exported", identifier);
+		listStatusColor = UiTheme.GREEN;
+	}
+
+	private void importEspTargetOverride(boolean entity, String identifier) {
+		try {
+			EspTargetOverride imported = EspTargetOverride.fromJson(minecraft.keyboardHandler.getClipboard());
+			long revision = config.revision();
+			if (entity) {
+				config.setEntityEspTargetOverride(identifier, imported);
+			} else {
+				config.setBlockEspTargetOverride(identifier, imported);
+			}
+			if (config.revision() != revision) {
+				controller.settingsChanged(minecraft);
+			}
+			espOverrideColorEnabled = imported.color() != null;
+			espOverrideRangeEnabled = imported.range() != null;
+			listStatus = Component.translatable("menu.shaderzen.esp_override_imported", identifier);
+			listStatusColor = UiTheme.GREEN;
+			rebuildWidgets();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_override_invalid");
+			listStatusColor = UiTheme.RED;
 		}
 	}
 
@@ -2884,7 +2945,7 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildBlockListPage() {
 		int y = pageY();
-		addCardWithHeight(contentX, y, contentWidth, 170, "menu.shaderzen.section.blocks");
+		addCardWithHeight(contentX, y, contentWidth, 200, "menu.shaderzen.section.blocks");
 		blockListEditor = createBlockListEditor(
 				contentX + 12,
 				y + CARD_HEADER,
@@ -2929,7 +2990,13 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.GHOST,
 				this::sortBlockList
 		);
-		buildXrayTemplateCard(y + 170 + ROW_GAP);
+		int importModeY = transferY + ROW_HEIGHT + ROW_GAP;
+		addBooleanValueAt(contentX + 12, importModeY, Math.max(1, contentWidth - 24), "xray_import_append",
+				xrayImportAppend, () -> {
+					xrayImportAppend = !xrayImportAppend;
+					rebuildWidgets();
+				});
+		buildXrayTemplateCard(y + 200 + ROW_GAP);
 	}
 
 	private void buildXrayTemplateCard(int y) {
@@ -3039,6 +3106,20 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 	}
 
+	private void resetRecipe() {
+		boolean changed = config.resetAutoCraftRecipe();
+		if (changed) {
+			controller.settingsChanged(minecraft);
+		}
+		if (recipeEditor != null) {
+			recipeEditor.setValue(config.autoCraftRecipe());
+		}
+		listStatus = Component.translatable(changed
+				? "menu.shaderzen.recipe_reset_done"
+				: "menu.shaderzen.recipe_reset_no_changes");
+		listStatusColor = changed ? UiTheme.GREEN : UiTheme.MUTED;
+	}
+
 	private void exportRecipe() {
 		String recipe = RecipeTransfer.export(config);
 		minecraft.keyboardHandler.setClipboard(recipe);
@@ -3085,7 +3166,25 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void importBlockList() {
 		try {
-			List<String> identifiers = EspTargetBulk.parse(minecraft.keyboardHandler.getClipboard());
+			String clipboard = minecraft.keyboardHandler.getClipboard();
+			if (xrayImportAppend) {
+				EspTargetBulk.Update update = EspTargetBulk.update(config.xrayBlockIds(), clipboard, true);
+				if (update.changed() > 0) {
+					config.setXrayBlockIds(update.identifiers());
+					controller.settingsChanged(minecraft);
+				}
+				blockListEditor.setValue(String.join(", ", config.xrayBlockIds()));
+				if (update.changed() == 0) {
+					listStatus = Component.translatable("menu.shaderzen.list_append_no_changes");
+					listStatusColor = UiTheme.MUTED;
+				} else {
+					listStatus = Component.translatable(
+							"menu.shaderzen.list_appended", update.changed(), update.requested());
+					listStatusColor = UiTheme.GREEN;
+				}
+				return;
+			}
+			List<String> identifiers = EspTargetBulk.parse(clipboard);
 			if (!config.xrayBlockIds().equals(identifiers)) {
 				config.setXrayBlockIds(identifiers);
 				controller.settingsChanged(minecraft);

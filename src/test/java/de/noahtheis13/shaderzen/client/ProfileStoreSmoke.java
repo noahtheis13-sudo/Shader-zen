@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
 
 public final class ProfileStoreSmoke {
@@ -15,6 +16,7 @@ public final class ProfileStoreSmoke {
 		try {
 			ProfileStore store = new ProfileStore(directory);
 			require(store.listProfiles().isEmpty(), "Empty store lists no profiles");
+			require(store.listProfilesRecent().isEmpty(), "Empty store lists no recent profiles");
 
 			store.saveProfile("standard", "{\"a\":1}");
 			store.saveProfile("zweites profil", "{\"b\":2}");
@@ -27,6 +29,15 @@ public final class ProfileStoreSmoke {
 					"Profile filter ignores case and trims query");
 			require(store.filterProfiles("alpha").equals(List.of("Alpha")), "Profile filter matches substring");
 			require(store.filterProfiles("missing").isEmpty(), "Profile filter can return no matches");
+			Files.setLastModifiedTime(directory.resolve("standard.json"), FileTime.fromMillis(1_000));
+			Files.setLastModifiedTime(directory.resolve("Alpha.json"), FileTime.fromMillis(2_000));
+			Files.setLastModifiedTime(directory.resolve("zweites profil.json"), FileTime.fromMillis(3_000));
+			require(store.listProfilesRecent().equals(List.of("zweites profil", "Alpha", "standard")),
+					"Sort profiles by modification time descending");
+			require(store.filterProfiles(null, true).equals(store.listProfilesRecent()),
+					"Empty filter preserves recent profile order");
+			require(store.filterProfiles("a", true).equals(List.of("Alpha", "standard")),
+					"Filter preserves recent profile order");
 			require(store.loadProfile("standard").equals("{\"a\":1}"), "Load roundtrip");
 			require(store.loadProfile("zweites profil").equals("{\"b\":2}"), "Load name with space");
 

@@ -33,6 +33,16 @@ public final class RecipeTransferSmoke {
 			expectInvalid(reloaded, "not a valid recipe");
 			require(reloaded.autoCraftRecipe().equals("example:custom_recipe"), "Invalid imports preserve recipe");
 			require(reloaded.revision() == revision, "Invalid imports do not save");
+			require(reloaded.resetAutoCraftRecipe(), "Reset changed AutoCraft recipe");
+			require(reloaded.autoCraftRecipe().equals(CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT),
+					"Restore default AutoCraft recipe");
+			require(reloaded.revision() == revision + 1, "Recipe reset saves once");
+			CheatConfig resetReloaded = new CheatConfig(file, 4);
+			require(resetReloaded.autoCraftRecipe().equals(CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT),
+					"Persist default AutoCraft recipe");
+			long resetRevision = resetReloaded.revision();
+			require(!resetReloaded.resetAutoCraftRecipe(), "Repeated recipe reset is a no-op");
+			require(resetReloaded.revision() == resetRevision, "Repeated recipe reset does not save");
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {

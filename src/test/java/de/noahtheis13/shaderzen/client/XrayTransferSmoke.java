@@ -41,6 +41,25 @@ public final class XrayTransferSmoke {
 			require(reloaded.revision() == sortedRevision, "Repeated XRay sort does not save");
 			require(new CheatConfig(file, 4).xrayBlockIds().equals(sorted), "Persist sorted XRay IDs");
 
+			EspTargetBulk.Update appended = EspTargetBulk.update(
+					reloaded.xrayBlockIds(), "diamond_ore\nemerald_ore", true);
+			require(appended.requested() == 2, "Count requested XRay append IDs");
+			require(appended.changed() == 1, "Count only new XRay append IDs");
+			require(appended.identifiers().equals(List.of(
+					"minecraft:chest", "minecraft:diamond_ore", "minecraft:emerald_ore")),
+					"Append preserves existing XRay IDs and order");
+			reloaded.setXrayBlockIds(appended.identifiers());
+			long appendRevision = reloaded.revision();
+			EspTargetBulk.Update duplicateAppend = EspTargetBulk.update(
+					reloaded.xrayBlockIds(), "diamond_ore\nemerald_ore", true);
+			require(duplicateAppend.changed() == 0, "Repeated XRay append is a no-op");
+			if (duplicateAppend.changed() > 0) {
+				reloaded.setXrayBlockIds(duplicateAppend.identifiers());
+			}
+			require(reloaded.revision() == appendRevision, "Repeated XRay append does not save");
+			require(new CheatConfig(file, 4).xrayBlockIds().equals(appended.identifiers()),
+					"Persist appended XRay IDs");
+
 			long revision = reloaded.revision();
 			List<String> beforeInvalid = reloaded.xrayBlockIds();
 			boolean rejected = false;

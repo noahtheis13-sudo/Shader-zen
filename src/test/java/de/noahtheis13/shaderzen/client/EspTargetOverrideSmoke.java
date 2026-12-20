@@ -18,6 +18,25 @@ public final class EspTargetOverrideSmoke {
 		rejectOverride(null, 0);
 		rejectOverride(null, 1001);
 
+		EspTargetOverride transfer = new EspTargetOverride(0x0012AB, 64);
+		String transferJson = transfer.toJson();
+		require(transferJson.contains("#0012AB"), "Export override color with leading zeros");
+		require(EspTargetOverride.fromJson(transferJson).equals(transfer), "Override JSON roundtrip");
+		require(EspTargetOverride.fromJson("{\"color\":\"12aBcF\"}").equals(
+				new EspTargetOverride(0x12ABCf, null)), "Import color without hash");
+		require(EspTargetOverride.fromJson("{}").isEmpty(), "Import empty override");
+		require(EspTargetOverride.fromJson("{\"color\":null,\"range\":null}").isEmpty(),
+				"Import nullable override fields");
+		rejectTransfer(null);
+		rejectTransfer("{");
+		rejectTransfer("[]");
+		rejectTransfer("{\"unknown\":1}");
+		rejectTransfer("{\"color\":123}");
+		rejectTransfer("{\"color\":\"#FFF\"}");
+		rejectTransfer("{\"range\":\"64\"}");
+		rejectTransfer("{\"range\":1.5}");
+		rejectTransfer("{\"range\":1001}");
+
 		Path directory = Files.createTempDirectory("shaderzen-override-test-");
 		try {
 			Path file = directory.resolve("shaderzen.json");
@@ -160,6 +179,16 @@ public final class EspTargetOverrideSmoke {
 			Files.deleteIfExists(directory);
 		}
 		System.out.println("ESP target override smoke test passed.");
+	}
+
+	private static void rejectTransfer(String json) {
+		boolean rejected = false;
+		try {
+			EspTargetOverride.fromJson(json);
+		} catch (IllegalArgumentException exception) {
+			rejected = true;
+		}
+		require(rejected, "Reject invalid override JSON: " + json);
 	}
 
 	private static void rejectOverride(Integer color, Integer range) {
