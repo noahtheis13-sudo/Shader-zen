@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,6 +35,10 @@ public final class CoordsHud implements HudElement {
 				formatCoordinate(position.x),
 				formatCoordinate(position.y),
 				formatCoordinate(position.z)
+		));
+		lines.add(Component.translatable(
+				"hud.shaderzen.coords.direction",
+				Component.translatable(directionKey(minecraft.player.getDirection()))
 		));
 		lines.add(Component.translatable(
 				"hud.shaderzen.coords.dimension",
@@ -65,5 +70,9 @@ public final class CoordsHud implements HudElement {
 
 	static String formatCoordinate(double value) {
 		return String.format(Locale.ROOT, "%.1f", value);
+	}
+
+	static String directionKey(Direction direction) {
+		return "menu.shaderzen.direction." + direction.getName();
 	}
 }

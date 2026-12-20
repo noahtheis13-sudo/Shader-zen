@@ -1,6 +1,7 @@
 package de.noahtheis13.shaderzen.client;
 
 import java.util.Locale;
+import net.minecraft.core.Direction;
 
 public final class CoordsHudSmoke {
 	private CoordsHudSmoke() {
@@ -21,6 +22,13 @@ public final class CoordsHudSmoke {
 		} finally {
 			Locale.setDefault(previous);
 		}
+
+		require(CoordsHud.directionKey(Direction.NORTH).equals("menu.shaderzen.direction.north"), "Direction key north");
+		require(CoordsHud.directionKey(Direction.SOUTH).equals("menu.shaderzen.direction.south"), "Direction key south");
+		require(CoordsHud.directionKey(Direction.WEST).equals("menu.shaderzen.direction.west"), "Direction key west");
+		require(CoordsHud.directionKey(Direction.EAST).equals("menu.shaderzen.direction.east"), "Direction key east");
+		require(CoordsHud.directionKey(Direction.UP).equals("menu.shaderzen.direction.up"), "Direction key up");
+		require(CoordsHud.directionKey(Direction.DOWN).equals("menu.shaderzen.direction.down"), "Direction key down");
 		System.out.println("Coords HUD smoke test passed.");
 	}
 

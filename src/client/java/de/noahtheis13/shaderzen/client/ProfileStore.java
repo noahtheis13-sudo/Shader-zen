@@ -1,0 +1,68 @@
+package de.noahtheis13.shaderzen.client;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.regex.Pattern;
+
+public final class ProfileStore {
+	private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z0-9 _\\-]{1,32}");
+	private static final String EXTENSION = ".json";
+
+	private final Path directory;
+
+	public ProfileStore(Path directory) {
+		this.directory = directory;
+	}
+
+	public List<String> listProfiles() {
+		if (Files.notExists(directory)) {
+			return List.of();
+		}
+		try (var paths = Files.list(directory)) {
+			List<String> names = new ArrayList<>();
+			for (Path path : paths.toList()) {
+				String fileName = path.getFileName().toString();
+				if (Files.isRegularFile(path) && fileName.endsWith(EXTENSION)) {
+					names.add(fileName.substring(0, fileName.length() - EXTENSION.length()));
+				}
+			}
+			names.sort(Comparator.naturalOrder());
+			return List.copyOf(names);
+		} catch (IOException exception) {
+			return List.of();
+		}
+	}
+
+	public void saveProfile(String name, String json) throws IOException {
+		Files.createDirectories(directory);
+		Files.writeString(profilePath(name), json);
+	}
+
+	public String loadProfile(String name) throws IOException {
+		return Files.readString(profilePath(name));
+	}
+
+	public boolean deleteProfile(String name) {
+		try {
+			return Files.deleteIfExists(profilePath(name));
+		} catch (IOException exception) {
+			return false;
+		}
+	}
+
+	public static String normalizeName(String raw) {
+		String name = raw == null ? "" : raw.trim();
+		if (!NAME_PATTERN.matcher(name).matches()) {
+			throw new IllegalArgumentException("Invalid profile name");
+		}
+		return name;
+	}
+
+	private Path profilePath(String name) {
+		return directory.resolve(normalizeName(name) + EXTENSION);
+	}
+}

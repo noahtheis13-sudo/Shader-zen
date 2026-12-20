@@ -380,6 +380,38 @@ public final class CheatConfigSmoke {
 			require(paletteReloaded.blockEspPaletteIndex() == CheatConfig.espPaletteColors().length - 1,
 					"Persist Block ESP palette index");
 
+			Files.writeString(file, "{}");
+			CheatConfig exportConfig = new CheatConfig(file, 4);
+			exportConfig.setFreecamSpeed(24);
+			exportConfig.toggleCoordsHud();
+			String exported = exportConfig.exportJson();
+			require(exported.contains("\"freecamSpeed\": 24"), "Export contains freecam speed");
+			require(exported.contains("\"coordsHudEnabled\": true"), "Export contains coords HUD state");
+			Files.writeString(file, "{}");
+			CheatConfig importConfig = new CheatConfig(file, 4);
+			require(importConfig.importJson(exported), "Import valid profile");
+			require(importConfig.freecamSpeed() == 24, "Imported freecam speed");
+			require(importConfig.coordsHudEnabled(), "Imported coords HUD state");
+			require(!importConfig.importJson("not json"), "Reject invalid profile json");
+			require(importConfig.freecamSpeed() == 24, "Failed import preserves previous config");
+			require(!importConfig.importJson("{\"xrayBlocks\": [\"not a valid id\"]}"),
+					"Reject invalid profile values");
+			require(importConfig.freecamSpeed() == 24, "Invalid values preserve previous config");
+			require(importConfig.coordsHudEnabled(), "Invalid values preserve coords HUD state");
+
+			Files.writeString(file, "{}");
+			CheatConfig menuPage = new CheatConfig(file, 4);
+			requireDefaults(menuPage);
+			menuPage.setLastMenuPage("esp");
+			require(menuPage.lastMenuPage().equals("esp"), "Set last menu page");
+			CheatConfig menuPageReloaded = new CheatConfig(file, 4);
+			require(menuPageReloaded.lastMenuPage().equals("esp"), "Persist last menu page");
+			long menuPageRevision = menuPageReloaded.revision();
+			menuPageReloaded.setLastMenuPage("esp");
+			require(menuPageReloaded.revision() == menuPageRevision, "Unchanged menu page does not save");
+			menuPageReloaded.setLastMenuPage("");
+			require(menuPageReloaded.lastMenuPage().equals("esp"), "Blank menu page ignored");
+
 			Path protectedFile = directory.resolve("protected.json");
 			Path protectedBackup = backupPath(protectedFile);
 			CheatConfig protectedConfig = new CheatConfig(protectedFile, 4);
@@ -448,6 +480,7 @@ public final class CheatConfigSmoke {
 		require(!config.coordsHudEnabled(), "Default coords HUD state");
 		require(config.hudPosition() == HudLayout.Corner.TOP_LEFT, "Default HUD position");
 		require(config.coordsHudPosition() == HudLayout.Corner.TOP_RIGHT, "Default coords HUD position");
+		require(config.lastMenuPage().equals("features"), "Default last menu page");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
 	}
 

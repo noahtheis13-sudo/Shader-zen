@@ -103,6 +103,7 @@ public final class CheatConfig {
 	private boolean coordsHudEnabled;
 	private int hudPositionIndex;
 	private int coordsHudPositionIndex;
+	private String lastMenuPage;
 	private List<String> xrayBlockIds;
 	private List<String> entityEspEntityIds;
 	private List<String> blockEspBlockIds;
@@ -302,6 +303,18 @@ public final class CheatConfig {
 	public void setBlockEspPaletteIndex(int index) {
 		blockEspColorIndex = clampIndex(index, ESP_COLORS.length);
 		blockEspCustomColor = -1;
+		save();
+	}
+
+	public String lastMenuPage() {
+		return lastMenuPage;
+	}
+
+	public void setLastMenuPage(String page) {
+		if (page == null || page.isBlank() || page.length() > 32 || page.equals(lastMenuPage)) {
+			return;
+		}
+		lastMenuPage = page;
 		save();
 	}
 
@@ -743,6 +756,12 @@ public final class CheatConfig {
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
 		hudPositionIndex = loadedIndex(json, "hudPosition", 0, HudLayout.Corner.values().length);
 		coordsHudPositionIndex = loadedIndex(json, "coordsHudPosition", 1, HudLayout.Corner.values().length);
+		if (json.has("lastMenuPage")) {
+			String loadedPage = json.get("lastMenuPage").getAsString();
+			if (loadedPage != null && !loadedPage.isBlank() && loadedPage.length() <= 32) {
+				lastMenuPage = loadedPage;
+			}
+		}
 		if (json.has("xrayBlocks")) {
 			List<String> identifiers = readIdentifiers(json, "xrayBlocks");
 			if (!identifiers.isEmpty()) {
@@ -759,6 +778,10 @@ public final class CheatConfig {
 
 	private void save() {
 		revision++;
+		writeConfig(buildJson());
+	}
+
+	private JsonObject buildJson() {
 		JsonObject json = new JsonObject();
 		json.addProperty("speedLevelIndex", speedLevelIndex);
 		json.addProperty("reachLevelIndex", reachLevelIndex);
@@ -799,9 +822,31 @@ public final class CheatConfig {
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		json.addProperty("hudPosition", hudPositionIndex);
 		json.addProperty("coordsHudPosition", coordsHudPositionIndex);
+		json.addProperty("lastMenuPage", lastMenuPage);
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
 		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
+		return json;
+	}
+
+	public String exportJson() {
+		return GSON.toJson(buildJson());
+	}
+
+	public boolean importJson(String json) {
+		try {
+			JsonObject parsed = JsonParser.parseString(json).getAsJsonObject();
+			resetDefaults();
+			apply(parsed);
+			save();
+			return true;
+		} catch (RuntimeException exception) {
+			load();
+			return false;
+		}
+	}
+
+	private void writeConfig(JsonObject json) {
 		Path target = path.toAbsolutePath();
 		Path temporary = null;
 		try {
@@ -897,6 +942,7 @@ public final class CheatConfig {
 		coordsHudEnabled = false;
 		hudPositionIndex = 0;
 		coordsHudPositionIndex = 1;
+		lastMenuPage = "features";
 		xrayBlockIds = defaultXrayBlockIds();
 		entityEspEntityIds = List.of();
 		blockEspBlockIds = List.of();

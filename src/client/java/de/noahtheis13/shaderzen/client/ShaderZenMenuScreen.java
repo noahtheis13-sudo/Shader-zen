@@ -2,6 +2,7 @@ package de.noahtheis13.shaderzen.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -42,6 +44,7 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private final CheatController controller;
 	private final CheatConfig config;
+	private final ProfileStore profileStore;
 	private final KeyMapping menuKey;
 	private final KeyMapping masterKey;
 	private final Identifier initialEntityId;
@@ -66,6 +69,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private EditBox blockListEditor;
 	private EditBox recipeEditor;
 	private EditBox cheatSearchEditor;
+	private EditBox profileNameEditor;
 	private String cheatSearchQuery = "";
 	private Component listStatus;
 	private int listStatusColor = UiTheme.GREEN;
@@ -95,10 +99,16 @@ public final class ShaderZenMenuScreen extends Screen {
 		super(minecraft, minecraft.font, Component.translatable("menu.shaderzen.title"));
 		this.controller = controller;
 		this.config = config;
+		this.profileStore = new ProfileStore(
+				FabricLoader.getInstance().getConfigDir().resolve("shaderzen-profiles")
+		);
 		this.menuKey = menuKey;
 		this.masterKey = masterKey;
 		this.initialEntityId = targetedEntityId(minecraft.hitResult);
 		this.initialBlockId = targetedBlockId(minecraft);
+		if (isValidPage(config.lastMenuPage())) {
+			page = config.lastMenuPage();
+		}
 	}
 
 	@Override
@@ -128,6 +138,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		blockListEditor = null;
 		recipeEditor = null;
 		cheatSearchEditor = null;
+		profileNameEditor = null;
 		buildSidebar();
 		if (espTargetEntity != null) {
 			buildEspTargetPage(espTargetEntity);
@@ -554,6 +565,7 @@ public final class ShaderZenMenuScreen extends Screen {
 				|| isFocused(espTargetSearchEditor)
 				|| isFocused(blockListEditor)
 				|| isFocused(recipeEditor)
+				|| isFocused(profileNameEditor)
 				|| isFocused(cheatSearchEditor);
 	}
 
@@ -998,6 +1010,144 @@ public final class ShaderZenMenuScreen extends Screen {
 		addTranslatableValueAt(right, rowY(rightY, 11), columnWidth, "coords_hud_position",
 				() -> Component.translatable(HudLayout.translationKey(config.coordsHudPosition())),
 				() -> config.cycleCoordsHudPosition());
+		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(12)) + ROW_GAP;
+		buildProfileCard(profilesY);
+	}
+
+	private void buildProfileCard(int y) {
+		List<String> profiles = profileStore.listProfiles();
+		addCard(contentX, y, contentWidth, Math.max(1, profiles.size()) + 1, "menu.shaderzen.section.profiles");
+		int buttonWidth = Math.max(64, Math.min(96, contentWidth / 4));
+		int editorWidth = Math.max(1, contentWidth - buttonWidth - 6);
+		UiEditBox editor = new UiEditBox(
+				font,
+				contentX,
+				rowY(y, 0),
+				editorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.profile_name_hint")
+		);
+		editor.setMaxLength(32);
+		editor.setHint(Component.translatable("menu.shaderzen.profile_name_hint"));
+		editor.setTextColor(UiTheme.TEXT);
+		addContentWidget(editor);
+		profileNameEditor = editor;
+		addContentButton(
+				contentX + editorWidth + 6,
+				rowY(y, 0),
+				buttonWidth,
+				"menu.shaderzen.profile_save",
+				UiButton.Style.PRIMARY,
+				this::saveProfile
+		);
+		if (profiles.isEmpty()) {
+			addContentWidget(new UiButton(
+					font,
+					contentX,
+					rowY(y, 1),
+					contentWidth,
+					ROW_HEIGHT,
+					Component.translatable("menu.shaderzen.no_profiles"),
+					null,
+					UiButton.Style.GHOST,
+					false,
+					() -> {
+					}
+			));
+			return;
+		}
+		for (int index = 0; index < profiles.size(); index++) {
+			String profile = profiles.get(index);
+			int entryY = rowY(y, index + 1);
+			int deleteWidth = Math.max(48, Math.min(72, contentWidth / 5));
+			int loadWidth = deleteWidth;
+			int nameWidth = Math.max(1, contentWidth - loadWidth - deleteWidth - 12);
+			addContentWidget(new UiButton(
+					font,
+					contentX,
+					entryY,
+					nameWidth,
+					ROW_HEIGHT,
+					Component.literal(profile),
+					null,
+					UiButton.Style.VALUE,
+					false,
+					() -> loadProfile(profile)
+			));
+			addContentButton(
+					contentX + nameWidth + 6,
+					entryY,
+					loadWidth,
+					"menu.shaderzen.profile_load",
+					UiButton.Style.PRIMARY,
+					() -> loadProfile(profile)
+			);
+			addContentButton(
+					contentX + nameWidth + 6 + loadWidth + 6,
+					entryY,
+					deleteWidth,
+					"menu.shaderzen.profile_delete",
+					UiButton.Style.DANGER,
+					() -> deleteProfile(profile)
+			);
+		}
+	}
+
+	private void saveProfile() {
+		EditBox editor = profileNameEditor;
+		String name;
+		try {
+			name = ProfileStore.normalizeName(editor == null ? "" : editor.getValue());
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			profileStore.saveProfile(name, config.exportJson());
+			listStatus = Component.translatable("menu.shaderzen.profile_saved", name);
+			listStatusColor = UiTheme.GREEN;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_save_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		rebuildWidgets();
+	}
+
+	private void loadProfile(String name) {
+		boolean loaded;
+		try {
+			loaded = config.importJson(profileStore.loadProfile(name));
+		} catch (IOException | RuntimeException exception) {
+			loaded = false;
+		}
+		if (!loaded) {
+			listStatus = Component.translatable("menu.shaderzen.profile_load_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable("menu.shaderzen.profile_loaded", name);
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
+	}
+
+	private void deleteProfile(String name) {
+		boolean deleted;
+		try {
+			deleted = profileStore.deleteProfile(name);
+		} catch (RuntimeException exception) {
+			deleted = false;
+		}
+		if (!deleted) {
+			listStatus = Component.translatable("menu.shaderzen.profile_delete_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		listStatus = Component.translatable("menu.shaderzen.profile_deleted", name);
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
 	}
 
 	private void buildExtrasPage() {
@@ -1698,6 +1848,7 @@ public final class ShaderZenMenuScreen extends Screen {
 			throw new IllegalArgumentException("Unknown menu page: " + newPage);
 		}
 		page = newPage;
+		config.setLastMenuPage(newPage);
 		selectedFeature = null;
 		espTargetEntity = null;
 		cheatSearchQuery = "";
