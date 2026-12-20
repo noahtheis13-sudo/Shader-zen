@@ -2,14 +2,10 @@
 	"schemaVersion": 1,
 	"id": "modid",
 	"version": "${version}",
-	"name": "Example Mod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
-	"authors": [
-		"Me!"
-	],
+	"name": "ShaderZen",
+	"description": "A polished client-side module collection with a modern Click GUI.",
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"sources": "https://github.com/noahtheis13-sudo/Shader-zen"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/modid/icon.png",
