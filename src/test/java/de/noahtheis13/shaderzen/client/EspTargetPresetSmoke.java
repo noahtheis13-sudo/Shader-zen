@@ -93,6 +93,11 @@ public final class EspTargetPresetSmoke {
 		Files.writeString(directory.resolve("ignored.txt"), "ignored");
 		require(store.listPresets().equals(List.of("Alpha", "standard", "zweites profil")),
 				"List presets sorted without extension");
+		require(store.filterPresets(null).equals(store.listPresets()), "Empty preset filter returns all");
+		require(store.filterPresets("  ZWEITES ").equals(List.of("zweites profil")),
+				"Preset filter ignores case and trims query");
+		require(store.filterPresets("alpha").equals(List.of("Alpha")), "Preset filter matches substring");
+		require(store.filterPresets("missing").isEmpty(), "Preset filter can return no matches");
 		require(store.loadPreset("standard").equals(standard), "Load preset roundtrip");
 
 		EspTargetPreset overwritten = new EspTargetPreset(

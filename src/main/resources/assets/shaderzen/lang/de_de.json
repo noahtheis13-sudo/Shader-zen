@@ -399,5 +399,16 @@
 	"menu.shaderzen.esp_preset_duplicated": "ESP-Preset „%s“ als „%s“ dupliziert",
 	"menu.shaderzen.esp_preset_duplicate_conflict": "ESP-Preset „%s“ existiert bereits",
 	"menu.shaderzen.esp_preset_duplicate_failed": "ESP-Preset konnte nicht dupliziert werden",
+	"menu.shaderzen.esp_preset_search_hint": "Presets durchsuchen",
+	"menu.shaderzen.esp_preset_search_empty": "Keine Presets entsprechen der Suche.",
+	"value.shaderzen.esp_template_remove": "Vorlagen zum Entfernen verwenden",
+	"menu.shaderzen.esp_template_remove_no_changes": "Vorlage „%s“: keine passenden Ziele aktiv",
+	"menu.shaderzen.esp_template_removed": "Vorlage „%s“: %s Entities, %s Blöcke entfernt",
+	"menu.shaderzen.list_export": "Export",
+	"menu.shaderzen.list_import": "Import",
+	"menu.shaderzen.list_exported": "%s XRay-Blöcke in Zwischenablage kopiert",
+	"menu.shaderzen.list_imported": "%s XRay-Blöcke importiert",
+	"value.shaderzen.hud_background": "HUD-Hintergrund",
+	"value.shaderzen.hud_background_opacity": "HUD-Deckkraft (%)",
 	"menu.shaderzen.section.settings": "CHEAT-EINSTELLUNGEN"
 }

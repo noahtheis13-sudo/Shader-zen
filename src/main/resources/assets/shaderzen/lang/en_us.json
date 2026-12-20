@@ -399,5 +399,16 @@
 	"menu.shaderzen.esp_preset_duplicated": "ESP preset \"%s\" duplicated as \"%s\"",
 	"menu.shaderzen.esp_preset_duplicate_conflict": "ESP preset \"%s\" already exists",
 	"menu.shaderzen.esp_preset_duplicate_failed": "ESP preset could not be duplicated",
+	"menu.shaderzen.esp_preset_search_hint": "Search presets",
+	"menu.shaderzen.esp_preset_search_empty": "No presets match the search.",
+	"value.shaderzen.esp_template_remove": "Use templates to remove targets",
+	"menu.shaderzen.esp_template_remove_no_changes": "Template \"%s\": no matching targets are active",
+	"menu.shaderzen.esp_template_removed": "Template \"%s\": removed %s entities, %s blocks",
+	"menu.shaderzen.list_export": "Export",
+	"menu.shaderzen.list_import": "Import",
+	"menu.shaderzen.list_exported": "Copied %s XRay blocks to clipboard",
+	"menu.shaderzen.list_imported": "Imported %s XRay blocks",
+	"value.shaderzen.hud_background": "HUD background",
+	"value.shaderzen.hud_background_opacity": "HUD opacity (%)",
 	"menu.shaderzen.section.settings": "CHEAT SETTINGS"
 }

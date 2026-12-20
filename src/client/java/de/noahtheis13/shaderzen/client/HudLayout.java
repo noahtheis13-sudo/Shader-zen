@@ -35,6 +35,15 @@ public final class HudLayout {
 		return corners[(corner.ordinal() + 1) % corners.length];
 	}
 
+	public static int backgroundColor(int opacity) {
+		if (opacity < CheatConfig.HUD_BACKGROUND_OPACITY_MIN
+				|| opacity > CheatConfig.HUD_BACKGROUND_OPACITY_MAX) {
+			throw new IllegalArgumentException("HUD background opacity must be between 0 and 100");
+		}
+		int alpha = Math.round(opacity * 255 / 100.0F);
+		return alpha << 24;
+	}
+
 	public static String translationKey(Corner corner) {
 		return "menu.shaderzen.position." + corner.name().toLowerCase(Locale.ROOT);
 	}

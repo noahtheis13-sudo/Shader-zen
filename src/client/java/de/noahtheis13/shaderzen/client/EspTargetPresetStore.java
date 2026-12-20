@@ -36,6 +36,17 @@ public final class EspTargetPresetStore {
 		}
 	}
 
+	public List<String> filterPresets(String query) {
+		String normalizedQuery = EspTargetFilter.normalize(query);
+		List<String> presets = listPresets();
+		if (normalizedQuery.isEmpty()) {
+			return presets;
+		}
+		return presets.stream()
+				.filter(name -> EspTargetFilter.normalize(name).contains(normalizedQuery))
+				.toList();
+	}
+
 	public void savePreset(EspTargetPreset preset) throws IOException {
 		Files.createDirectories(directory);
 		Files.writeString(presetPath(preset.name()), preset.toJson());

@@ -92,6 +92,9 @@ public final class ShaderZenMenuScreen extends Screen {
 	private EditBox cheatSearchEditor;
 	private EditBox profileNameEditor;
 	private EditBox espPresetNameEditor;
+	private EditBox espPresetSearchEditor;
+	private String espPresetSearch = "";
+	private boolean espTemplateRemove;
 	private String cheatSearchQuery = "";
 	private Component listStatus;
 	private int listStatusColor = UiTheme.GREEN;
@@ -172,6 +175,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		cheatSearchEditor = null;
 		profileNameEditor = null;
 		espPresetNameEditor = null;
+		espPresetSearchEditor = null;
 		buildSidebar();
 		if (espTargetEntity != null) {
 			if (espEditTarget != null) {
@@ -622,6 +626,7 @@ public final class ShaderZenMenuScreen extends Screen {
 				|| isFocused(recipeEditor)
 				|| isFocused(profileNameEditor)
 				|| isFocused(espPresetNameEditor)
+				|| isFocused(espPresetSearchEditor)
 				|| isFocused(cheatSearchEditor);
 	}
 
@@ -643,6 +648,11 @@ public final class ShaderZenMenuScreen extends Screen {
 		if (cheatSearchEditor != null && cheatSearchEditor.isFocused()
 				&& (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)) {
 			applyCheatSearch();
+			return true;
+		}
+		if (espPresetSearchEditor != null && espPresetSearchEditor.isFocused()
+				&& (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)) {
+			applyEspPresetSearch();
 			return true;
 		}
 		return super.keyPressed(event);
@@ -1066,7 +1076,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 12, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 14, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -1091,7 +1101,19 @@ public final class ShaderZenMenuScreen extends Screen {
 		addTranslatableValueAt(right, rowY(rightY, 11), columnWidth, "coords_hud_position",
 				() -> Component.translatable(HudLayout.translationKey(config.coordsHudPosition())),
 				() -> config.cycleCoordsHudPosition());
-		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(12)) + ROW_GAP;
+		addBooleanValueAt(right, rowY(rightY, 12), columnWidth, "hud_background",
+				config.hudBackgroundEnabled(), config::toggleHudBackground);
+		addRangeAt(
+				right,
+				rowY(rightY, 13),
+				columnWidth,
+				"hud_background_opacity",
+				CheatConfig.HUD_BACKGROUND_OPACITY_MIN,
+				CheatConfig.HUD_BACKGROUND_OPACITY_MAX,
+				config.hudBackgroundOpacity(),
+				value -> config.setHudBackgroundOpacity(value)
+		);
+		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(14)) + ROW_GAP;
 		buildProfileCard(profilesY);
 	}
 
@@ -1383,8 +1405,9 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private int buildEspPresetCard(int y) {
-		List<String> presets = espTargetPresetStore.listPresets();
-		int rows = 2 + Math.max(1, presets.size() * 2);
+		List<String> allPresets = espTargetPresetStore.listPresets();
+		List<String> presets = espTargetPresetStore.filterPresets(espPresetSearch);
+		int rows = 3 + Math.max(1, presets.size() * 2);
 		addCard(contentX, y, contentWidth, rows, "menu.shaderzen.section.esp_presets");
 		int saveWidth = Math.max(64, Math.min(112, contentWidth / 4));
 		int editorWidth = Math.max(1, contentWidth - saveWidth - 6);
@@ -1409,10 +1432,41 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.PRIMARY,
 				this::saveEspPreset
 		);
+		int searchButtonWidth = Math.max(48, Math.min(72, contentWidth / 5));
+		int searchEditorWidth = Math.max(1, contentWidth - searchButtonWidth * 2 - ROW_GAP * 2);
+		espPresetSearchEditor = new UiEditBox(
+				font,
+				contentX,
+				rowY(y, 1),
+				searchEditorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.esp_preset_search_hint")
+		);
+		espPresetSearchEditor.setMaxLength(64);
+		espPresetSearchEditor.setHint(Component.translatable("menu.shaderzen.esp_preset_search_hint"));
+		espPresetSearchEditor.setValue(espPresetSearch);
+		espPresetSearchEditor.setTextColor(UiTheme.TEXT);
+		addContentWidget(espPresetSearchEditor);
+		addContentButton(
+				contentX + searchEditorWidth + ROW_GAP,
+				rowY(y, 1),
+				searchButtonWidth,
+				"menu.shaderzen.search",
+				UiButton.Style.PRIMARY,
+				this::applyEspPresetSearch
+		);
+		addContentButton(
+				contentX + searchEditorWidth + searchButtonWidth + ROW_GAP * 2,
+				rowY(y, 1),
+				Math.max(1, contentWidth - searchEditorWidth - searchButtonWidth - ROW_GAP * 2),
+				"menu.shaderzen.search_clear",
+				UiButton.Style.GHOST,
+				this::clearEspPresetSearch
+		);
 		int transferWidth = Math.max(1, (contentWidth - ROW_GAP) / 2);
 		addContentButton(
 				contentX,
-				rowY(y, 1),
+				rowY(y, 2),
 				transferWidth,
 				"menu.shaderzen.esp_preset_export",
 				UiButton.Style.GHOST,
@@ -1420,20 +1474,23 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		addContentButton(
 				contentX + transferWidth + ROW_GAP,
-				rowY(y, 1),
+				rowY(y, 2),
 				Math.max(1, contentWidth - transferWidth - ROW_GAP),
 				"menu.shaderzen.esp_preset_import",
 				UiButton.Style.PRIMARY,
 				this::importEspPreset
 		);
 		if (presets.isEmpty()) {
+			String emptyKey = allPresets.isEmpty()
+					? "menu.shaderzen.no_esp_presets"
+					: "menu.shaderzen.esp_preset_search_empty";
 			addContentWidget(new UiButton(
 					font,
 					contentX,
-					rowY(y, 2),
+					rowY(y, 3),
 					contentWidth,
 					ROW_HEIGHT,
-					Component.translatable("menu.shaderzen.no_esp_presets"),
+					Component.translatable(emptyKey),
 					null,
 					UiButton.Style.GHOST,
 					false,
@@ -1444,7 +1501,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		for (int index = 0; index < presets.size(); index++) {
 			String preset = presets.get(index);
-			int entryRow = 2 + index * 2;
+			int entryRow = 3 + index * 2;
 			int entryY = rowY(y, entryRow);
 			int loadWidth = Math.max(48, Math.min(72, contentWidth / 4));
 			int nameWidth = Math.max(1, contentWidth - loadWidth - ROW_GAP);
@@ -1496,6 +1553,16 @@ public final class ShaderZenMenuScreen extends Screen {
 			);
 		}
 		return rows;
+	}
+
+	private void applyEspPresetSearch() {
+		espPresetSearch = espPresetSearchEditor == null ? "" : espPresetSearchEditor.getValue();
+		rebuildWidgets();
+	}
+
+	private void clearEspPresetSearch() {
+		espPresetSearch = "";
+		rebuildWidgets();
 	}
 
 	private void saveEspPreset() {
@@ -1644,7 +1711,10 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspTemplateCard(int y) {
 		List<EspTargetTemplates.Template> templates = EspTargetTemplates.templates();
-		addCard(contentX, y, contentWidth, 2, "menu.shaderzen.section.esp_templates");
+		addCard(contentX, y, contentWidth, 3, "menu.shaderzen.section.esp_templates");
+		addBooleanValueAt(contentX, rowY(y, 0), contentWidth, "esp_template_remove", espTemplateRemove, () -> {
+			espTemplateRemove = !espTemplateRemove;
+		});
 		int buttonWidth = Math.max(1, (contentWidth - ROW_GAP) / 2);
 		for (int index = 0; index < templates.size(); index++) {
 			EspTargetTemplates.Template template = templates.get(index);
@@ -1655,7 +1725,7 @@ public final class ShaderZenMenuScreen extends Screen {
 					: Math.max(1, contentWidth - buttonWidth - ROW_GAP);
 			addContentButton(
 					x,
-					rowY(y, index / 2),
+					rowY(y, 1 + index / 2),
 					width,
 					template.nameKey(),
 					UiButton.Style.PRIMARY,
@@ -1668,21 +1738,29 @@ public final class ShaderZenMenuScreen extends Screen {
 		EspTargetTemplates.Update update = EspTargetTemplates.apply(
 				config.entityEspEntityIds(),
 				config.blockEspBlockIds(),
-				template
+				template,
+				!espTemplateRemove
 		);
 		String templateName = Component.translatable(template.nameKey()).getString();
 		if (update.changed() == 0) {
-			listStatus = Component.translatable("menu.shaderzen.esp_template_no_changes", templateName);
+			listStatus = Component.translatable(
+					espTemplateRemove
+							? "menu.shaderzen.esp_template_remove_no_changes"
+							: "menu.shaderzen.esp_template_no_changes",
+					templateName
+			);
 			listStatusColor = UiTheme.MUTED;
 			return;
 		}
 		config.setEspTargetLists(update.entityIds(), update.blockIds());
 		controller.settingsChanged(minecraft);
 		listStatus = Component.translatable(
-				"menu.shaderzen.esp_template_applied",
+				espTemplateRemove
+						? "menu.shaderzen.esp_template_removed"
+						: "menu.shaderzen.esp_template_applied",
 				templateName,
-				update.entityAdded(),
-				update.blockAdded()
+				update.entityChanged(),
+				update.blockChanged()
 		);
 		listStatusColor = UiTheme.GREEN;
 		rebuildWidgets();
@@ -2576,7 +2654,7 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildBlockListPage() {
 		int y = pageY();
-		addCardWithHeight(contentX, y, contentWidth, 140, "menu.shaderzen.section.blocks");
+		addCardWithHeight(contentX, y, contentWidth, 170, "menu.shaderzen.section.blocks");
 		blockListEditor = createBlockListEditor(
 				contentX + 12,
 				y + CARD_HEADER,
@@ -2584,14 +2662,32 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		int buttonY = y + 86;
 		int firstWidth = Math.max(1, (contentWidth - 30) / 2);
+		int secondWidth = Math.max(1, contentWidth - 24 - firstWidth - 6);
 		addContentButton(contentX + 12, buttonY, firstWidth, "menu.shaderzen.save_list", UiButton.Style.PRIMARY, this::saveBlockList);
 		addContentButton(
 				contentX + 12 + firstWidth + 6,
 				buttonY,
-				Math.max(1, contentWidth - 24 - firstWidth - 6),
+				secondWidth,
 				"menu.shaderzen.reset_list",
 				UiButton.Style.GHOST,
 				this::resetBlockList
+		);
+		int transferY = buttonY + ROW_HEIGHT + ROW_GAP;
+		addContentButton(
+				contentX + 12,
+				transferY,
+				firstWidth,
+				"menu.shaderzen.list_export",
+				UiButton.Style.GHOST,
+				this::exportBlockList
+		);
+		addContentButton(
+				contentX + 12 + firstWidth + 6,
+				transferY,
+				secondWidth,
+				"menu.shaderzen.list_import",
+				UiButton.Style.PRIMARY,
+				this::importBlockList
 		);
 	}
 
@@ -2655,6 +2751,29 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.setXrayBlockIds(Arrays.asList(value.split("[,\\s]+")));
 			controller.settingsChanged(minecraft);
 			listStatus = Component.translatable("menu.shaderzen.list_saved");
+			listStatusColor = UiTheme.GREEN;
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.list_invalid");
+			listStatusColor = UiTheme.RED;
+		}
+	}
+
+	private void exportBlockList() {
+		List<String> identifiers = config.xrayBlockIds();
+		minecraft.keyboardHandler.setClipboard(EspTargetBulk.export(identifiers));
+		listStatus = Component.translatable("menu.shaderzen.list_exported", identifiers.size());
+		listStatusColor = UiTheme.GREEN;
+	}
+
+	private void importBlockList() {
+		try {
+			List<String> identifiers = EspTargetBulk.parse(minecraft.keyboardHandler.getClipboard());
+			if (!config.xrayBlockIds().equals(identifiers)) {
+				config.setXrayBlockIds(identifiers);
+				controller.settingsChanged(minecraft);
+			}
+			blockListEditor.setValue(String.join(", ", config.xrayBlockIds()));
+			listStatus = Component.translatable("menu.shaderzen.list_imported", identifiers.size());
 			listStatusColor = UiTheme.GREEN;
 		} catch (IllegalArgumentException exception) {
 			listStatus = Component.translatable("menu.shaderzen.list_invalid");

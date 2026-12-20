@@ -76,6 +76,9 @@ public final class CheatConfig {
 	public static final int FREECAM_SPEED_MAX = 40;
 	public static final int FREECAM_DISTANCE_MIN = 16;
 	public static final int FREECAM_DISTANCE_MAX = 512;
+	public static final int HUD_BACKGROUND_OPACITY_MIN = 0;
+	public static final int HUD_BACKGROUND_OPACITY_MAX = 100;
+	public static final int HUD_BACKGROUND_OPACITY_DEFAULT = 50;
 
 	private final Path path;
 	private final int speedLevelCount;
@@ -136,6 +139,8 @@ public final class CheatConfig {
 	private String autoCraftRecipe;
 	private boolean hudEnabled;
 	private boolean coordsHudEnabled;
+	private boolean hudBackgroundEnabled;
+	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
 	private int coordsHudPositionIndex;
 	private String lastMenuPage;
@@ -866,6 +871,29 @@ public final class CheatConfig {
 		save();
 	}
 
+	public boolean hudBackgroundEnabled() {
+		return hudBackgroundEnabled;
+	}
+
+	public void toggleHudBackground() {
+		hudBackgroundEnabled = !hudBackgroundEnabled;
+		save();
+	}
+
+	public int hudBackgroundOpacity() {
+		return hudBackgroundOpacity;
+	}
+
+	public int setHudBackgroundOpacity(int opacity) {
+		int newValue = clampValue(opacity, HUD_BACKGROUND_OPACITY_MIN, HUD_BACKGROUND_OPACITY_MAX);
+		if (newValue == hudBackgroundOpacity) {
+			return hudBackgroundOpacity;
+		}
+		hudBackgroundOpacity = newValue;
+		save();
+		return hudBackgroundOpacity;
+	}
+
 	public HudLayout.Corner hudPosition() {
 		return HudLayout.Corner.values()[hudPositionIndex];
 	}
@@ -1208,6 +1236,15 @@ public final class CheatConfig {
 		}
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
+		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
+				|| json.get("hudBackgroundEnabled").getAsBoolean();
+		hudBackgroundOpacity = loadedValue(
+				json,
+				"hudBackgroundOpacity",
+				HUD_BACKGROUND_OPACITY_DEFAULT,
+				HUD_BACKGROUND_OPACITY_MIN,
+				HUD_BACKGROUND_OPACITY_MAX
+		);
 		hudPositionIndex = loadedIndex(json, "hudPosition", 0, HudLayout.Corner.values().length);
 		coordsHudPositionIndex = loadedIndex(json, "coordsHudPosition", 1, HudLayout.Corner.values().length);
 		if (json.has("lastMenuPage")) {
@@ -1296,6 +1333,8 @@ public final class CheatConfig {
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
+		json.addProperty("hudBackgroundEnabled", hudBackgroundEnabled);
+		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
 		json.addProperty("coordsHudPosition", coordsHudPositionIndex);
 		json.addProperty("lastMenuPage", lastMenuPage);
@@ -1438,6 +1477,8 @@ public final class CheatConfig {
 		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
 		coordsHudEnabled = false;
+		hudBackgroundEnabled = true;
+		hudBackgroundOpacity = HUD_BACKGROUND_OPACITY_DEFAULT;
 		hudPositionIndex = 0;
 		coordsHudPositionIndex = 1;
 		lastMenuPage = "features";

@@ -60,7 +60,15 @@ public final class CoordsHud implements HudElement {
 				minecraft.getWindow().getGuiScaledHeight(),
 				boxHeight
 		);
-		graphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0x80000000);
+		if (config.hudBackgroundEnabled()) {
+			graphics.fill(
+					boxX,
+					boxY,
+					boxX + boxWidth,
+					boxY + boxHeight,
+					HudLayout.backgroundColor(config.hudBackgroundOpacity())
+			);
+		}
 		int y = boxY + HudLayout.PADDING;
 		for (Component line : lines) {
 			graphics.text(minecraft.font, line, boxX + HudLayout.PADDING, y, 0xFF55FFFF, true);

@@ -102,21 +102,30 @@ final class EspTargetTemplates {
 			Collection<String> currentBlockIds,
 			Template template
 	) {
-		Objects.requireNonNull(template, "template");
-		Addition entities = add(currentEntityIds, template.entityIds());
-		Addition blocks = add(currentBlockIds, template.blockIds());
-		return new Update(entities.identifiers(), blocks.identifiers(), entities.added(), blocks.added());
+		return apply(currentEntityIds, currentBlockIds, template, true);
 	}
 
-	private static Addition add(Collection<String> currentIds, Collection<String> additionalIds) {
+	static Update apply(
+			Collection<String> currentEntityIds,
+			Collection<String> currentBlockIds,
+			Template template,
+			boolean add
+	) {
+		Objects.requireNonNull(template, "template");
+		Change entities = change(currentEntityIds, template.entityIds(), add);
+		Change blocks = change(currentBlockIds, template.blockIds(), add);
+		return new Update(entities.identifiers(), blocks.identifiers(), entities.changed(), blocks.changed());
+	}
+
+	private static Change change(Collection<String> currentIds, Collection<String> templateIds, boolean add) {
 		Set<String> updated = normalize(currentIds);
-		int added = 0;
-		for (String identifier : additionalIds) {
-			if (updated.add(identifier)) {
-				added++;
+		int changed = 0;
+		for (String identifier : templateIds) {
+			if (add ? updated.add(identifier) : updated.remove(identifier)) {
+				changed++;
 			}
 		}
-		return new Addition(List.copyOf(updated), added);
+		return new Change(List.copyOf(updated), changed);
 	}
 
 	private static Set<String> normalize(Collection<String> identifiers) {
@@ -142,20 +151,20 @@ final class EspTargetTemplates {
 		}
 	}
 
-	record Update(List<String> entityIds, List<String> blockIds, int entityAdded, int blockAdded) {
+	record Update(List<String> entityIds, List<String> blockIds, int entityChanged, int blockChanged) {
 		Update {
 			entityIds = List.copyOf(entityIds);
 			blockIds = List.copyOf(blockIds);
-			if (entityAdded < 0 || blockAdded < 0) {
-				throw new IllegalArgumentException("Added counts cannot be negative");
+			if (entityChanged < 0 || blockChanged < 0) {
+				throw new IllegalArgumentException("Changed counts cannot be negative");
 			}
 		}
 
 		int changed() {
-			return entityAdded + blockAdded;
+			return entityChanged + blockChanged;
 		}
 	}
 
-	private record Addition(List<String> identifiers, int added) {
+	private record Change(List<String> identifiers, int changed) {
 	}
 }

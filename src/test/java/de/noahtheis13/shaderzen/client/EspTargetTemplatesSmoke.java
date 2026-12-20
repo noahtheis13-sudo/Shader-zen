@@ -45,8 +45,8 @@ public final class EspTargetTemplatesSmoke {
 				List.of("minecraft:stone"),
 				chests
 		);
-		require(chestUpdate.entityAdded() == 0, "Chest template adds no entities");
-		require(chestUpdate.blockAdded() == chests.blockIds().size(), "Count new chest blocks");
+		require(chestUpdate.entityChanged() == 0, "Chest template adds no entities");
+		require(chestUpdate.blockChanged() == chests.blockIds().size(), "Count new chest blocks");
 		require(chestUpdate.changed() == chests.blockIds().size(), "Total chest additions");
 		require(chestUpdate.entityIds().equals(List.of("minecraft:player")), "Preserve entity list");
 		require(chestUpdate.blockIds().getFirst().equals("minecraft:stone"), "Preserve existing block order");
@@ -68,9 +68,37 @@ public final class EspTargetTemplatesSmoke {
 		require(playerUpdate.entityIds().equals(List.of("minecraft:player")), "Normalize current entity IDs");
 		require(playerUpdate.blockIds().equals(List.of("minecraft:chest")), "Normalize current block IDs");
 		EspTargetTemplates.Update hostileUpdate = EspTargetTemplates.apply(List.of(), List.of(), hostile);
-		require(hostileUpdate.entityAdded() == hostile.entityIds().size(), "Add all hostile entities");
-		require(hostileUpdate.blockAdded() == 0, "Hostile template adds no blocks");
+		require(hostileUpdate.entityChanged() == hostile.entityIds().size(), "Add all hostile entities");
+		require(hostileUpdate.blockChanged() == 0, "Hostile template adds no blocks");
 		require(hostileUpdate.entityIds().equals(hostile.entityIds()), "Apply hostile entity order");
+
+		EspTargetTemplates.Update removedChests = EspTargetTemplates.apply(
+				chestUpdate.entityIds(),
+				chestUpdate.blockIds(),
+				chests,
+				false
+		);
+		require(removedChests.entityChanged() == 0, "Remove template leaves entities unchanged");
+		require(removedChests.blockChanged() == chests.blockIds().size(), "Count removed template blocks");
+		require(removedChests.blockIds().equals(List.of("minecraft:stone")),
+				"Remove only template blocks and preserve other targets");
+		EspTargetTemplates.Update repeatedRemoval = EspTargetTemplates.apply(
+				removedChests.entityIds(),
+				removedChests.blockIds(),
+				chests,
+				false
+		);
+		require(repeatedRemoval.changed() == 0, "Repeated template removal is a no-op");
+		require(repeatedRemoval.blockIds().equals(removedChests.blockIds()), "No-op removal preserves targets");
+		EspTargetTemplates.Update removedHostile = EspTargetTemplates.apply(
+				hostileUpdate.entityIds(),
+				List.of("minecraft:stone"),
+				hostile,
+				false
+		);
+		require(removedHostile.entityIds().isEmpty(), "Remove all hostile template entities");
+		require(removedHostile.blockIds().equals(List.of("minecraft:stone")),
+				"Entity removal preserves block targets");
 
 		List<String> current = new ArrayList<>(List.of("minecraft:stone"));
 		boolean rejected = false;

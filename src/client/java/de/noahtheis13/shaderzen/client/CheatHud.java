@@ -191,7 +191,15 @@ public final class CheatHud implements HudElement {
 				minecraft.getWindow().getGuiScaledHeight(),
 				boxHeight
 		);
-		graphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0x80000000);
+		if (config.hudBackgroundEnabled()) {
+			graphics.fill(
+					boxX,
+					boxY,
+					boxX + boxWidth,
+					boxY + boxHeight,
+					HudLayout.backgroundColor(config.hudBackgroundOpacity())
+			);
+		}
 		int y = boxY + HudLayout.PADDING;
 		for (HudLine line : lines) {
 			graphics.text(minecraft.font, line.text(), boxX + HudLayout.PADDING, y, line.color(), true);
