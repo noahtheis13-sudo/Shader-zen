@@ -70,6 +70,12 @@ public final class ShaderZenMenuScreen extends Screen {
 	private EditBox espTargetSearchEditor;
 	private EspTargetTable espTargetTable;
 	private Boolean espTargetEntity;
+	private String espEditTarget;
+	private int espOverrideReturnScroll;
+	private EditBox espOverrideColorEditor;
+	private EditBox espOverrideRangeEditor;
+	private boolean espOverrideColorEnabled;
+	private boolean espOverrideRangeEnabled;
 	private String entityEspSearch = "";
 	private String blockEspSearch = "";
 	private EditBox blockListEditor;
@@ -143,13 +149,19 @@ public final class ShaderZenMenuScreen extends Screen {
 		espBulkEditor = null;
 		espTargetSearchEditor = null;
 		espTargetTable = null;
+		espOverrideColorEditor = null;
+		espOverrideRangeEditor = null;
 		blockListEditor = null;
 		recipeEditor = null;
 		cheatSearchEditor = null;
 		profileNameEditor = null;
 		buildSidebar();
 		if (espTargetEntity != null) {
-			buildEspTargetPage(espTargetEntity);
+			if (espEditTarget != null) {
+				buildEspTargetOverridePage(espTargetEntity, espEditTarget);
+			} else {
+				buildEspTargetPage(espTargetEntity);
+			}
 		} else if (selectedFeature != null) {
 			buildFeatureDetailPage();
 		} else {
@@ -420,10 +432,15 @@ public final class ShaderZenMenuScreen extends Screen {
 		Component heading;
 		Component description;
 		if (espTargetEntity != null) {
-			heading = Component.translatable(espTargetEntity
-					? "menu.shaderzen.esp_entity_targets"
-					: "menu.shaderzen.esp_block_targets");
-			description = Component.translatable("menu.shaderzen.description.esp_targets");
+			if (espEditTarget != null) {
+				heading = Component.translatable("menu.shaderzen.esp_override_title", espEditTarget);
+				description = Component.translatable("menu.shaderzen.description.esp_override");
+			} else {
+				heading = Component.translatable(espTargetEntity
+						? "menu.shaderzen.esp_entity_targets"
+						: "menu.shaderzen.esp_block_targets");
+				description = Component.translatable("menu.shaderzen.description.esp_targets");
+			}
 		} else {
 			heading = selectedFeature == null
 					? Component.translatable("menu.shaderzen.tab." + page)
@@ -577,6 +594,8 @@ public final class ShaderZenMenuScreen extends Screen {
 				|| isFocused(espTargetIdEditor)
 				|| isFocused(espBulkEditor)
 				|| isFocused(espTargetSearchEditor)
+				|| isFocused(espOverrideColorEditor)
+				|| isFocused(espOverrideRangeEditor)
 				|| isFocused(blockListEditor)
 				|| isFocused(recipeEditor)
 				|| isFocused(profileNameEditor)
@@ -1391,6 +1410,7 @@ public final class ShaderZenMenuScreen extends Screen {
 				entity ? entityTargetEntries() : blockTargetEntries(),
 				() -> entity ? config.entityEspEntityIds() : config.blockEspBlockIds(),
 				identifier -> toggleEspTarget(entity, identifier),
+				identifier -> openEspTargetOverride(entity, identifier),
 				query
 		);
 		espTargetTable = table;
@@ -1400,6 +1420,180 @@ public final class ShaderZenMenuScreen extends Screen {
 			table.setQuery(value);
 		});
 		addContentWidget(espTargetSearchEditor);
+	}
+
+	private void buildEspTargetOverridePage(boolean entity, String identifier) {
+		int y = pageY();
+		int backWidth = Math.min(140, Math.max(1, (contentWidth - 6) / 2));
+		int resetWidth = Math.min(180, Math.max(1, contentWidth - backWidth - 6));
+		addContentButton(contentX, y, backWidth, "menu.shaderzen.back",
+				UiButton.Style.GHOST, this::closeEspTargetOverride);
+		addContentButton(contentX + contentWidth - resetWidth, y, resetWidth,
+				"menu.shaderzen.esp_override_reset", UiButton.Style.GHOST,
+				() -> resetEspTargetOverride(entity, identifier));
+		int cardY = y + ROW_HEIGHT + ROW_GAP;
+		addCard(contentX, cardY, contentWidth, 5, "menu.shaderzen.esp_override_settings");
+		int editorX = contentX + 12;
+		int editorWidth = Math.max(1, contentWidth - 24);
+		EspTargetOverride override = entity
+				? config.entityEspTargetOverride(identifier)
+				: config.blockEspTargetOverride(identifier);
+		addOverrideToggle(rowY(cardY, 0), "menu.shaderzen.esp_override_color",
+				espOverrideColorEnabled, this::toggleEspOverrideColor);
+		int fallbackColor = entity ? config.entityEspColor() : config.blockEspColor();
+		int color = override != null && override.color() != null
+				? 0xFF000000 | override.color()
+				: fallbackColor;
+		espOverrideColorEditor = createOverrideEditor(
+				editorX,
+				rowY(cardY, 1),
+				editorWidth,
+				"menu.shaderzen.esp_override_color_editor",
+				"menu.shaderzen.esp_override_color_hint",
+				String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF),
+				espOverrideColorEnabled
+		);
+		espOverrideColorEditor.setMaxLength(7);
+		addOverrideToggle(rowY(cardY, 2), "menu.shaderzen.esp_override_range",
+				espOverrideRangeEnabled, this::toggleEspOverrideRange);
+		int fallbackRange = entity ? (int) config.entityEspRange() : config.blockEspRange();
+		int range = override != null && override.range() != null ? override.range() : fallbackRange;
+		espOverrideRangeEditor = createOverrideEditor(
+				editorX,
+				rowY(cardY, 3),
+				editorWidth,
+				"menu.shaderzen.esp_override_range_editor",
+				"menu.shaderzen.esp_override_range_hint",
+				Integer.toString(range),
+				espOverrideRangeEnabled
+		);
+		espOverrideRangeEditor.setMaxLength(4);
+		addContentButton(editorX, rowY(cardY, 4), editorWidth, "menu.shaderzen.esp_override_save",
+				UiButton.Style.PRIMARY, () -> saveEspTargetOverride(entity, identifier));
+	}
+
+	private UiEditBox createOverrideEditor(
+			int x,
+			int y,
+			int width,
+			String narrationKey,
+			String hintKey,
+			String value,
+			boolean enabled
+	) {
+		UiEditBox editor = new UiEditBox(
+				font,
+				x,
+				y,
+				width,
+				ROW_HEIGHT,
+				Component.translatable(narrationKey)
+		);
+		editor.setHint(Component.translatable(hintKey));
+		editor.setValue(value);
+		editor.setEditable(enabled);
+		editor.setTextColor(enabled ? UiTheme.TEXT : UiTheme.MUTED);
+		addContentWidget(editor);
+		return editor;
+	}
+
+	private void addOverrideToggle(int y, String labelKey, boolean enabled, Runnable action) {
+		addContentWidget(new UiButton(
+				font,
+				contentX + 12,
+				y,
+				Math.max(1, contentWidth - 24),
+				ROW_HEIGHT,
+				Component.translatable(labelKey),
+				Component.translatable(enabled ? "menu.shaderzen.on" : "menu.shaderzen.off"),
+				UiButton.Style.VALUE,
+				enabled,
+				action
+		));
+	}
+
+	private void toggleEspOverrideColor() {
+		toggleEspOverride(true);
+	}
+
+	private void toggleEspOverrideRange() {
+		toggleEspOverride(false);
+	}
+
+	private void toggleEspOverride(boolean color) {
+		String colorValue = espOverrideColorEditor.getValue();
+		String rangeValue = espOverrideRangeEditor.getValue();
+		if (color) {
+			espOverrideColorEnabled = !espOverrideColorEnabled;
+		} else {
+			espOverrideRangeEnabled = !espOverrideRangeEnabled;
+		}
+		rebuildWidgets();
+		espOverrideColorEditor.setValue(colorValue);
+		espOverrideRangeEditor.setValue(rangeValue);
+	}
+
+	private void openEspTargetOverride(boolean entity, String identifier) {
+		espOverrideReturnScroll = scrollOffset;
+		espEditTarget = identifier;
+		EspTargetOverride override = entity
+				? config.entityEspTargetOverride(identifier)
+				: config.blockEspTargetOverride(identifier);
+		espOverrideColorEnabled = override != null && override.color() != null;
+		espOverrideRangeEnabled = override != null && override.range() != null;
+		listStatus = null;
+		scrollOffset = 0;
+		rebuildWidgets();
+	}
+
+	private void closeEspTargetOverride() {
+		espEditTarget = null;
+		listStatus = null;
+		scrollOffset = 0;
+		rebuildWidgets();
+		scrollOffset = clampScrollOffset(espOverrideReturnScroll, contentExtent, viewportHeight());
+		if (scrollOffset != 0) {
+			rebuildWidgets();
+		}
+	}
+
+	private void saveEspTargetOverride(boolean entity, String identifier) {
+		try {
+			Integer color = null;
+			Integer range = null;
+			if (espOverrideColorEnabled) {
+				color = parseRgb(espOverrideColorEditor.getValue());
+			}
+			if (espOverrideRangeEnabled) {
+				range = parseEspRange(espOverrideRangeEditor.getValue());
+			}
+			EspTargetOverride override = new EspTargetOverride(color, range);
+			if (entity) {
+				config.setEntityEspTargetOverride(identifier, override);
+			} else {
+				config.setBlockEspTargetOverride(identifier, override);
+			}
+			espOverrideColorEnabled = color != null;
+			espOverrideRangeEnabled = range != null;
+			listStatus = Component.translatable("menu.shaderzen.esp_override_saved", identifier);
+			listStatusColor = UiTheme.GREEN;
+			rebuildWidgets();
+		} catch (IllegalArgumentException exception) {
+			setEspStatus("menu.shaderzen.esp_override_invalid", null, UiTheme.RED);
+		}
+	}
+
+	private void resetEspTargetOverride(boolean entity, String identifier) {
+		if (entity) {
+			config.setEntityEspTargetOverride(identifier, null);
+		} else {
+			config.setBlockEspTargetOverride(identifier, null);
+		}
+		espOverrideColorEnabled = false;
+		espOverrideRangeEnabled = false;
+		listStatus = Component.translatable("menu.shaderzen.esp_override_reset_done", identifier);
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
 	}
 
 	private static List<EspTargetFilter.Entry> entityTargetEntries() {
@@ -1435,6 +1629,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void openEspTargets(boolean entity) {
 		returnScroll = scrollOffset;
 		espTargetEntity = entity;
+		espEditTarget = null;
 		scrollOffset = 0;
 		listStatus = null;
 		rebuildWidgets();
@@ -1442,6 +1637,7 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void closeEspTargets() {
 		espTargetEntity = null;
+		espEditTarget = null;
 		scrollOffset = 0;
 		listStatus = null;
 		rebuildWidgets();
@@ -1623,6 +1819,22 @@ public final class ShaderZenMenuScreen extends Screen {
 			listStatus = Component.translatable("menu.shaderzen.esp_color_invalid");
 			listStatusColor = UiTheme.RED;
 		}
+	}
+
+	static int parseEspRange(String value) {
+		if (value == null) {
+			throw new IllegalArgumentException("ESP range must not be null");
+		}
+		final int parsed;
+		try {
+			parsed = Integer.parseInt(value.trim());
+		} catch (NumberFormatException exception) {
+			throw new IllegalArgumentException("ESP range must be an integer", exception);
+		}
+		if (parsed < CheatConfig.ESP_RANGE_MIN || parsed > CheatConfig.ESP_RANGE_MAX) {
+			throw new IllegalArgumentException("ESP range is outside the allowed bounds");
+		}
+		return parsed;
 	}
 
 	static int parseRgb(String value) {
@@ -2003,6 +2215,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		config.setLastMenuPage(newPage);
 		selectedFeature = null;
 		espTargetEntity = null;
+		espEditTarget = null;
 		cheatSearchQuery = "";
 		scrollOffset = 0;
 		listStatus = null;
@@ -2017,6 +2230,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		returnPage = page;
 		returnScroll = scrollOffset;
 		espTargetEntity = null;
+		espEditTarget = null;
 		selectedFeature = feature;
 		scrollOffset = 0;
 		listStatus = null;

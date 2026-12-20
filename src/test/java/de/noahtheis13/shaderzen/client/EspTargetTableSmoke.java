@@ -42,6 +42,17 @@ public final class EspTargetTableSmoke {
 				"Ignore clicks below visible rows");
 		require(EspTargetTable.rowIndex(tableY + EspTargetTable.HEADER_HEIGHT + 2 * EspTargetTable.ROW_HEIGHT + 1,
 				tableY, height, 0, 2) == -1, "Ignore rows beyond filtered results");
+		int tableX = 40;
+		int tableWidth = 400;
+		require(EspTargetTable.actionWidth(tableWidth) == 100, "Calculate expanded action column");
+		require(EspTargetTable.actionWidth(2000) == 180, "Cap action column width");
+		int editX = EspTargetTable.editButtonX(tableX, tableWidth);
+		require(EspTargetTable.isEditClick(editX + 1, tableX, tableWidth), "Hit override edit action");
+		require(!EspTargetTable.isEditClick(editX - 1, tableX, tableWidth), "Ignore click before edit action");
+		int removeX = EspTargetTable.removeButtonX(tableX, tableWidth);
+		require(!EspTargetTable.isEditClick(removeX, tableX, tableWidth), "Separate remove from edit action");
+		require(removeX + EspTargetTable.removeButtonWidth(tableWidth) <= tableX + tableWidth - 4,
+				"Keep row actions inside table");
 		System.out.println("ESP target table smoke test passed.");
 	}
 

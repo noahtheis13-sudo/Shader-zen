@@ -46,13 +46,13 @@ public final class EspMathSmoke {
 				Comparator.comparingDouble(EspHud.BlockEspTarget::distanceSq).reversed()
 		);
 		for (int distance = 1000; distance >= 1; distance--) {
-			EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, distance));
+			EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, distance));
 		}
 		require(nearest.size() == 128, "Cap block ESP target count");
 		require(nearest.peek().distanceSq() == 128.0, "Keep the nearest block ESP targets");
-		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, 999.0));
+		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, 999.0));
 		require(nearest.peek().distanceSq() == 128.0, "Reject a farther block ESP target");
-		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, 0.5));
+		EspHud.offerNearest(nearest, new EspHud.BlockEspTarget(null, null, null, null, 0.5));
 		require(nearest.size() == 128 && nearest.peek().distanceSq() == 127.0,
 				"Replace the farthest cached block ESP target");
 		require(!EspHud.canImproveNearest(nearest, 127.0), "Stop when sections cannot improve the nearest targets");

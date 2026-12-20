@@ -73,7 +73,6 @@ public final class EspHud implements HudElement {
 		if (entityIds.isEmpty()) {
 			return;
 		}
-		double range = config.entityEspRange();
 		for (Entity entity : level.entitiesForRendering()) {
 			if (entity == player || !entity.isAlive()) {
 				continue;
@@ -83,7 +82,7 @@ public final class EspHud implements HudElement {
 				continue;
 			}
 			double distanceSq = entity.distanceToSqr(player);
-			if (!EspMath.isWithinRange(distanceSq, range)) {
+			if (!EspMath.isWithinRange(distanceSq, config.entityEspRangeFor(entityId))) {
 				continue;
 			}
 			drawTarget(
@@ -92,7 +91,7 @@ public final class EspHud implements HudElement {
 					entity.getBoundingBox(),
 					entity.getDisplayName(),
 					distanceSq,
-					config.entityEspColor()
+					config.entityEspColorFor(entityId)
 			);
 		}
 	}
@@ -107,11 +106,12 @@ public final class EspHud implements HudElement {
 		long gameTime = level.getGameTime();
 		long revision = config.revision();
 		if (shouldScan(scanTime, gameTime, scannedRevision, revision, scannedLevel != level)) {
+			int scanRange = config.blockEspScanRange();
 			int chunkRadius = EspMath.chunkRadius(
-					config.blockEspRange(),
+					scanRange,
 					minecraft.options.getEffectiveRenderDistance()
 			);
-			blockTargets = scanBlocks(level, player, center, chunkRadius);
+			blockTargets = scanBlocks(level, player, center, chunkRadius, scanRange);
 			scannedLevel = level;
 			scanTime = gameTime;
 			scannedRevision = revision;
@@ -119,10 +119,17 @@ public final class EspHud implements HudElement {
 		for (BlockEspTarget target : blockTargets) {
 			Vec3 position = Vec3.atCenterOf(target.pos());
 			double distanceSq = player.distanceToSqr(position);
-			if (!EspMath.isWithinRange(distanceSq, config.blockEspRange())) {
+			if (!EspMath.isWithinRange(distanceSq, config.blockEspRangeFor(target.id()))) {
 				continue;
 			}
-			drawTarget(graphics, minecraft, target.box(), target.name(), distanceSq, config.blockEspColor());
+			drawTarget(
+					graphics,
+					minecraft,
+					target.box(),
+					target.name(),
+					distanceSq,
+					config.blockEspColorFor(target.id())
+			);
 		}
 	}
 
@@ -142,7 +149,8 @@ public final class EspHud implements HudElement {
 			ClientLevel level,
 			LocalPlayer player,
 			BlockPos center,
-			int chunkRadius
+			int chunkRadius,
+			int range
 	) {
 		Set<Block> blockTypes = new HashSet<>();
 		for (String blockId : config.blockEspBlockIds()) {
@@ -152,7 +160,6 @@ public final class EspHud implements HudElement {
 		if (blockTypes.isEmpty()) {
 			return List.of();
 		}
-		int range = config.blockEspRange();
 		Vec3 playerPosition = player.position();
 		int minimumSectionY = Math.max(
 				level.getMinSectionY(),
@@ -225,8 +232,9 @@ public final class EspHud implements HudElement {
 							continue;
 						}
 						BlockPos pos = target.origin().offset(x, y, z);
+						Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 						double distanceSq = player.distanceToSqr(Vec3.atCenterOf(pos));
-						if (!EspMath.isWithinRange(distanceSq, range)) {
+						if (!EspMath.isWithinRange(distanceSq, config.blockEspRangeFor(blockId))) {
 							continue;
 						}
 						AABB box = new AABB(
@@ -237,7 +245,13 @@ public final class EspHud implements HudElement {
 								pos.getY() + 1.0,
 								pos.getZ() + 1.0
 						);
-						offerNearest(nearest, new BlockEspTarget(pos, box, state.getBlock().getName(), distanceSq));
+						offerNearest(nearest, new BlockEspTarget(
+							pos,
+							box,
+							state.getBlock().getName(),
+							blockId,
+							distanceSq
+					));
 					}
 				}
 			}
@@ -330,7 +344,7 @@ public final class EspHud implements HudElement {
 		return String.format(Locale.ROOT, "%.1f", Math.sqrt(distanceSq));
 	}
 
-	record BlockEspTarget(BlockPos pos, AABB box, Component name, double distanceSq) {
+	record BlockEspTarget(BlockPos pos, AABB box, Component name, Identifier id, double distanceSq) {
 	}
 
 	private record SectionScanTarget(

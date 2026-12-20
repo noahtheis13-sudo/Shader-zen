@@ -15,8 +15,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 
@@ -107,6 +110,8 @@ public final class CheatConfig {
 	private List<String> xrayBlockIds;
 	private List<String> entityEspEntityIds;
 	private List<String> blockEspBlockIds;
+	private Map<String, EspTargetOverride> entityEspTargetOverrides;
+	private Map<String, EspTargetOverride> blockEspTargetOverrides;
 	private long revision;
 
 	public CheatConfig() {
@@ -575,6 +580,7 @@ public final class CheatConfig {
 
 	public void setEntityEspEntityIds(Collection<String> entityIds) {
 		entityEspEntityIds = normalizeEspIds(entityIds);
+		entityEspTargetOverrides = retainTargetOverrides(entityEspTargetOverrides, entityEspEntityIds);
 		save();
 	}
 
@@ -606,6 +612,7 @@ public final class CheatConfig {
 
 	public void setBlockEspBlockIds(Collection<String> blockIds) {
 		blockEspBlockIds = normalizeEspIds(blockIds);
+		blockEspTargetOverrides = retainTargetOverrides(blockEspTargetOverrides, blockEspBlockIds);
 		save();
 	}
 
@@ -629,6 +636,68 @@ public final class CheatConfig {
 		updated.remove(normalized);
 		setBlockEspBlockIds(updated);
 		return true;
+	}
+
+	public EspTargetOverride entityEspTargetOverride(String entityId) {
+		return entityEspTargetOverrides.get(normalizeIdentifier(entityId));
+	}
+
+	public EspTargetOverride blockEspTargetOverride(String blockId) {
+		return blockEspTargetOverrides.get(normalizeIdentifier(blockId));
+	}
+
+	public void setEntityEspTargetOverride(String entityId, EspTargetOverride override) {
+		String normalized = normalizeIdentifier(entityId);
+		requireTargetSelected(entityEspEntityIds, normalized);
+		Map<String, EspTargetOverride> updated = updatedTargetOverrides(
+				entityEspTargetOverrides,
+				normalized,
+				override
+		);
+		if (updated != entityEspTargetOverrides) {
+			entityEspTargetOverrides = updated;
+			save();
+		}
+	}
+
+	public void setBlockEspTargetOverride(String blockId, EspTargetOverride override) {
+		String normalized = normalizeIdentifier(blockId);
+		requireTargetSelected(blockEspBlockIds, normalized);
+		Map<String, EspTargetOverride> updated = updatedTargetOverrides(
+				blockEspTargetOverrides,
+				normalized,
+				override
+		);
+		if (updated != blockEspTargetOverrides) {
+			blockEspTargetOverrides = updated;
+			save();
+		}
+	}
+
+	public int entityEspColorFor(Identifier entityId) {
+		return targetColor(entityEspTargetOverrides, entityId, entityEspColor());
+	}
+
+	public int blockEspColorFor(Identifier blockId) {
+		return targetColor(blockEspTargetOverrides, blockId, blockEspColor());
+	}
+
+	public float entityEspRangeFor(Identifier entityId) {
+		return targetRange(entityEspTargetOverrides, entityId, entityEspRange());
+	}
+
+	public int blockEspRangeFor(Identifier blockId) {
+		return (int) targetRange(blockEspTargetOverrides, blockId, blockEspRange());
+	}
+
+	public int blockEspScanRange() {
+		int range = blockEspRangeValue;
+		for (EspTargetOverride override : blockEspTargetOverrides.values()) {
+			if (override.range() != null) {
+				range = Math.max(range, override.range());
+			}
+		}
+		return range;
 	}
 
 	public long revision() {
@@ -774,6 +843,8 @@ public final class CheatConfig {
 		if (json.has("blockEspBlocks")) {
 			blockEspBlockIds = normalizeEspIds(readIdentifiers(json, "blockEspBlocks"));
 		}
+		entityEspTargetOverrides = readTargetOverrides(json, "entityEspTargetOverrides", entityEspEntityIds);
+		blockEspTargetOverrides = readTargetOverrides(json, "blockEspTargetOverrides", blockEspBlockIds);
 	}
 
 	private void save() {
@@ -826,6 +897,8 @@ public final class CheatConfig {
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
 		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
+		json.add("entityEspTargetOverrides", writeTargetOverrides(entityEspTargetOverrides));
+		json.add("blockEspTargetOverrides", writeTargetOverrides(blockEspTargetOverrides));
 		return json;
 	}
 
@@ -946,6 +1019,8 @@ public final class CheatConfig {
 		xrayBlockIds = defaultXrayBlockIds();
 		entityEspEntityIds = List.of();
 		blockEspBlockIds = List.of();
+		entityEspTargetOverrides = Map.of();
+		blockEspTargetOverrides = Map.of();
 	}
 
 	private int defaultSpeedLevelIndex() {
@@ -999,6 +1074,109 @@ public final class CheatConfig {
 			array.add(identifier);
 		}
 		json.add(key, array);
+	}
+
+	private static void requireTargetSelected(Collection<String> selectedIds, String identifier) {
+		if (!selectedIds.contains(identifier)) {
+			throw new IllegalArgumentException("ESP target is not selected: " + identifier);
+		}
+	}
+
+	private static Map<String, EspTargetOverride> retainTargetOverrides(
+			Map<String, EspTargetOverride> overrides,
+			Collection<String> selectedIds
+	) {
+		Map<String, EspTargetOverride> retained = new LinkedHashMap<>();
+		for (Map.Entry<String, EspTargetOverride> entry : overrides.entrySet()) {
+			if (selectedIds.contains(entry.getKey())) {
+				retained.put(entry.getKey(), entry.getValue());
+			}
+		}
+		return Map.copyOf(retained);
+	}
+
+	private static Map<String, EspTargetOverride> updatedTargetOverrides(
+			Map<String, EspTargetOverride> current,
+			String identifier,
+			EspTargetOverride override
+	) {
+		EspTargetOverride normalized = override == null || override.isEmpty() ? null : override;
+		if (Objects.equals(current.get(identifier), normalized)) {
+			return current;
+		}
+		Map<String, EspTargetOverride> updated = new LinkedHashMap<>(current);
+		if (normalized == null) {
+			updated.remove(identifier);
+		} else {
+			updated.put(identifier, normalized);
+		}
+		return Map.copyOf(updated);
+	}
+
+	private static int targetColor(
+			Map<String, EspTargetOverride> overrides,
+			Identifier identifier,
+			int fallback
+	) {
+		EspTargetOverride override = identifier == null ? null : overrides.get(identifier.toString());
+		return override != null && override.color() != null
+				? 0xFF000000 | override.color()
+				: fallback;
+	}
+
+	private static float targetRange(
+			Map<String, EspTargetOverride> overrides,
+			Identifier identifier,
+			float fallback
+	) {
+		EspTargetOverride override = identifier == null ? null : overrides.get(identifier.toString());
+		return override != null && override.range() != null ? override.range() : fallback;
+	}
+
+	private static Map<String, EspTargetOverride> readTargetOverrides(
+			JsonObject json,
+			String key,
+			Collection<String> selectedIds
+	) {
+		if (!json.has(key)) {
+			return Map.of();
+		}
+		Map<String, EspTargetOverride> overrides = new LinkedHashMap<>();
+		for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject(key).entrySet()) {
+			String identifier = normalizeIdentifier(entry.getKey());
+			if (!selectedIds.contains(identifier)) {
+				continue;
+			}
+			JsonObject value = entry.getValue().getAsJsonObject();
+			EspTargetOverride override = new EspTargetOverride(
+					readNullableInt(value, "color"),
+					readNullableInt(value, "range")
+			);
+			if (!override.isEmpty()) {
+				overrides.put(identifier, override);
+			}
+		}
+		return Map.copyOf(overrides);
+	}
+
+	private static Integer readNullableInt(JsonObject json, String key) {
+		JsonElement value = json.get(key);
+		return value == null || value.isJsonNull() ? null : value.getAsInt();
+	}
+
+	private static JsonObject writeTargetOverrides(Map<String, EspTargetOverride> overrides) {
+		JsonObject json = new JsonObject();
+		for (Map.Entry<String, EspTargetOverride> entry : overrides.entrySet()) {
+			JsonObject value = new JsonObject();
+			if (entry.getValue().color() != null) {
+				value.addProperty("color", entry.getValue().color());
+			}
+			if (entry.getValue().range() != null) {
+				value.addProperty("range", entry.getValue().range());
+			}
+			json.add(entry.getKey(), value);
+		}
+		return json;
 	}
 
 	private static List<String> normalizeEspIds(Collection<String> identifiers) {

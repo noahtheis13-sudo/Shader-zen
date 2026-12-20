@@ -13,11 +13,14 @@ import net.minecraft.network.chat.Component;
 final class EspTargetTable extends AbstractWidget {
 	static final int HEADER_HEIGHT = 20;
 	static final int ROW_HEIGHT = 30;
+	private static final int ACTION_PADDING = 4;
+	private static final int ACTION_GAP = 4;
 
 	private final Font font;
 	private final List<EspTargetFilter.Entry> entries;
 	private final Supplier<List<String>> selectedIds;
 	private final Consumer<String> onToggle;
+	private final Consumer<String> onEdit;
 	private List<EspTargetFilter.Entry> filteredEntries;
 	private int scrollOffset;
 
@@ -30,6 +33,7 @@ final class EspTargetTable extends AbstractWidget {
 			List<EspTargetFilter.Entry> entries,
 			Supplier<List<String>> selectedIds,
 			Consumer<String> onToggle,
+			Consumer<String> onEdit,
 			String initialQuery
 	) {
 		super(x, y, width, height, Component.translatable("menu.shaderzen.esp_target_table"));
@@ -37,6 +41,7 @@ final class EspTargetTable extends AbstractWidget {
 		this.entries = List.copyOf(entries);
 		this.selectedIds = selectedIds;
 		this.onToggle = onToggle;
+		this.onEdit = onEdit;
 		setQuery(initialQuery);
 	}
 
@@ -99,17 +104,24 @@ final class EspTargetTable extends AbstractWidget {
 			drawText(graphics, entry.name(), x + 12, textY, nameWidth - 18,
 					isSelected ? UiTheme.GREEN : UiTheme.TEXT);
 			drawText(graphics, entry.id(), idX + 6, textY, actionX - idX - 12, UiTheme.MUTED);
-			UiDraw.roundedRect(graphics, actionX + 4, rowY + 6, actionWidth - 8, 18, 7,
-					isSelected ? UiTheme.TOGGLE_BOTTOM : 0x208B5CF6);
-			UiDraw.roundedOutline(graphics, actionX + 4, rowY + 6, actionWidth - 8, 18, 7, 1,
-					isSelected ? UiTheme.GREEN : UiTheme.ACCENT);
-			drawTranslatedText(graphics,
-					isSelected ? "menu.shaderzen.esp_remove_short" : "menu.shaderzen.esp_add_short",
-					actionX + 10,
-					textY,
-					actionWidth - 20,
-					isSelected ? UiTheme.GREEN : UiTheme.ACCENT_BRIGHT
-			);
+			if (isSelected) {
+				int editX = editButtonX(x, width);
+				int editWidth = editButtonWidth(width);
+				int removeX = removeButtonX(x, width);
+				int removeWidth = removeButtonWidth(width);
+				UiDraw.roundedRect(graphics, editX, rowY + 6, editWidth, 18, 7, UiTheme.BUTTON_TOP);
+				UiDraw.roundedOutline(graphics, editX, rowY + 6, editWidth, 18, 7, 1, UiTheme.ACCENT);
+				drawTranslatedText(graphics, "menu.shaderzen.esp_edit_short",
+						editX + 4, textY, editWidth - 8, UiTheme.ACCENT_BRIGHT);
+				UiDraw.roundedRect(graphics, removeX, rowY + 6, removeWidth, 18, 7, UiTheme.TOGGLE_BOTTOM);
+				UiDraw.roundedOutline(graphics, removeX, rowY + 6, removeWidth, 18, 7, 1, UiTheme.GREEN);
+				drawText(graphics, "−", removeX + 4, textY, removeWidth - 8, UiTheme.GREEN);
+			} else {
+				UiDraw.roundedRect(graphics, actionX + 4, rowY + 6, actionWidth - 8, 18, 7, 0x208B5CF6);
+				UiDraw.roundedOutline(graphics, actionX + 4, rowY + 6, actionWidth - 8, 18, 7, 1, UiTheme.ACCENT);
+				drawTranslatedText(graphics, "menu.shaderzen.esp_add_short",
+						actionX + 10, textY, actionWidth - 20, UiTheme.ACCENT_BRIGHT);
+			}
 		}
 		if (filteredEntries.isEmpty() && height > HEADER_HEIGHT) {
 			drawTranslatedText(graphics, "menu.shaderzen.esp_no_results", x + 10, y + HEADER_HEIGHT + 10,
@@ -145,9 +157,16 @@ final class EspTargetTable extends AbstractWidget {
 	@Override
 	public void onClick(MouseButtonEvent event, boolean doubleClick) {
 		int index = rowIndex(event.y(), getY(), getHeight(), scrollOffset, filteredEntries.size());
-		if (index >= 0) {
-			onToggle.accept(filteredEntries.get(index).id());
+		if (index < 0) {
+			return;
 		}
+		String identifier = filteredEntries.get(index).id();
+		if (onEdit != null && selectedIds.get().contains(identifier)
+				&& isEditClick(event.x(), getX(), getWidth())) {
+			onEdit.accept(identifier);
+			return;
+		}
+		onToggle.accept(identifier);
 	}
 
 	@Override
@@ -190,7 +209,28 @@ final class EspTargetTable extends AbstractWidget {
 		return index >= 0 && index < resultCount ? index : -1;
 	}
 
-	private static int actionWidth(int width) {
-		return Math.max(1, Math.min(110, width / 4));
+	static int actionWidth(int width) {
+		return Math.max(1, Math.min(180, width / 4));
+	}
+
+	static int editButtonX(int tableX, int width) {
+		return tableX + width - actionWidth(width) + ACTION_PADDING;
+	}
+
+	static int editButtonWidth(int width) {
+		return Math.max(1, actionWidth(width) - removeButtonWidth(width) - ACTION_PADDING * 2 - ACTION_GAP);
+	}
+
+	static int removeButtonX(int tableX, int width) {
+		return editButtonX(tableX, width) + editButtonWidth(width) + ACTION_GAP;
+	}
+
+	static int removeButtonWidth(int width) {
+		return Math.max(1, Math.min(24, actionWidth(width) / 3));
+	}
+
+	static boolean isEditClick(double mouseX, int tableX, int width) {
+		int editX = editButtonX(tableX, width);
+		return mouseX >= editX && mouseX < editX + editButtonWidth(width);
 	}
 }

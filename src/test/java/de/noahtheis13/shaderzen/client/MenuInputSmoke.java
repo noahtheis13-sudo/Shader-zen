@@ -98,6 +98,15 @@ public final class MenuInputSmoke {
 		rejectRgb("+FFFFF");
 		rejectRgb("1234567");
 		rejectRgb(null);
+		require(ShaderZenMenuScreen.parseEspRange(" 64 ") == 64, "Parse override ESP range");
+		require(ShaderZenMenuScreen.parseEspRange("1") == 1, "Minimum override ESP range");
+		require(ShaderZenMenuScreen.parseEspRange("1000") == 1000, "Maximum override ESP range");
+		rejectRange(null);
+		rejectRange("");
+		rejectRange("abc");
+		rejectRange("1.5");
+		rejectRange("0");
+		rejectRange("1001");
 		require(CheatConfig.normalizeIdentifier(" example:custom_block ").equals("example:custom_block"),
 				"Normalize custom ESP identifier");
 		require(ShaderZenMenuScreen.espTargetStatusKey(true, true).equals("menu.shaderzen.esp_added"),
@@ -112,6 +121,16 @@ public final class MenuInputSmoke {
 		rejectIdentifier(" ");
 		rejectIdentifier("not a valid id");
 		System.out.println("Menu input smoke test passed.");
+	}
+
+	private static void rejectRange(String value) {
+		boolean rejected = false;
+		try {
+			ShaderZenMenuScreen.parseEspRange(value);
+		} catch (IllegalArgumentException exception) {
+			rejected = true;
+		}
+		require(rejected, "Reject invalid ESP range: " + value);
 	}
 
 	private static void rejectIdentifier(String value) {
