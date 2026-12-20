@@ -69,6 +69,8 @@ public final class CheatConfig {
 	private int blockEspRangeLevelIndex;
 	private int entityEspColorIndex;
 	private int blockEspColorIndex;
+	private int entityEspCustomColor;
+	private int blockEspCustomColor;
 	private int autoAttackRangeLevelIndex;
 	private int autoAttackCpsIndex;
 	private int autoAttackCpsValue;
@@ -221,23 +223,35 @@ public final class CheatConfig {
 	}
 
 	public int entityEspColor() {
-		return ESP_COLORS[entityEspColorIndex];
+		return entityEspCustomColor < 0 ? ESP_COLORS[entityEspColorIndex] : 0xFF000000 | entityEspCustomColor;
 	}
 
 	public int cycleEntityEspColor() {
+		entityEspCustomColor = -1;
 		entityEspColorIndex = (entityEspColorIndex + 1) % ESP_COLORS.length;
 		save();
 		return entityEspColorIndex;
 	}
 
+	public void setEntityEspColor(int rgb) {
+		entityEspCustomColor = validateRgb(rgb);
+		save();
+	}
+
 	public int blockEspColor() {
-		return ESP_COLORS[blockEspColorIndex];
+		return blockEspCustomColor < 0 ? ESP_COLORS[blockEspColorIndex] : 0xFF000000 | blockEspCustomColor;
 	}
 
 	public int cycleBlockEspColor() {
+		blockEspCustomColor = -1;
 		blockEspColorIndex = (blockEspColorIndex + 1) % ESP_COLORS.length;
 		save();
 		return blockEspColorIndex;
+	}
+
+	public void setBlockEspColor(int rgb) {
+		blockEspCustomColor = validateRgb(rgb);
+		save();
 	}
 
 	public float autoAttackRange() {
@@ -513,6 +527,8 @@ public final class CheatConfig {
 			blockEspRangeLevelIndex = loadedIndex(json, "blockEspRangeLevelIndex", 1, BLOCK_ESP_RANGE_LEVELS.length);
 			entityEspColorIndex = loadedIndex(json, "entityEspColorIndex", 0, ESP_COLORS.length);
 			blockEspColorIndex = loadedIndex(json, "blockEspColorIndex", 1, ESP_COLORS.length);
+			entityEspCustomColor = loadedValue(json, "entityEspCustomColor", -1, -1, 0xFFFFFF);
+			blockEspCustomColor = loadedValue(json, "blockEspCustomColor", -1, -1, 0xFFFFFF);
 			autoAttackRangeLevelIndex = loadedIndex(json, "autoAttackRangeLevelIndex", 1, AUTO_ATTACK_RANGE_LEVELS.length);
 			autoAttackCpsIndex = loadedIndex(json, "autoAttackCpsIndex", 3, AUTO_ATTACK_CPS_LEVELS.length);
 			autoEatFoodLevelIndex = loadedIndex(json, "autoEatFoodLevelIndex", 2, AUTO_EAT_FOOD_LEVELS.length);
@@ -598,6 +614,8 @@ public final class CheatConfig {
 		json.addProperty("blockEspRangeLevelIndex", blockEspRangeLevelIndex);
 		json.addProperty("entityEspColorIndex", entityEspColorIndex);
 		json.addProperty("blockEspColorIndex", blockEspColorIndex);
+		json.addProperty("entityEspCustomColor", entityEspCustomColor);
+		json.addProperty("blockEspCustomColor", blockEspCustomColor);
 		json.addProperty("autoAttackRangeLevelIndex", autoAttackRangeLevelIndex);
 		json.addProperty("autoAttackCps", autoAttackCpsValue);
 		json.addProperty("autoAttackCpsIndex", autoAttackCpsIndex);
@@ -641,6 +659,8 @@ public final class CheatConfig {
 		blockEspRangeLevelIndex = 1;
 		entityEspColorIndex = 0;
 		blockEspColorIndex = 1;
+		entityEspCustomColor = -1;
+		blockEspCustomColor = -1;
 		autoAttackRangeLevelIndex = 1;
 		autoAttackCpsIndex = 3;
 		autoAttackCpsValue = AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex];
@@ -679,6 +699,13 @@ public final class CheatConfig {
 
 	private static int clampValue(int value, int min, int max) {
 		return Math.max(min, Math.min(value, max));
+	}
+
+	private static int validateRgb(int rgb) {
+		if (rgb < 0 || rgb > 0xFFFFFF) {
+			throw new IllegalArgumentException("RGB color must be between 0x000000 and 0xFFFFFF");
+		}
+		return rgb;
 	}
 
 	private static int closestLevelIndex(int[] levels, int value) {

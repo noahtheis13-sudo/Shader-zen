@@ -46,6 +46,8 @@ public final class ShaderZenMenuScreen extends Screen {
 	private final List<Renderable> chromeRenderables = new ArrayList<>();
 	private final List<GuiEventListener> contentListeners = new ArrayList<>();
 	private int page;
+	private EditBox entityEspColorEditor;
+	private EditBox blockEspColorEditor;
 	private EditBox entityEspEditor;
 	private EditBox blockEspEditor;
 	private EditBox blockListEditor;
@@ -103,6 +105,8 @@ public final class ShaderZenMenuScreen extends Screen {
 		contentRenderables.clear();
 		chromeRenderables.clear();
 		contentListeners.clear();
+		entityEspColorEditor = null;
+		blockEspColorEditor = null;
 		entityEspEditor = null;
 		blockEspEditor = null;
 		blockListEditor = null;
@@ -425,7 +429,9 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private boolean isEditing() {
-		return isFocused(entityEspEditor)
+		return isFocused(entityEspColorEditor)
+				|| isFocused(blockEspColorEditor)
+				|| isFocused(entityEspEditor)
 				|| isFocused(blockEspEditor)
 				|| isFocused(blockListEditor)
 				|| isFocused(recipeEditor);
@@ -631,9 +637,9 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspPage() {
 		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(7) + ROW_GAP;
-		addCard(left, y, columnWidth, 7, "menu.shaderzen.section.entity_esp");
-		addCard(right, rightY, columnWidth, 7, "menu.shaderzen.section.block_esp");
+		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
+		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.entity_esp");
+		addCard(right, rightY, columnWidth, 8, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addValue(left, y, 1, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
@@ -646,9 +652,11 @@ public final class ShaderZenMenuScreen extends Screen {
 		});
 		addColorValue(left, y, 2, true);
 		addColorValue(right, rightY, 2, false);
+		addColorEditor(left, y, true);
+		addColorEditor(right, rightY, false);
 		addContentButton(
 				left,
-				rowY(y, 3),
+				rowY(y, 4),
 				columnWidth,
 				"menu.shaderzen.esp_add_entity",
 				UiButton.Style.PRIMARY,
@@ -656,7 +664,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		addContentButton(
 				right,
-				rowY(rightY, 3),
+				rowY(rightY, 4),
 				columnWidth,
 				"menu.shaderzen.esp_add_block",
 				UiButton.Style.PRIMARY,
@@ -664,7 +672,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		addContentButton(
 				left,
-				rowY(y, 4),
+				rowY(y, 5),
 				columnWidth,
 				"menu.shaderzen.esp_remove_entity",
 				UiButton.Style.GHOST,
@@ -672,7 +680,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		addContentButton(
 				right,
-				rowY(rightY, 4),
+				rowY(rightY, 5),
 				columnWidth,
 				"menu.shaderzen.esp_remove_block",
 				UiButton.Style.GHOST,
@@ -682,7 +690,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		blockEspEditor = createEspEditor(right, rightY, config.blockEspBlockIds(), "menu.shaderzen.esp_block_list");
 		addContentButton(
 				left,
-				rowY(y, 6),
+				rowY(y, 7),
 				columnWidth,
 				"menu.shaderzen.save_list",
 				UiButton.Style.PRIMARY,
@@ -690,7 +698,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		);
 		addContentButton(
 				right,
-				rowY(rightY, 6),
+				rowY(rightY, 7),
 				columnWidth,
 				"menu.shaderzen.save_list",
 				UiButton.Style.PRIMARY,
@@ -702,7 +710,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		EditBox editor = new EditBox(
 				font,
 				x,
-				rowY(cardY, 5),
+				rowY(cardY, 6),
 				columnWidth,
 				ROW_HEIGHT,
 				Component.translatable(labelKey)
@@ -738,6 +746,76 @@ public final class ShaderZenMenuScreen extends Screen {
 				},
 				color
 		));
+	}
+
+	private void addColorEditor(int x, int cardY, boolean entity) {
+		int color = entity ? config.entityEspColor() : config.blockEspColor();
+		int buttonWidth = Math.max(40, Math.min(72, columnWidth / 3));
+		int editorWidth = Math.max(1, columnWidth - buttonWidth - 6);
+		EditBox editor = new EditBox(
+				font,
+				x,
+				rowY(cardY, 3),
+				editorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.esp_color_hex")
+		);
+		editor.setMaxLength(7);
+		editor.setHint(Component.literal("#RRGGBB"));
+		editor.setValue(String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF));
+		editor.setTextColor(UiTheme.TEXT);
+		addContentWidget(editor);
+		if (entity) {
+			entityEspColorEditor = editor;
+		} else {
+			blockEspColorEditor = editor;
+		}
+		addContentButton(
+				x + editorWidth + 6,
+				rowY(cardY, 3),
+				buttonWidth,
+				"menu.shaderzen.esp_set_color",
+				UiButton.Style.PRIMARY,
+				() -> saveCustomColor(entity)
+		);
+	}
+
+	private void saveCustomColor(boolean entity) {
+		EditBox editor = entity ? entityEspColorEditor : blockEspColorEditor;
+		try {
+			int rgb = parseRgb(editor.getValue());
+			if (entity) {
+				config.setEntityEspColor(rgb);
+			} else {
+				config.setBlockEspColor(rgb);
+			}
+			listStatus = Component.translatable(
+					"menu.shaderzen.esp_color_saved",
+					String.format(Locale.ROOT, "#%06X", rgb)
+			);
+			listStatusColor = UiTheme.GREEN;
+			rebuildWidgets();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_color_invalid");
+			listStatusColor = UiTheme.RED;
+		}
+	}
+
+	static int parseRgb(String value) {
+		if (value == null) {
+			throw new IllegalArgumentException("Color must not be null");
+		}
+		String trimmed = value.trim();
+		String hex = trimmed.startsWith("#") ? trimmed.substring(1) : trimmed;
+		if (hex.length() != 6) {
+			throw new IllegalArgumentException("Color must contain exactly six hexadecimal digits");
+		}
+		for (int index = 0; index < hex.length(); index++) {
+			if (Character.digit(hex.charAt(index), 16) < 0) {
+				throw new IllegalArgumentException("Invalid hexadecimal color");
+			}
+		}
+		return (int) Long.parseLong(hex, 16);
 	}
 
 	private void updateTargetedEntity(boolean add) {

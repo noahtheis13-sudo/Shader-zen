@@ -256,6 +256,15 @@ public final class CheatConfigSmoke {
 					"Persist normalized Block ESP list");
 			require(espReloaded.entityEspColor() == esp.entityEspColor(), "Persist Entity ESP color");
 			require(espReloaded.blockEspColor() == esp.blockEspColor(), "Persist Block ESP color");
+			espReloaded.setEntityEspColor(0x123ABC);
+			espReloaded.setBlockEspColor(0xFF0000);
+			require(espReloaded.entityEspColor() == 0xFF123ABC, "Set custom Entity ESP color");
+			require(espReloaded.blockEspColor() == 0xFFFF0000, "Set custom Block ESP color");
+			CheatConfig customColors = new CheatConfig(file, 4);
+			require(customColors.entityEspColor() == 0xFF123ABC, "Persist custom Entity ESP color");
+			require(customColors.blockEspColor() == 0xFFFF0000, "Persist custom Block ESP color");
+			customColors.cycleEntityEspColor();
+			require(customColors.entityEspColor() != 0xFF123ABC, "Palette clears custom Entity ESP color");
 			long espRevision = espReloaded.revision();
 			require(!espReloaded.addEntityEspEntity("minecraft:zombie"), "Reject duplicate Entity ESP ID");
 			require(!espReloaded.removeBlockEspBlock("minecraft:stone"), "Reject missing Block ESP ID");
@@ -278,6 +287,15 @@ public final class CheatConfigSmoke {
 			}
 			require(invalidEsp, "Reject invalid Block ESP ID");
 			require(emptyEsp.blockEspBlockIds().isEmpty(), "Invalid ESP edit preserves previous list");
+			int previousColor = emptyEsp.entityEspColor();
+			boolean invalidColor = false;
+			try {
+				emptyEsp.setEntityEspColor(0x1000000);
+			} catch (IllegalArgumentException exception) {
+				invalidColor = true;
+			}
+			require(invalidColor, "Reject out-of-range custom color");
+			require(emptyEsp.entityEspColor() == previousColor, "Invalid color preserves previous value");
 
 			Files.writeString(file, "not json");
 			requireDefaults(new CheatConfig(file, 4));

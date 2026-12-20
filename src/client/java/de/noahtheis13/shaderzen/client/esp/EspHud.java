@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class EspHud implements HudElement {
@@ -81,7 +82,7 @@ public final class EspHud implements HudElement {
 			drawTarget(
 					graphics,
 					minecraft,
-					entity.getBoundingBox().getCenter(),
+					entity.getBoundingBox(),
 					entity.getDisplayName(),
 					distanceSq,
 					config.entityEspColor()
@@ -110,7 +111,7 @@ public final class EspHud implements HudElement {
 			if (!EspMath.isWithinRange(distanceSq, config.blockEspRange())) {
 				continue;
 			}
-			drawTarget(graphics, minecraft, position, target.name(), distanceSq, config.blockEspColor());
+			drawTarget(graphics, minecraft, target.box(), target.name(), distanceSq, config.blockEspColor());
 		}
 	}
 
@@ -149,7 +150,15 @@ public final class EspHud implements HudElement {
 			if (!EspMath.isWithinRange(distanceSq, range)) {
 				continue;
 			}
-			targets.add(new BlockEspTarget(immutable, state.getBlock().getName(), distanceSq));
+			AABB box = new AABB(
+					immutable.getX(),
+					immutable.getY(),
+					immutable.getZ(),
+					immutable.getX() + 1.0,
+					immutable.getY() + 1.0,
+					immutable.getZ() + 1.0
+			);
+			targets.add(new BlockEspTarget(immutable, box, state.getBlock().getName(), distanceSq));
 		}
 		targets.sort(Comparator.comparingDouble(BlockEspTarget::distanceSq));
 		if (targets.size() > MAX_BLOCK_TARGETS) {
@@ -161,38 +170,71 @@ public final class EspHud implements HudElement {
 	private static void drawTarget(
 			GuiGraphicsExtractor graphics,
 			Minecraft minecraft,
-			Vec3 worldPosition,
+			AABB bounds,
 			Component name,
 			double distanceSq,
 			int color
 	) {
-		EspMath.ScreenPoint point = EspMath.project(
-				minecraft.gameRenderer.projectPointToScreen(worldPosition),
+		Vec3[] corners = boxCorners(bounds);
+		Vec3[] projectedCorners = new Vec3[corners.length];
+		for (int index = 0; index < corners.length; index++) {
+			projectedCorners[index] = minecraft.gameRenderer.projectPointToScreen(corners[index]);
+		}
+		EspMath.ScreenBox outline = EspMath.projectBox(
+				projectedCorners,
 				minecraft.getWindow().getGuiScaledWidth(),
 				minecraft.getWindow().getGuiScaledHeight()
 		);
-		if (point == null) {
+		if (outline == null) {
 			return;
 		}
+		drawOutline(graphics, outline, color);
 		Component text = Component.translatable("esp.shaderzen.target", name, formatDistance(distanceSq));
 		int textWidth = minecraft.font.width(text);
 		int textX = Math.max(
 				2,
-				Math.min(point.x() + 5, minecraft.getWindow().getGuiScaledWidth() - textWidth - 2)
+				Math.min(outline.left() + 2, minecraft.getWindow().getGuiScaledWidth() - textWidth - 2)
 		);
-		int textY = Math.max(
+		int textY = outline.top() - minecraft.font.lineHeight - 4;
+		if (textY < 2) {
+			textY = outline.top() + 2;
+		}
+		textY = Math.max(
 				2,
-				Math.min(point.y() - 4, minecraft.getWindow().getGuiScaledHeight() - minecraft.font.lineHeight - 2)
+				Math.min(textY, minecraft.getWindow().getGuiScaledHeight() - minecraft.font.lineHeight - 2)
 		);
-		graphics.fill(point.x() - 2, point.y() - 2, point.x() + 3, point.y() + 3, color);
 		graphics.fill(textX - 2, textY - 2, textX + textWidth + 2, textY + minecraft.font.lineHeight + 2, 0x80000000);
 		graphics.text(minecraft.font, text, textX, textY, color, true);
+	}
+
+	private static Vec3[] boxCorners(AABB box) {
+		return new Vec3[] {
+			new Vec3(box.minX, box.minY, box.minZ),
+			new Vec3(box.minX, box.minY, box.maxZ),
+			new Vec3(box.minX, box.maxY, box.minZ),
+			new Vec3(box.minX, box.maxY, box.maxZ),
+			new Vec3(box.maxX, box.minY, box.minZ),
+			new Vec3(box.maxX, box.minY, box.maxZ),
+			new Vec3(box.maxX, box.maxY, box.minZ),
+			new Vec3(box.maxX, box.maxY, box.maxZ)
+		};
+	}
+
+	private static void drawOutline(GuiGraphicsExtractor graphics, EspMath.ScreenBox box, int color) {
+		int right = box.right() + 1;
+		int bottom = box.bottom() + 1;
+		int thicknessX = Math.min(2, right - box.left());
+		int thicknessY = Math.min(2, bottom - box.top());
+		graphics.fill(box.left(), box.top(), right, box.top() + thicknessY, color);
+		graphics.fill(box.left(), bottom - thicknessY, right, bottom, color);
+		graphics.fill(box.left(), box.top(), box.left() + thicknessX, bottom, color);
+		graphics.fill(right - thicknessX, box.top(), right, bottom, color);
 	}
 
 	private static String formatDistance(double distanceSq) {
 		return String.format(Locale.ROOT, "%.1f", Math.sqrt(distanceSq));
 	}
 
-	private record BlockEspTarget(BlockPos pos, Component name, double distanceSq) {
+	private record BlockEspTarget(BlockPos pos, AABB box, Component name, double distanceSq) {
 	}
 }

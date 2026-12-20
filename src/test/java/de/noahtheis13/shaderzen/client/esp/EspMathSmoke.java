@@ -33,11 +33,32 @@ public final class EspMathSmoke {
 		require(!EspHud.isListed(identifiers, Identifier.parse("stone")), "Reject unlisted ESP target");
 		require(!EspHud.isListed(identifiers, null), "Reject missing ESP identifier");
 		require(!EspHud.isListed(Set.of(), Identifier.parse("zombie")), "Empty ESP list has no targets");
+		requireBox(EspMath.projectBox(new Vec3[] {
+			new Vec3(-0.5, 0.5, 0.0), new Vec3(0.5, -0.5, 0.0)
+		}, 100, 100), 24, 24, 75, 75, "Project box bounds");
+		requireBox(EspMath.projectBox(new Vec3[] {
+			new Vec3(-2.0, 0.5, 0.0), new Vec3(-0.5, -0.5, 0.0)
+		}, 100, 100), 0, 24, 25, 75, "Clamp partially visible box");
+		require(EspMath.projectBox(new Vec3[] {
+			new Vec3(2.0, 0.0, 0.0), new Vec3(3.0, 0.0, 0.0)
+		}, 100, 100) == null, "Reject box entirely outside screen");
+		require(EspMath.projectBox(new Vec3[] {new Vec3(0.0, 0.0, 1.01)}, 100, 100) == null,
+				"Reject box behind camera");
+		require(EspMath.projectBox(new Vec3[] {null}, 100, 100) == null, "Reject null box corner");
+		require(EspMath.projectBox(new Vec3[0], 100, 100) == null, "Reject empty box corners");
 		System.out.println("ESP math smoke test passed.");
 	}
 
 	private static void requirePoint(EspMath.ScreenPoint point, int x, int y, String message) {
 		require(point != null && point.x() == x && point.y() == y, message);
+	}
+
+	private static void requireBox(EspMath.ScreenBox box, int left, int top, int right, int bottom, String message) {
+		require(box != null
+				&& box.left() == left
+				&& box.top() == top
+				&& box.right() == right
+				&& box.bottom() == bottom, message);
 	}
 
 	private static void require(boolean condition, String message) {

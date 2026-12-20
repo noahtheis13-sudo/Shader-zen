@@ -54,7 +54,25 @@ public final class MenuInputSmoke {
 		require(!CheatController.canAutoClick(false, false, false, false), "Pause AutoClick timer while dead");
 		require(!CheatController.canAutoClick(false, true, true, false), "Pause AutoClick timer for spectators");
 		require(!CheatController.canAutoClick(false, true, false, true), "Pause AutoClick timer during Kill Aura");
+		require(ShaderZenMenuScreen.parseRgb("#12aBcF") == 0x12ABCf, "Parse custom ESP color");
+		require(ShaderZenMenuScreen.parseRgb("FFFFFF") == 0xFFFFFF, "Parse color without hash");
+		require(ShaderZenMenuScreen.parseRgb("000000") == 0, "Parse black ESP color");
+		rejectRgb("#FFF");
+		rejectRgb("GG0000");
+		rejectRgb("+FFFFF");
+		rejectRgb("1234567");
+		rejectRgb(null);
 		System.out.println("Menu input smoke test passed.");
+	}
+
+	private static void rejectRgb(String value) {
+		boolean rejected = false;
+		try {
+			ShaderZenMenuScreen.parseRgb(value);
+		} catch (IllegalArgumentException exception) {
+			rejected = true;
+		}
+		require(rejected, "Reject invalid RGB color: " + value);
 	}
 
 	private static KeyEvent keyEvent(int key) {
