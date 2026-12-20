@@ -78,7 +78,8 @@ public final class CheatConfig {
 	private int autoEatFoodValue;
 	private int autoTotemHealthLevelIndex;
 	private int autoTotemHealthValue;
-	private int hitboxScaleLevelIndex;
+	private int hitboxHeightScaleLevelIndex;
+	private int hitboxWidthScaleLevelIndex;
 	private int autoCraftIntervalLevelIndex;
 	private int autoCraftIntervalValue;
 	private int autoGapHealthValue;
@@ -330,14 +331,24 @@ public final class CheatConfig {
 		return autoTotemHealthLevelIndex;
 	}
 
-	public float hitboxScale() {
-		return HITBOX_SCALE_LEVELS[hitboxScaleLevelIndex];
+	public float hitboxHeightScale() {
+		return HITBOX_SCALE_LEVELS[hitboxHeightScaleLevelIndex];
 	}
 
-	public int cycleHitboxScale() {
-		hitboxScaleLevelIndex = (hitboxScaleLevelIndex + 1) % HITBOX_SCALE_LEVELS.length;
+	public int cycleHitboxHeightScale() {
+		hitboxHeightScaleLevelIndex = (hitboxHeightScaleLevelIndex + 1) % HITBOX_SCALE_LEVELS.length;
 		save();
-		return hitboxScaleLevelIndex;
+		return hitboxHeightScaleLevelIndex;
+	}
+
+	public float hitboxWidthScale() {
+		return HITBOX_SCALE_LEVELS[hitboxWidthScaleLevelIndex];
+	}
+
+	public int cycleHitboxWidthScale() {
+		hitboxWidthScaleLevelIndex = (hitboxWidthScaleLevelIndex + 1) % HITBOX_SCALE_LEVELS.length;
+		save();
+		return hitboxWidthScaleLevelIndex;
 	}
 
 	public int autoCraftIntervalTicks() {
@@ -533,7 +544,11 @@ public final class CheatConfig {
 			autoAttackCpsIndex = loadedIndex(json, "autoAttackCpsIndex", 3, AUTO_ATTACK_CPS_LEVELS.length);
 			autoEatFoodLevelIndex = loadedIndex(json, "autoEatFoodLevelIndex", 2, AUTO_EAT_FOOD_LEVELS.length);
 			autoTotemHealthLevelIndex = loadedIndex(json, "autoTotemHealthLevelIndex", 1, AUTO_TOTEM_HEALTH_LEVELS.length);
-			hitboxScaleLevelIndex = loadedIndex(json, "hitboxScaleLevelIndex", 3, HITBOX_SCALE_LEVELS.length);
+			int legacyHitboxScaleLevelIndex = loadedIndex(json, "hitboxScaleLevelIndex", 3, HITBOX_SCALE_LEVELS.length);
+			hitboxHeightScaleLevelIndex = loadedIndex(
+					json, "hitboxHeightScaleLevelIndex", legacyHitboxScaleLevelIndex, HITBOX_SCALE_LEVELS.length);
+			hitboxWidthScaleLevelIndex = loadedIndex(
+					json, "hitboxWidthScaleLevelIndex", hitboxHeightScaleLevelIndex, HITBOX_SCALE_LEVELS.length);
 			autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
 			aimAssistRangeLevelIndex = loadedIndex(json, "aimAssistRangeLevelIndex", 2, AIM_ASSIST_RANGE_LEVELS.length);
 			aimAssistStrengthLevelIndex = loadedIndex(json, "aimAssistStrengthLevelIndex", 2, AIM_ASSIST_STRENGTH_LEVELS.length);
@@ -623,7 +638,8 @@ public final class CheatConfig {
 		json.addProperty("autoEatFoodLevelIndex", autoEatFoodLevelIndex);
 		json.addProperty("autoTotemHealth", autoTotemHealthValue);
 		json.addProperty("autoTotemHealthLevelIndex", autoTotemHealthLevelIndex);
-		json.addProperty("hitboxScaleLevelIndex", hitboxScaleLevelIndex);
+		json.addProperty("hitboxHeightScaleLevelIndex", hitboxHeightScaleLevelIndex);
+		json.addProperty("hitboxWidthScaleLevelIndex", hitboxWidthScaleLevelIndex);
 		json.addProperty("autoCraftIntervalTicks", autoCraftIntervalValue);
 		json.addProperty("autoCraftIntervalLevelIndex", autoCraftIntervalLevelIndex);
 		json.addProperty("autoGapHealth", autoGapHealthValue);
@@ -668,7 +684,8 @@ public final class CheatConfig {
 		autoEatFoodValue = AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex];
 		autoTotemHealthLevelIndex = 1;
 		autoTotemHealthValue = AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex];
-		hitboxScaleLevelIndex = 3;
+		hitboxHeightScaleLevelIndex = 3;
+		hitboxWidthScaleLevelIndex = 3;
 		autoCraftIntervalLevelIndex = 2;
 		autoCraftIntervalValue = AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex];
 		autoGapHealthValue = 8;

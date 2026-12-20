@@ -140,7 +140,8 @@ public final class CheatHud implements HudElement {
 		if ((flags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable(
 					"hud.shaderzen.hitbox_size",
-					String.format(Locale.ROOT, "%.2f", config.hitboxScale())
+					String.format(Locale.ROOT, "%.2f", config.hitboxHeightScale()),
+					String.format(Locale.ROOT, "%.2f", config.hitboxWidthScale())
 			), 0xFFAA55FF));
 		}
 		if ((flags & NativeCheatState.AUTO_ATTACK_ENABLED) != 0) {

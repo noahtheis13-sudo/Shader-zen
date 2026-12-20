@@ -9,14 +9,13 @@ Es gibt nur noch zwei registrierte Tasten:
 - **`F6`** öffnet und schließt das zentrale **RustPerf-Menü**.
 - **`M`** schaltet die aktiven Cheats aus und speichert genau diese Auswahl. Ein erneutes Drücken in derselben Welt stellt nur die zuvor mit `M` deaktivierten Funktionen wieder her, nicht pauschal alle verfügbaren Cheats. Im Menü gibt es zusätzlich einen **Panik-Button**, der alles ausschaltet und die gespeicherte Auswahl verwirft. Während eines der Textfelder fokussiert ist, kann `M` normal als Buchstabe eingegeben werden.
 
-Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält sechs Reiter:
+Das Menü pausiert eine Singleplayer-Welt nicht. Es enthält fünf Reiter:
 
 1. **Cheats:** allgemeine Funktionen einschließlich HUD einzeln ein- und ausschalten.
-2. **Werte:** allgemeine Stufen durch Klicken wechseln; **FakeLag**, **AutoClick**, **Kill Aura CPS**, **AutoEat**, **AutoGap**, **AutoTotem** und **AutoCraft** besitzen Slider für frei wählbare Werte. Aktive Funktionen übernehmen neue Werte sofort; bei FakeLag gilt die neue Verzögerung für neu eingehende Movement-Pakete.
-3. **ESP:** getrennte Bereiche für Entity ESP und Block ESP mit eigener Zielliste, Reichweite und Farbe. Ziele erhalten eine projizierte Rechteck-Umrandung. Neben sieben Palettefarben lässt sich pro Bereich eine eigene `#RRGGBB`-Farbe eingeben. Das beim Öffnen des Menüs angevisierte Entity beziehungsweise der Block lässt sich einzeln hinzufügen oder entfernen; die ID-Listen können auch manuell bearbeitet und geleert werden.
-4. **XRay:** separate XRay-Blockliste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
-5. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoGap, Anti Hunger, No Fog, AutoRespawn, AntiAFK, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
-6. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
+2. **ESP:** getrennte Bereiche für Entity ESP und Block ESP mit eigener Zielliste, Reichweite und Farbe. Ziele erhalten eine projizierte Rechteck-Umrandung. Neben sieben Palettefarben lässt sich pro Bereich eine eigene `#RRGGBB`-Farbe eingeben. Das beim Öffnen des Menüs angevisierte Entity beziehungsweise der Block lässt sich einzeln hinzufügen oder entfernen; die ID-Listen können auch manuell bearbeitet und geleert werden.
+3. **XRay:** separate XRay-Blockliste als komma- oder leerzeichengetrennte Minecraft-IDs bearbeiten, speichern oder auf die Standardliste zurücksetzen.
+4. **Extras:** AutoCrit, AutoBreachSwap, AutoMace, AutoEat, AutoGap, Anti Hunger, No Fog, AutoRespawn, AntiAFK, AutoTotem, InvMove, Hitbox Size, Kill Aura und AutoCraft sowie das AutoCraft-Zielrezept.
+5. **Combat:** Auto Stun Slam und Aim Assist sowie Aim-Reichweite und Aim-Stärke einstellen.
 
 Das **RustPerf Control Center** verwendet ein dunkles Layout mit fester Sidebar, Kategorie-Karten, Aktiv-Zähler und farbigen Ein-/Aus-Zuständen. Ein Klick auf den **Namen eines Cheats** öffnet seine eigene Detailseite mit AN/AUS-Schalter und allen zugehörigen Einstellungen; über **Zurück** kehrt das Menü zur vorherigen Seite und Scrollposition zurück. Der kleine **AN/AUS-Button** direkt in der Cheat-Zeile schaltet weiterhin ohne Umweg um. Bei kleiner Fensterhöhe scrollt nur der Inhaltsbereich mit dem Mausrad; Navigation und Footer bleiben fix. Die beiden Tasten können unter **Optionen → Steuerungen → RustPerf** geändert werden.
 
@@ -54,7 +53,7 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID und der integr
 | Anti Hunger | Verhindert Erschöpfung und pausiert den Hunger-Tick nur für den Singleplayer-Besitzer, ohne Hungerwerte künstlich zu setzen. Natürliche hungerbasierte Heilung und Verhungern pausieren ebenfalls; Essen bleibt möglich. | an/aus |
 | AutoTotem | Tauscht bei niedriger Gesundheit ein vorhandenes Totem in die Offhand und stellt den Ausgangszustand nach der Gefahr oder beim Reset wieder her. | **1–20 HP** über Slider |
 | InvMove | Erlaubt Bewegungstasten in Inventar- und Container-Screens; fokussierte Textfelder bleiben davon ausgenommen. | an/aus |
-| Hitbox Size | Vergrößert oder verkleinert ausschließlich die eigene Kollisionsbox um ihre horizontale Mitte und die Fußposition. Spielermodell, sichtbare Größe und das vanilla `SCALE`-Attribut bleiben unverändert. | **0,5×, 0,75×, 1×, 1,25×, 1,5×, 2×** |
+| Hitbox Size | Vergrößert oder verkleinert ausschließlich die eigene Kollisionsbox um ihre horizontale Mitte und die Fußposition. **Höhe und Breite** lassen sich getrennt einstellen; alte uniforme Konfigurationen werden beim Laden auf beide Achsen übernommen. Spielermodell, sichtbare Größe und das vanilla `SCALE`-Attribut bleiben unverändert. | **Höhe und Breite jeweils 0,5×, 0,75×, 1×, 1,25×, 1,5×, 2×** |
 | Kill Aura | Greift das nächstgelegene sichtbare, nicht alliierte LivingEntity-Ziel im eingestellten Bereich an; Zuschauer werden ignoriert. Reichweite, Sichtlinie, vanilla Angriffs-Cooldowns und Piercing-Waffen werden respektiert. | **3, 4, 5, 6, 8 Blöcke; 1–20 CPS** über Slider |
 | AutoCraft | Platziert ein freigeschaltetes Zielrezept im aktuell geöffneten 2×2- oder 3×3-Crafting-Menü und verschiebt das Ergebnis ins Inventar. | **1–100 Ticks** über Slider; Rezept-ID |
 | HUD | Zeigt aktive Cheats und ihre aktuellen Werte. | an/aus |
@@ -91,7 +90,8 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
   "autoEatFoodLevelIndex": 2,
   "autoTotemHealth": 8,
   "autoTotemHealthLevelIndex": 1,
-  "hitboxScaleLevelIndex": 3,
+  "hitboxHeightScaleLevelIndex": 3,
+  "hitboxWidthScaleLevelIndex": 3,
   "autoCraftIntervalTicks": 20,
   "autoCraftIntervalLevelIndex": 2,
   "autoGapHealth": 8,
@@ -111,7 +111,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 ## Automation
 
-Kill Aura und die Inventar-Automationen laufen serverseitig im integrierten Singleplayer. Bei toten oder zuschauenden Spielern pausieren sie und räumen aktive Swaps und Cooldowns ab. Hitbox Size skaliert dagegen nur die von `Entity.makeBoundingBox` erzeugte `AABB` auf Client und integriertem Server; beim Deaktivieren oder Reset wird die normale Kollisionsbox durch `refreshDimensions` wiederhergestellt. AutoEat und AutoTotem verändern keine Item-Anzahl außer durch das normale Essen beziehungsweise Aktivieren des Totems. AutoCraft erstellt keine Rezepte frei: Das Rezept muss bekannt sein, die Zutaten müssen vorhanden sein und ein passendes Crafting-Menü muss geöffnet sein. Das Standardrezept ist `minecraft:crafting_table` und funktioniert im 2×2-Inventarmenü.
+Kill Aura und die Inventar-Automationen laufen serverseitig im integrierten Singleplayer. Bei toten oder zuschauenden Spielern pausieren sie und räumen aktive Swaps und Cooldowns ab. Hitbox Size skaliert dagegen nur die von `Entity.makeBoundingBox` erzeugte `AABB` auf Client und integriertem Server, mit unabhängigen Faktoren für Y-Höhe und X/Z-Breite; beim Deaktivieren oder Reset wird die normale Kollisionsbox durch `refreshDimensions` wiederhergestellt. AutoEat und AutoTotem verändern keine Item-Anzahl außer durch das normale Essen beziehungsweise Aktivieren des Totems. AutoCraft erstellt keine Rezepte frei: Das Rezept muss bekannt sein, die Zutaten müssen vorhanden sein und ein passendes Crafting-Menü muss geöffnet sein. Das Standardrezept ist `minecraft:crafting_table` und funktioniert im 2×2-Inventarmenü.
 
 Manuelle Mace-, Breach- und Stun-Slam-Wechsel verwenden Hotbar-Slots, damit die vanilla Held-Item-Paketreihenfolge erhalten bleibt. Der Ziel-Stack wird vor jedem Wechsel auf Reichweite geprüft, der Mace-Follow-up erneut; bei einem Fehlschlag bleibt das ursprüngliche Item ausgewählt. Kill Aura darf zusätzlich Stacks zwischen Hotbar und Hauptinventar tauschen und stellt sie unmittelbar nach dem Angriff wieder her. Beim Zurücktauschen werden die aktuellen Stacks verwendet, damit vanilla Verbrauch und Haltbarkeit erhalten bleiben und keine alten Stack-Referenzen dupliziert werden. Bei Kill Aura führt Auto Stun Slam den Mace-Schlag nur aus, wenn der vorangehende Axt-Angriff die Item- und Reichweitenprüfung passiert hat; vanilla Schaden, Cooldowns und Invulnerability-Zeiten bleiben unverändert. AutoClick und Kill Aura besitzen getrennte CPS-Einstellungen und Timer; beide Slider wählen **1–20 CPS**, und AutoClick aktualisiert die native Zeitsteuerung sofort. AutoEat, AutoGap, AutoTotem und AutoCraft lesen ihre neuen Slider-Werte ebenfalls bei der nächsten Automation aus. AutoGap bevorzugt verzauberte Golden Apples, hat während seines Swaps und Cooldowns Vorrang vor AutoEat und stellt den aktuellen Stack beim Zurücktauschen wieder her. Unveränderte CPS- oder Speed-Werte setzen die nativen Timer nicht zurück, und unveränderte Slider-Werte werden nicht erneut gespeichert. Ist Kill Aura aktiv, wird AutoClick unterdrückt, damit kein Ziel doppelt angegriffen wird.
 

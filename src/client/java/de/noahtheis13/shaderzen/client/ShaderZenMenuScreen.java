@@ -35,7 +35,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private static final int WINDOW_MARGIN = 12;
 	private static final int MAX_WINDOW_WIDTH = 860;
 	private static final int MAX_WINDOW_HEIGHT = 500;
-	private static final String[] TABS = {"features", "values", "esp", "blocks", "extras", "combat"};
+	private static final String[] TABS = {"features", "esp", "blocks", "extras", "combat"};
 
 	private final CheatController controller;
 	private final CheatConfig config;
@@ -48,9 +48,9 @@ public final class ShaderZenMenuScreen extends Screen {
 	private final List<Renderable> contentRenderables = new ArrayList<>();
 	private final List<Renderable> chromeRenderables = new ArrayList<>();
 	private final List<GuiEventListener> contentListeners = new ArrayList<>();
-	private int page;
+	private String page = "features";
 	private String selectedFeature;
-	private int returnPage;
+	private String returnPage;
 	private int returnScroll;
 	private EditBox entityEspColorEditor;
 	private EditBox blockEspColorEditor;
@@ -120,18 +120,14 @@ public final class ShaderZenMenuScreen extends Screen {
 		buildSidebar();
 		if (selectedFeature != null) {
 			buildFeatureDetailPage();
-		} else if (page == 0) {
-			buildFeaturePage();
-		} else if (page == 1) {
-			buildValuePage();
-		} else if (page == 2) {
-			buildEspPage();
-		} else if (page == 3) {
-			buildBlockListPage();
-		} else if (page == 4) {
-			buildExtrasPage();
 		} else {
-			buildCombatPage();
+			switch (page) {
+				case "esp" -> buildEspPage();
+				case "blocks" -> buildBlockListPage();
+				case "extras" -> buildExtrasPage();
+				case "combat" -> buildCombatPage();
+				default -> buildFeaturePage();
+			}
 		}
 		buildFooter();
 	}
@@ -202,18 +198,18 @@ public final class ShaderZenMenuScreen extends Screen {
 		int navHeight = Math.max(10, Math.min(ROW_HEIGHT,
 				(availableHeight - navGap * (TABS.length - 1)) / TABS.length));
 		for (int index = 0; index < TABS.length; index++) {
-			int pageIndex = index;
+			String tab = TABS[index];
 			addChromeWidget(new UiButton(
 					font,
 					windowX + 10,
 					navY + index * (navHeight + navGap),
 					Math.max(1, sidebarWidth - 20),
 					navHeight,
-					Component.translatable("menu.shaderzen.tab." + TABS[index]),
+					Component.translatable("menu.shaderzen.tab." + tab),
 					null,
 					UiButton.Style.NAV,
-					page == index,
-					() -> setPage(pageIndex)
+					page.equals(tab),
+					() -> setPage(tab)
 			));
 		}
 	}
@@ -303,7 +299,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void drawContentDetails(GuiGraphicsExtractor graphics) {
-		if (page == 3) {
+		if (page.equals("blocks")) {
 			graphics.text(
 					font,
 					Component.translatable("menu.shaderzen.list_help"),
@@ -316,11 +312,11 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void drawPageHeading(GuiGraphicsExtractor graphics) {
 		Component heading = selectedFeature == null
-				? Component.translatable("menu.shaderzen.tab." + TABS[page])
+				? Component.translatable("menu.shaderzen.tab." + page)
 				: Component.translatable("feature.shaderzen." + selectedFeature);
 		Component description = Component.translatable(
 				selectedFeature == null
-						? "menu.shaderzen.description." + TABS[page]
+						? "menu.shaderzen.description." + page
 						: "menu.shaderzen.description.feature_detail"
 		);
 		Component hint = Component.translatable("menu.shaderzen.scroll_hint");
@@ -519,9 +515,9 @@ public final class ShaderZenMenuScreen extends Screen {
 		return switch (feature) {
 			case "entity_esp", "block_esp" -> 8;
 			case "auto_craft" -> 4;
-			case "xray", "auto_attack", "aim_assist" -> 3;
+			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
 			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
-					"auto_eat", "auto_gap", "auto_totem", "hitbox_size" -> 2;
+					"auto_eat", "auto_gap", "auto_totem" -> 2;
 			case "fly", "fullbright", "noclip", "no_fall", "auto_sprint", "auto_crit",
 					"auto_breach_swap", "auto_mace", "no_fog", "inv_move", "anti_hunger",
 					"auto_respawn", "anti_afk", "auto_stun_slam" -> 1;
@@ -594,11 +590,18 @@ public final class ShaderZenMenuScreen extends Screen {
 						config.setAutoTotemHealth(value);
 						controller.settingsChanged(minecraft);
 					});
-			case "hitbox_size" -> addValueAt(contentX, rowY(cardY, 1), contentWidth, "hitbox_scale",
-					() -> format(config.hitboxScale(), 2), () -> {
-						config.cycleHitboxScale();
-						controller.settingsChanged(minecraft);
-					});
+			case "hitbox_size" -> {
+				addValueAt(contentX, rowY(cardY, 1), contentWidth, "hitbox_height_scale",
+						() -> format(config.hitboxHeightScale(), 2), () -> {
+							config.cycleHitboxHeightScale();
+							controller.settingsChanged(minecraft);
+						});
+				addValueAt(contentX, rowY(cardY, 2), contentWidth, "hitbox_width_scale",
+						() -> format(config.hitboxWidthScale(), 2), () -> {
+							config.cycleHitboxWidthScale();
+							controller.settingsChanged(minecraft);
+						});
+			}
 			case "aim_assist" -> {
 				addValueAt(contentX, rowY(cardY, 1), contentWidth, "aim_assist_range",
 						() -> format(config.aimAssistRange(), 0), () -> {
@@ -713,84 +716,6 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 5, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addToggle(right, rightY, 6, "auto_click", NativeCheatState.AUTO_CLICK_ENABLED, controller::toggleAutoClick);
 		addHudToggle(right, rightY, 7);
-	}
-
-	private void buildValuePage() {
-		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
-		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.movement");
-		addCard(right, rightY, columnWidth, 8, "menu.shaderzen.section.automation");
-		addValue(left, y, 0, "speed", () -> format(controller.speedMultiplier(), 1), () -> {
-			config.cycleSpeedLevel();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(left, y, 1, "fast_break", () -> format(config.fastBreakMultiplier(), 1), () -> {
-			config.cycleFastBreakLevel();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(left, y, 2, "step", () -> format(config.stepHeightBlocks(), 1), () -> {
-			config.cycleStepHeight();
-			controller.settingsChanged(minecraft);
-		});
-		addRange(left, y, 3, "fake_lag_ticks", CheatConfig.FAKE_LAG_TICKS_MIN, CheatConfig.FAKE_LAG_TICKS_MAX,
-				config.fakeLagTicks(), value -> {
-					config.setFakeLagTicks(value);
-					controller.settingsChanged(minecraft);
-				});
-		addValue(left, y, 4, "block_esp_range", () -> Integer.toString(config.blockEspRange()), () -> {
-			config.cycleBlockEspRange();
-			controller.settingsChanged(minecraft);
-		});
-		addRange(left, y, 5, "auto_attack_cps", CheatConfig.AUTO_ATTACK_CPS_MIN, CheatConfig.AUTO_ATTACK_CPS_MAX,
-				config.autoAttackCps(), value -> {
-					config.setAutoAttackCps(value);
-					controller.settingsChanged(minecraft);
-				});
-		addRange(left, y, 6, "auto_totem_health", CheatConfig.AUTO_TOTEM_HEALTH_MIN, CheatConfig.AUTO_TOTEM_HEALTH_MAX,
-				(int) config.autoTotemHealth(), value -> {
-					config.setAutoTotemHealth(value);
-					controller.settingsChanged(minecraft);
-				});
-		addRange(left, y, 7, "auto_craft_interval", CheatConfig.AUTO_CRAFT_INTERVAL_MIN, CheatConfig.AUTO_CRAFT_INTERVAL_MAX,
-				config.autoCraftIntervalTicks(), value -> {
-					config.setAutoCraftIntervalTicks(value);
-					controller.settingsChanged(minecraft);
-				});
-		addValue(right, rightY, 0, "reach", () -> format(config.reachMultiplier(), 2), () -> {
-			config.cycleReachLevel();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(right, rightY, 1, "high_jump", () -> format(config.highJumpMultiplier(), 2), () -> {
-			config.cycleHighJumpLevel();
-			controller.settingsChanged(minecraft);
-		});
-		addRange(right, rightY, 2, "auto_click_cps", CheatConfig.AUTO_CLICK_CPS_MIN, CheatConfig.AUTO_CLICK_CPS_MAX,
-				config.autoClickCps(), value -> {
-					config.setAutoClickCps(value);
-					controller.settingsChanged(minecraft);
-				});
-		addValue(right, rightY, 3, "entity_esp_range", () -> format(config.entityEspRange(), 0), () -> {
-			config.cycleEntityEspRange();
-			controller.settingsChanged(minecraft);
-		});
-		addValue(right, rightY, 4, "auto_attack_range", () -> format(config.autoAttackRange(), 0), () -> {
-			config.cycleAutoAttackRange();
-			controller.settingsChanged(minecraft);
-		});
-		addRange(right, rightY, 5, "auto_eat_food", CheatConfig.AUTO_EAT_FOOD_MIN, CheatConfig.AUTO_EAT_FOOD_MAX,
-				config.autoEatFoodLevel(), value -> {
-					config.setAutoEatFoodLevel(value);
-					controller.settingsChanged(minecraft);
-				});
-		addValue(right, rightY, 6, "hitbox_scale", () -> format(config.hitboxScale(), 2), () -> {
-			config.cycleHitboxScale();
-			controller.settingsChanged(minecraft);
-		});
-		addRange(right, rightY, 7, "auto_gap_health", CheatConfig.AUTO_GAP_HEALTH_MIN, CheatConfig.AUTO_GAP_HEALTH_MAX,
-				config.autoGapHealth(), value -> {
-					config.setAutoGapHealth(value);
-					controller.settingsChanged(minecraft);
-				});
 	}
 
 	private void buildExtrasPage() {
@@ -1272,10 +1197,6 @@ public final class ShaderZenMenuScreen extends Screen {
 		));
 	}
 
-	private void addRange(int x, int cardY, int row, String setting, int min, int max, int value, IntConsumer onChange) {
-		addRangeAt(x, rowY(cardY, row), columnWidth, setting, min, max, value, onChange);
-	}
-
 	private void addRangeAt(
 			int x,
 			int y,
@@ -1348,12 +1269,19 @@ public final class ShaderZenMenuScreen extends Screen {
 		return addRenderableWidget(widget);
 	}
 
-	private void setPage(int newPage) {
+	private void setPage(String newPage) {
+		if (!isValidPage(newPage)) {
+			throw new IllegalArgumentException("Unknown menu page: " + newPage);
+		}
 		page = newPage;
 		selectedFeature = null;
 		scrollOffset = 0;
 		listStatus = null;
 		rebuildWidgets();
+	}
+
+	static boolean isValidPage(String page) {
+		return Arrays.asList(TABS).contains(page);
 	}
 
 	private void openFeature(String feature) {

@@ -81,7 +81,7 @@ public final class CheatController {
 		FakeLagState.setDelayTicks(config.fakeLagTicks());
 		FakeLagState.reset();
 		XrayState.configure(false, config.xrayBlockIds());
-		HitboxState.configure(false, config.hitboxScale());
+		HitboxState.configure(false, config.hitboxHeightScale(), config.hitboxWidthScale());
 	}
 
 	public void toggleFly(Minecraft minecraft) {
@@ -473,7 +473,7 @@ public final class CheatController {
 		}
 		ensureTracking(minecraft, player);
 		boolean enabled = nativeState.toggleHitboxSize();
-		HitboxState.configure(enabled, config.hitboxScale());
+		HitboxState.configure(enabled, config.hitboxHeightScale(), config.hitboxWidthScale());
 		player.refreshDimensions();
 		runOnServer(trackedServer, trackedPlayerId, ServerPlayer::refreshDimensions);
 		showStatus(player, "hitbox_size", enabled);
@@ -608,7 +608,7 @@ public final class CheatController {
 			runOnServer(trackedServer, trackedPlayerId, serverPlayer -> applyStep(serverPlayer));
 		}
 		if ((flags & NativeCheatState.HITBOX_SIZE_ENABLED) != 0) {
-			HitboxState.configure(true, config.hitboxScale());
+			HitboxState.configure(true, config.hitboxHeightScale(), config.hitboxWidthScale());
 			player.refreshDimensions();
 			runOnServer(trackedServer, trackedPlayerId, ServerPlayer::refreshDimensions);
 		}
@@ -1160,7 +1160,7 @@ public final class CheatController {
 		if (clientPlayer != null) {
 			CombatAttackState.finish(minecraft, clientPlayer);
 		}
-		HitboxState.configure(false, config.hitboxScale());
+		HitboxState.configure(false, config.hitboxHeightScale(), config.hitboxWidthScale());
 		if (clientPlayer != null && restoreHitbox) {
 			clientPlayer.refreshDimensions();
 		}

@@ -45,6 +45,12 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.clampScrollOffset(999, 50, 100) == 0, "Clamp short content");
 		require(ShaderZenMenuScreen.clampScrollOffset(Double.POSITIVE_INFINITY, 500, 100) == 400,
 				"Clamp infinite scroll");
+		require(ShaderZenMenuScreen.isValidPage("features"), "Features page");
+		require(ShaderZenMenuScreen.isValidPage("esp"), "ESP page");
+		require(ShaderZenMenuScreen.isValidPage("blocks"), "XRay page");
+		require(ShaderZenMenuScreen.isValidPage("extras"), "Extras page");
+		require(ShaderZenMenuScreen.isValidPage("combat"), "Combat page");
+		require(!ShaderZenMenuScreen.isValidPage("values"), "Remove redundant values page");
 		require(CheatController.canAutoClick(true, false), "Allow AutoClick for living players");
 		require(!CheatController.canAutoClick(false, false), "Pause AutoClick while dead");
 		require(!CheatController.canAutoClick(true, true), "Pause AutoClick for spectators");
@@ -71,6 +77,7 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("auto_click") == 2, "AutoClick detail includes its CPS slider");
 		require(ShaderZenMenuScreen.detailRows("auto_attack") == 3, "Kill Aura detail includes range and CPS");
 		require(ShaderZenMenuScreen.detailRows("aim_assist") == 3, "Aim Assist detail includes range and strength");
+		require(ShaderZenMenuScreen.detailRows("hitbox_size") == 3, "Hitbox detail includes height and width");
 		require(ShaderZenMenuScreen.detailRows("entity_esp") == 8, "Entity ESP detail includes all target settings");
 		require(ShaderZenMenuScreen.detailRows("block_esp") == 8, "Block ESP detail includes all target settings");
 		require(ShaderZenMenuScreen.detailRows("xray") == 3, "XRay detail includes its block list");

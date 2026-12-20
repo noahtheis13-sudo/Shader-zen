@@ -38,14 +38,16 @@ public final class CheatConfigSmoke {
 			require(config.cycleAutoAttackCps() == 4, "Cycle AutoAttack CPS");
 			require(config.cycleAutoEatFoodLevel() == 3, "Cycle AutoEat threshold");
 			require(config.cycleAutoTotemHealth() == 2, "Cycle AutoTotem threshold");
-			require(config.cycleHitboxScale() == 4, "Cycle hitbox scale");
+			require(config.cycleHitboxHeightScale() == 4, "Cycle hitbox height scale");
+			require(config.cycleHitboxWidthScale() == 4, "Cycle hitbox width scale");
+			require(config.cycleHitboxWidthScale() == 5, "Cycle hitbox width scale independently");
 			require(config.cycleAutoCraftInterval() == 3, "Cycle AutoCraft interval");
 			require(config.cycleAimAssistRange() == 3, "Cycle Aim Assist range");
 			require(Float.compare(config.aimAssistRange(), 8.0F) == 0, "Updated Aim Assist range");
 			require(config.cycleAimAssistStrength() == 3, "Cycle Aim Assist strength");
 			require(Float.compare(config.aimAssistStrength(), 0.12F) == 0, "Updated Aim Assist strength");
 			config.setAutoCraftRecipe(" stone_bricks ");
-			require(config.revision() == 19, "Revision tracks automation settings");
+			require(config.revision() == 21, "Revision tracks automation settings");
 
 			CheatConfig loaded = new CheatConfig(file, 4);
 			require(loaded.speedLevelIndex() == 2, "Load speed level");
@@ -61,7 +63,8 @@ public final class CheatConfigSmoke {
 			require(loaded.autoAttackCps() == 12, "Load AutoAttack CPS");
 			require(loaded.autoEatFoodLevel() == 18, "Load AutoEat threshold");
 			require(Float.compare(loaded.autoTotemHealth(), 12.0F) == 0, "Load AutoTotem threshold");
-			require(Float.compare(loaded.hitboxScale(), 1.5F) == 0, "Load hitbox scale");
+			require(Float.compare(loaded.hitboxHeightScale(), 1.5F) == 0, "Load hitbox height scale");
+			require(Float.compare(loaded.hitboxWidthScale(), 2.0F) == 0, "Load independent hitbox width scale");
 			require(loaded.autoCraftIntervalTicks() == 40, "Load AutoCraft interval");
 			require(Float.compare(loaded.aimAssistRange(), 8.0F) == 0, "Load Aim Assist range");
 			require(Float.compare(loaded.aimAssistStrength(), 0.12F) == 0, "Load Aim Assist strength");
@@ -101,7 +104,8 @@ public final class CheatConfigSmoke {
 			require(custom.autoAttackCps() == 20, "Custom AutoAttack CPS");
 			require(custom.autoEatFoodLevel() == 20, "Custom AutoEat threshold");
 			require(Float.compare(custom.autoTotemHealth(), 16.0F) == 0, "Custom AutoTotem threshold");
-			require(Float.compare(custom.hitboxScale(), 2.0F) == 0, "Custom hitbox scale");
+			require(Float.compare(custom.hitboxHeightScale(), 2.0F) == 0, "Custom legacy hitbox height scale");
+			require(Float.compare(custom.hitboxWidthScale(), 2.0F) == 0, "Legacy width follows legacy uniform scale");
 			require(custom.autoCraftIntervalTicks() == 60, "Custom AutoCraft interval");
 			require(Float.compare(custom.aimAssistRange(), 12.0F) == 0, "Custom Aim Assist range");
 			require(Float.compare(custom.aimAssistStrength(), 0.04F) == 0, "Custom Aim Assist strength");
@@ -149,7 +153,8 @@ public final class CheatConfigSmoke {
 			require(reloaded.autoAttackCps() == 20, "Persist AutoAttack CPS");
 			require(reloaded.autoEatFoodLevel() == 20, "Persist AutoEat threshold");
 			require(Float.compare(reloaded.autoTotemHealth(), 16.0F) == 0, "Persist AutoTotem threshold");
-			require(Float.compare(reloaded.hitboxScale(), 2.0F) == 0, "Persist hitbox scale");
+			require(Float.compare(reloaded.hitboxHeightScale(), 2.0F) == 0, "Persist hitbox height scale");
+			require(Float.compare(reloaded.hitboxWidthScale(), 2.0F) == 0, "Persist hitbox width scale");
 			require(reloaded.autoCraftIntervalTicks() == 60, "Persist AutoCraft interval");
 			require(Float.compare(reloaded.aimAssistRange(), 12.0F) == 0, "Persist Aim Assist range");
 			require(Float.compare(reloaded.aimAssistStrength(), 0.04F) == 0, "Persist Aim Assist strength");
@@ -170,7 +175,8 @@ public final class CheatConfigSmoke {
 			require(clamped.autoAttackCps() == 2, "Clamp AutoAttack CPS");
 			require(clamped.autoEatFoodLevel() == 20, "Clamp AutoEat threshold");
 			require(Float.compare(clamped.autoTotemHealth(), 4.0F) == 0, "Clamp AutoTotem threshold");
-			require(Float.compare(clamped.hitboxScale(), 2.0F) == 0, "Clamp hitbox scale");
+			require(Float.compare(clamped.hitboxHeightScale(), 2.0F) == 0, "Clamp hitbox height scale");
+			require(Float.compare(clamped.hitboxWidthScale(), 2.0F) == 0, "Clamp legacy hitbox width scale");
 			require(clamped.autoCraftIntervalTicks() == 5, "Clamp AutoCraft interval");
 			require(Float.compare(clamped.aimAssistRange(), 12.0F) == 0, "Clamp Aim Assist range");
 			require(Float.compare(clamped.aimAssistStrength(), 0.02F) == 0, "Clamp Aim Assist strength");
@@ -324,7 +330,8 @@ public final class CheatConfigSmoke {
 		require(config.autoAttackCps() == 8, "Default AutoAttack CPS");
 		require(config.autoEatFoodLevel() == 16, "Default AutoEat threshold");
 		require(Float.compare(config.autoTotemHealth(), 8.0F) == 0, "Default AutoTotem threshold");
-		require(Float.compare(config.hitboxScale(), 1.25F) == 0, "Default hitbox scale");
+		require(Float.compare(config.hitboxHeightScale(), 1.25F) == 0, "Default hitbox height scale");
+		require(Float.compare(config.hitboxWidthScale(), 1.25F) == 0, "Default hitbox width scale");
 		require(config.autoCraftIntervalTicks() == 20, "Default AutoCraft interval");
 		require(config.autoGapHealth() == 8, "Default AutoGap health");
 		require(Float.compare(config.aimAssistRange(), 6.0F) == 0, "Default Aim Assist range");
