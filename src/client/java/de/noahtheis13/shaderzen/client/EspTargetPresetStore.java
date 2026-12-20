@@ -55,6 +55,37 @@ public final class EspTargetPresetStore {
 		return preset;
 	}
 
+	public String exportPreset(String name) throws IOException {
+		return loadPreset(name).toJson();
+	}
+
+	public EspTargetPreset importPreset(String json) throws IOException {
+		EspTargetPreset preset;
+		try {
+			preset = EspTargetPreset.fromJson(json);
+		} catch (RuntimeException exception) {
+			throw new IOException("Invalid ESP target preset import", exception);
+		}
+		savePreset(preset);
+		return preset;
+	}
+
+	public EspTargetPreset duplicatePreset(String sourceName, String newName) throws IOException {
+		String sourceNormalized = ProfileStore.normalizeName(sourceName);
+		String newNormalized = ProfileStore.normalizeName(newName);
+		EspTargetPreset source = loadPreset(sourceNormalized);
+		if (Files.exists(presetPath(newNormalized))) {
+			throw new FileAlreadyExistsException(newNormalized);
+		}
+		EspTargetPreset duplicate = new EspTargetPreset(
+				newNormalized,
+				source.entityIds(),
+				source.blockIds()
+		);
+		savePreset(duplicate);
+		return duplicate;
+	}
+
 	public void renamePreset(String oldName, String newName) throws IOException {
 		String oldNormalized = ProfileStore.normalizeName(oldName);
 		String newNormalized = ProfileStore.normalizeName(newName);

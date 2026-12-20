@@ -1,8 +1,10 @@
 package de.noahtheis13.shaderzen.client;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 final class EspTargetBulk {
@@ -37,6 +39,15 @@ final class EspTargetBulk {
 			}
 		}
 		return new Update(List.copyOf(updated), requested.size(), changed);
+	}
+
+	static List<String> sorted(Collection<String> identifiers) {
+		Objects.requireNonNull(identifiers, "identifiers");
+		Set<String> normalized = new LinkedHashSet<>();
+		for (String identifier : identifiers) {
+			normalized.add(CheatConfig.normalizeIdentifier(identifier));
+		}
+		return normalized.stream().sorted(Comparator.naturalOrder()).toList();
 	}
 
 	static String export(Collection<String> identifiers) {

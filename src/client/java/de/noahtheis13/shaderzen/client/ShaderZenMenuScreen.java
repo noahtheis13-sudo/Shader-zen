@@ -1378,13 +1378,14 @@ public final class ShaderZenMenuScreen extends Screen {
 		addEspRenderSettings(left, y, 12, true, columnWidth);
 		addEspRenderSettings(right, rightY, 12, false, columnWidth);
 		int presetsY = Math.max(y + cardHeight(17), rightY + cardHeight(17)) + ROW_GAP;
-		buildEspPresetCard(presetsY);
+		int presetRows = buildEspPresetCard(presetsY);
+		buildEspTemplateCard(presetsY + cardHeight(presetRows) + ROW_GAP);
 	}
 
-	private void buildEspPresetCard(int y) {
+	private int buildEspPresetCard(int y) {
 		List<String> presets = espTargetPresetStore.listPresets();
-		addCard(contentX, y, contentWidth, Math.max(1, presets.size()) + 1,
-				"menu.shaderzen.section.esp_presets");
+		int rows = 2 + Math.max(1, presets.size() * 2);
+		addCard(contentX, y, contentWidth, rows, "menu.shaderzen.section.esp_presets");
 		int saveWidth = Math.max(64, Math.min(112, contentWidth / 4));
 		int editorWidth = Math.max(1, contentWidth - saveWidth - 6);
 		UiEditBox editor = new UiEditBox(
@@ -1408,11 +1409,28 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.PRIMARY,
 				this::saveEspPreset
 		);
+		int transferWidth = Math.max(1, (contentWidth - ROW_GAP) / 2);
+		addContentButton(
+				contentX,
+				rowY(y, 1),
+				transferWidth,
+				"menu.shaderzen.esp_preset_export",
+				UiButton.Style.GHOST,
+				this::exportEspPreset
+		);
+		addContentButton(
+				contentX + transferWidth + ROW_GAP,
+				rowY(y, 1),
+				Math.max(1, contentWidth - transferWidth - ROW_GAP),
+				"menu.shaderzen.esp_preset_import",
+				UiButton.Style.PRIMARY,
+				this::importEspPreset
+		);
 		if (presets.isEmpty()) {
 			addContentWidget(new UiButton(
 					font,
 					contentX,
-					rowY(y, 1),
+					rowY(y, 2),
 					contentWidth,
 					ROW_HEIGHT,
 					Component.translatable("menu.shaderzen.no_esp_presets"),
@@ -1422,15 +1440,14 @@ public final class ShaderZenMenuScreen extends Screen {
 					() -> {
 					}
 			));
-			return;
+			return rows;
 		}
 		for (int index = 0; index < presets.size(); index++) {
 			String preset = presets.get(index);
-			int entryY = rowY(y, index + 1);
-			int loadWidth = Math.max(48, Math.min(72, contentWidth / 6));
-			int renameWidth = Math.max(64, Math.min(96, contentWidth / 5));
-			int deleteWidth = Math.max(48, Math.min(72, contentWidth / 6));
-			int nameWidth = Math.max(1, contentWidth - loadWidth - renameWidth - deleteWidth - 18);
+			int entryRow = 2 + index * 2;
+			int entryY = rowY(y, entryRow);
+			int loadWidth = Math.max(48, Math.min(72, contentWidth / 4));
+			int nameWidth = Math.max(1, contentWidth - loadWidth - ROW_GAP);
 			addContentWidget(new UiButton(
 					font,
 					contentX,
@@ -1444,30 +1461,41 @@ public final class ShaderZenMenuScreen extends Screen {
 					() -> loadEspPreset(preset)
 			));
 			addContentButton(
-					contentX + nameWidth + 6,
+					contentX + nameWidth + ROW_GAP,
 					entryY,
 					loadWidth,
 					"menu.shaderzen.esp_preset_load",
 					UiButton.Style.PRIMARY,
 					() -> loadEspPreset(preset)
 			);
+			int actionY = rowY(y, entryRow + 1);
+			int actionWidth = Math.max(1, (contentWidth - ROW_GAP * 2) / 3);
 			addContentButton(
-					contentX + nameWidth + loadWidth + 12,
-					entryY,
-					renameWidth,
+					contentX,
+					actionY,
+					actionWidth,
+					"menu.shaderzen.esp_preset_duplicate",
+					UiButton.Style.GHOST,
+					() -> duplicateEspPreset(preset)
+			);
+			addContentButton(
+					contentX + actionWidth + ROW_GAP,
+					actionY,
+					actionWidth,
 					"menu.shaderzen.esp_preset_rename",
 					UiButton.Style.GHOST,
 					() -> renameEspPreset(preset)
 			);
 			addContentButton(
-					contentX + nameWidth + loadWidth + renameWidth + 18,
-					entryY,
-					deleteWidth,
+					contentX + (actionWidth + ROW_GAP) * 2,
+					actionY,
+					Math.max(1, contentWidth - (actionWidth + ROW_GAP) * 2),
 					"menu.shaderzen.esp_preset_delete",
 					UiButton.Style.DANGER,
 					() -> deleteEspPreset(preset)
 			);
 		}
+		return rows;
 	}
 
 	private void saveEspPreset() {
@@ -1489,6 +1517,63 @@ public final class ShaderZenMenuScreen extends Screen {
 			listStatusColor = UiTheme.GREEN;
 		} catch (IOException | RuntimeException exception) {
 			listStatus = Component.translatable("menu.shaderzen.esp_preset_save_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		rebuildWidgets();
+	}
+
+	private void exportEspPreset() {
+		String name;
+		try {
+			name = normalizedEspPresetName();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			minecraft.keyboardHandler.setClipboard(espTargetPresetStore.exportPreset(name));
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_exported", name);
+			listStatusColor = UiTheme.GREEN;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_export_failed");
+			listStatusColor = UiTheme.RED;
+		}
+	}
+
+	private void importEspPreset() {
+		try {
+			EspTargetPreset preset = espTargetPresetStore.importPreset(minecraft.keyboardHandler.getClipboard());
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_imported", preset.name());
+			listStatusColor = UiTheme.GREEN;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_import_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		rebuildWidgets();
+	}
+
+	private void duplicateEspPreset(String sourceName) {
+		String newName;
+		try {
+			newName = normalizedEspPresetName();
+		} catch (IllegalArgumentException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_invalid_name");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		try {
+			espTargetPresetStore.duplicatePreset(sourceName, newName);
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_duplicated", sourceName, newName);
+			listStatusColor = UiTheme.GREEN;
+		} catch (FileAlreadyExistsException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_duplicate_conflict", newName);
+			listStatusColor = UiTheme.RED;
+			return;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.esp_preset_duplicate_failed");
 			listStatusColor = UiTheme.RED;
 			return;
 		}
@@ -1555,6 +1640,52 @@ public final class ShaderZenMenuScreen extends Screen {
 	private String normalizedEspPresetName() {
 		EditBox editor = espPresetNameEditor;
 		return ProfileStore.normalizeName(editor == null ? "" : editor.getValue());
+	}
+
+	private void buildEspTemplateCard(int y) {
+		List<EspTargetTemplates.Template> templates = EspTargetTemplates.templates();
+		addCard(contentX, y, contentWidth, 2, "menu.shaderzen.section.esp_templates");
+		int buttonWidth = Math.max(1, (contentWidth - ROW_GAP) / 2);
+		for (int index = 0; index < templates.size(); index++) {
+			EspTargetTemplates.Template template = templates.get(index);
+			int column = index % 2;
+			int x = contentX + column * (buttonWidth + ROW_GAP);
+			int width = column == 0
+					? buttonWidth
+					: Math.max(1, contentWidth - buttonWidth - ROW_GAP);
+			addContentButton(
+					x,
+					rowY(y, index / 2),
+					width,
+					template.nameKey(),
+					UiButton.Style.PRIMARY,
+					() -> applyEspTemplate(template)
+			);
+		}
+	}
+
+	private void applyEspTemplate(EspTargetTemplates.Template template) {
+		EspTargetTemplates.Update update = EspTargetTemplates.apply(
+				config.entityEspEntityIds(),
+				config.blockEspBlockIds(),
+				template
+		);
+		String templateName = Component.translatable(template.nameKey()).getString();
+		if (update.changed() == 0) {
+			listStatus = Component.translatable("menu.shaderzen.esp_template_no_changes", templateName);
+			listStatusColor = UiTheme.MUTED;
+			return;
+		}
+		config.setEspTargetLists(update.entityIds(), update.blockIds());
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable(
+				"menu.shaderzen.esp_template_applied",
+				templateName,
+				update.entityAdded(),
+				update.blockAdded()
+		);
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
 	}
 
 	private void addEspPerformanceSettings(int x, int cardY, int row, boolean entity, int width) {
@@ -1657,9 +1788,10 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspTargetPage(boolean entity) {
 		int y = pageY();
-		int buttonWidth = Math.max(1, (contentWidth - ROW_GAP * 2) / 3);
+		int buttonWidth = Math.max(1, (contentWidth - ROW_GAP * 3) / 4);
 		int activeX = contentX + buttonWidth + ROW_GAP;
-		int clearX = activeX + buttonWidth + ROW_GAP;
+		int sortX = activeX + buttonWidth + ROW_GAP;
+		int clearX = sortX + buttonWidth + ROW_GAP;
 		int clearWidth = Math.max(1, contentX + contentWidth - clearX);
 		addContentButton(contentX, y, buttonWidth, "menu.shaderzen.back",
 				UiButton.Style.GHOST, this::closeEspTargets);
@@ -1675,6 +1807,8 @@ public final class ShaderZenMenuScreen extends Screen {
 				false,
 				() -> openEspActiveList(entity)
 		));
+		addContentButton(sortX, y, buttonWidth, "menu.shaderzen.esp_sort",
+				UiButton.Style.GHOST, () -> sortEspTargets(entity));
 		addContentButton(clearX, y, clearWidth, "menu.shaderzen.esp_clear",
 				UiButton.Style.GHOST, () -> clearEspTargets(entity));
 		int cardY = y + ROW_HEIGHT + ROW_GAP;
@@ -2116,6 +2250,21 @@ public final class ShaderZenMenuScreen extends Screen {
 		if (scrollOffset != 0) {
 			rebuildWidgets();
 		}
+	}
+
+	private void sortEspTargets(boolean entity) {
+		List<String> current = currentEspTargets(entity);
+		List<String> sorted = EspTargetBulk.sorted(current);
+		if (sorted.equals(current)) {
+			listStatus = Component.translatable("menu.shaderzen.esp_sort_no_changes");
+			listStatusColor = UiTheme.MUTED;
+			return;
+		}
+		setEspTargets(entity, sorted);
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable("menu.shaderzen.esp_sorted", sorted.size());
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
 	}
 
 	private void clearEspTargets(boolean entity) {

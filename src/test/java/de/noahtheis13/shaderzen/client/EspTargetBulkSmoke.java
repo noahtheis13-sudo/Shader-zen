@@ -40,6 +40,15 @@ public final class EspTargetBulkSmoke {
 		require(removed.changed() == 2, "Count only existing removals");
 		require(removed.identifiers().equals(List.of("example:custom_block")),
 				"Remove multiple existing identifiers");
+		require(EspTargetBulk.sorted(List.of(
+						"stone", "chest", "minecraft:diamond_ore", "chest", "example:custom_block"))
+				.equals(List.of(
+						"example:custom_block",
+						"minecraft:chest",
+						"minecraft:diamond_ore",
+						"minecraft:stone")),
+				"Sort normalized unique identifiers alphabetically");
+		require(EspTargetBulk.sorted(List.of()).isEmpty(), "Sort empty target list");
 		require(EspTargetBulk.export(added.identifiers()).equals(
 					"minecraft:stone\nminecraft:chest\nexample:custom_block"),
 				"Export one identifier per line");

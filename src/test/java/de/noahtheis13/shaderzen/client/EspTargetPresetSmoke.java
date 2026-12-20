@@ -112,6 +112,32 @@ public final class EspTargetPresetSmoke {
 				"Rename does not overwrite target");
 		require(store.loadPreset("Conflict").name().equals("Conflict"), "Conflict preserves source");
 		require(store.loadPreset("Renamed").name().equals("Renamed"), "Conflict preserves target");
+
+		String exported = store.exportPreset("Renamed");
+		require(EspTargetPreset.fromJson(exported).equals(store.loadPreset("Renamed")),
+				"Export preset JSON roundtrip");
+		EspTargetPreset imported = store.importPreset(new EspTargetPreset(
+				"Imported", List.of("skeleton"), List.of("stone")
+		).toJson());
+		require(imported.name().equals("Imported"), "Import embedded preset name");
+		require(store.loadPreset("Imported").equals(imported), "Persist imported preset");
+		String beforeInvalidImport = Files.readString(directory.resolve("Renamed.json"));
+		expectThrows(IOException.class, () -> store.importPreset(
+				"{\"name\":\"Renamed\",\"entityEspEntities\":[\"not a valid id\"],\"blockEspBlocks\":[]}"),
+				"Reject invalid preset import");
+		require(Files.readString(directory.resolve("Renamed.json")).equals(beforeInvalidImport),
+				"Invalid import preserves existing preset");
+		EspTargetPreset duplicate = store.duplicatePreset("Renamed", "Copy");
+		require(duplicate.name().equals("Copy"), "Duplicate uses target name");
+		require(duplicate.entityIds().equals(store.loadPreset("Renamed").entityIds()),
+				"Duplicate copies entity IDs");
+		require(duplicate.blockIds().equals(store.loadPreset("Renamed").blockIds()),
+				"Duplicate copies block IDs");
+		require(store.loadPreset("Renamed").name().equals("Renamed"), "Duplicate preserves source");
+		expectThrows(FileAlreadyExistsException.class, () -> store.duplicatePreset("Renamed", "Conflict"),
+				"Duplicate does not overwrite target");
+		expectThrows(FileAlreadyExistsException.class, () -> store.duplicatePreset("Renamed", "Renamed"),
+				"Duplicate rejects source as target");
 		require(store.deletePreset("Alpha"), "Delete existing preset");
 		require(!store.deletePreset("Alpha"), "Delete missing preset returns false");
 		expectThrows(IllegalArgumentException.class, () -> store.deletePreset("../escape"),
@@ -130,6 +156,8 @@ public final class EspTargetPresetSmoke {
 				"{\"name\":\"Other\",\"entityEspEntities\":[],\"blockEspBlocks\":[]}");
 		expectThrows(IOException.class, () -> invalidStore.loadPreset("Mismatch"),
 				"Store rejects name and filename mismatch");
+		expectThrows(IOException.class, () -> invalidStore.exportPreset("Mismatch"),
+				"Export rejects name and filename mismatch");
 		Files.writeString(invalidDirectory.resolve("InvalidId.json"),
 				"{\"name\":\"InvalidId\",\"entityEspEntities\":[\"not a valid id\"],\"blockEspBlocks\":[]}");
 		expectThrows(IOException.class, () -> invalidStore.loadPreset("InvalidId"),
