@@ -58,7 +58,7 @@
 	"message.shaderzen.master.disabled": "Auswahl deaktiviert; M stellt genau diese Cheats wieder her.",
 	"message.shaderzen.master.enabled": "Vorherige Cheat-Auswahl wiederhergestellt.",
 	"message.shaderzen.master.empty": "Keine mit M deaktivierte Auswahl gespeichert.",
-	"message.shaderzen.singleplayer_only": "RustPerf ist nur im Singleplayer verfügbar.",
+	"message.shaderzen.singleplayer_only": "Dieser Cheat benötigt den integrierten Singleplayer-Server und ist im Multiplayer gesperrt.",
 	"key.shaderzen.menu": "Menü öffnen/schließen",
 	"menu.shaderzen.title": "RustPerf",
 	"menu.shaderzen.tab.features": "Cheats",

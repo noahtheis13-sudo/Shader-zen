@@ -89,6 +89,13 @@ tasks.register('masterToggleSmokeTest', JavaExec) {
 	mainClass = 'de.noahtheis13.shaderzen.client.MasterToggleStateSmoke'
 }
 
+tasks.register('multiplayerPolicySmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.MultiplayerPolicySmoke'
+}
+
 tasks.register('speedControllerSmokeTest', JavaExec) {
 	group = 'verification'
 	dependsOn tasks.named('testClasses')
@@ -175,7 +182,8 @@ tasks.register('hitboxStateSmokeTest', JavaExec) {
 
 tasks.named('check') {
 	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest'), tasks.named('configSmokeTest'),
-			tasks.named('masterToggleSmokeTest'), tasks.named('speedControllerSmokeTest'),
+			tasks.named('masterToggleSmokeTest'), tasks.named('multiplayerPolicySmokeTest'),
+			tasks.named('speedControllerSmokeTest'),
 			tasks.named('aimAssistMathSmokeTest'), tasks.named('fakeLagSmokeTest'),
 			tasks.named('clientActivitySmokeTest'), tasks.named('menuInputSmokeTest'), tasks.named('espMathSmokeTest'),
 			tasks.named('espTargetTableSmokeTest'), tasks.named('uiDrawSmokeTest'),

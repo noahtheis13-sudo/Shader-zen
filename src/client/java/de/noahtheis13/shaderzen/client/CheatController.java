@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
@@ -64,12 +65,16 @@ public final class CheatController {
 	private final ClientActivityState clientActivity = new ClientActivityState();
 	private UUID masterPlayerId;
 	private IntegratedServer masterServer;
+	private ClientPacketListener masterConnection;
+	private LocalPlayer masterClientPlayer;
 	private boolean suppressStatusMessages;
 	private MobEffectInstance previousNightVision;
 	private boolean previousAttackKeyDown;
 	private boolean previousSprintKeyDown;
 	private UUID trackedPlayerId;
 	private IntegratedServer trackedServer;
+	private ClientPacketListener trackedConnection;
+	private LocalPlayer trackedClientPlayer;
 	private boolean closed;
 
 	public CheatController(CheatConfig config) {
@@ -146,7 +151,7 @@ public final class CheatController {
 	}
 
 	public void toggleFullbright(Minecraft minecraft) {
-		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		LocalPlayer player = requireClientPlayer(minecraft);
 		if (player == null) {
 			return;
 		}
@@ -156,12 +161,20 @@ public final class CheatController {
 		if (enabled) {
 			MobEffectInstance current = player.getEffect(MobEffects.NIGHT_VISION);
 			previousNightVision = current == null ? null : new MobEffectInstance(current);
-			applyNightVision();
+			if (trackedServer == null) {
+				applyClientNightVision(player);
+			} else {
+				applyNightVision();
+			}
 		} else {
 			MobEffectInstance previous = previousNightVision;
 			previousNightVision = null;
-			runOnServer(trackedServer, trackedPlayerId,
-					serverPlayer -> restoreNightVision(serverPlayer, previous));
+			if (trackedServer == null) {
+				restoreNightVision(player, previous);
+			} else {
+				runOnServer(trackedServer, trackedPlayerId,
+						serverPlayer -> restoreNightVision(serverPlayer, previous));
+			}
 		}
 
 		showStatus(player, "fullbright", enabled);
@@ -196,7 +209,7 @@ public final class CheatController {
 	}
 
 	public void toggleXray(Minecraft minecraft) {
-		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		LocalPlayer player = requireClientPlayer(minecraft);
 		if (player == null) {
 			return;
 		}
@@ -390,7 +403,7 @@ public final class CheatController {
 	}
 
 	public void toggleEntityEsp(Minecraft minecraft) {
-		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		LocalPlayer player = requireClientPlayer(minecraft);
 		if (player == null) {
 			return;
 		}
@@ -400,7 +413,7 @@ public final class CheatController {
 	}
 
 	public void toggleBlockEsp(Minecraft minecraft) {
-		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		LocalPlayer player = requireClientPlayer(minecraft);
 		if (player == null) {
 			return;
 		}
@@ -507,7 +520,7 @@ public final class CheatController {
 	}
 
 	public void toggleNoFog(Minecraft minecraft) {
-		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		LocalPlayer player = requireClientPlayer(minecraft);
 		if (player == null) {
 			return;
 		}
@@ -634,11 +647,11 @@ public final class CheatController {
 	}
 
 	public void toggleMaster(Minecraft minecraft) {
-		LocalPlayer player = requireSingleplayerPlayer(minecraft);
+		LocalPlayer player = requireClientPlayer(minecraft);
 		if (player == null) {
 			return;
 		}
-		clearMasterIfContextChanged(player.getUUID(), minecraft.getSingleplayerServer());
+		clearMasterIfContextChanged(player.getUUID(), integratedServer(minecraft), minecraft.getConnection(), player);
 		ensureTracking(minecraft, player);
 		long activeFlags = nativeState.flags() & ENABLED_FEATURES;
 		if (activeFlags != 0) {
@@ -648,9 +661,14 @@ public final class CheatController {
 			} finally {
 				suppressStatusMessages = false;
 			}
-			masterToggle.save(activeFlags);
-			masterPlayerId = player.getUUID();
-			masterServer = minecraft.getSingleplayerServer();
+			long savedFeatures = MultiplayerPolicy.allowedFeatures(activeFlags, hasIntegratedServer(minecraft));
+			if (savedFeatures != 0) {
+				masterToggle.save(savedFeatures);
+				masterPlayerId = player.getUUID();
+				masterServer = integratedServer(minecraft);
+				masterConnection = minecraft.getConnection();
+				masterClientPlayer = player;
+			}
 			showMessage(player, Component.translatable("message.shaderzen.master.disabled"));
 			return;
 		}
@@ -661,9 +679,14 @@ public final class CheatController {
 			showMessage(player, Component.translatable("message.shaderzen.master.empty"));
 			return;
 		}
+		long allowedFlags = MultiplayerPolicy.allowedFeatures(savedFlags, hasIntegratedServer(minecraft));
+		if (allowedFlags == 0) {
+			showMessage(player, Component.translatable("message.shaderzen.master.empty"));
+			return;
+		}
 		suppressStatusMessages = true;
 		try {
-			restoreMasterFeatures(minecraft, savedFlags);
+			restoreMasterFeatures(minecraft, allowedFlags);
 		} finally {
 			suppressStatusMessages = false;
 		}
@@ -705,7 +728,9 @@ public final class CheatController {
 	}
 
 	private void restoreFeature(Minecraft minecraft, long savedFlags, long flag, Consumer<Minecraft> toggle) {
-		if ((savedFlags & flag) != 0 && (nativeState.flags() & flag) == 0) {
+		if ((savedFlags & flag) != 0
+				&& (nativeState.flags() & flag) == 0
+				&& MultiplayerPolicy.isFeatureAllowed(flag, hasIntegratedServer(minecraft))) {
 			toggle.accept(minecraft);
 		}
 	}
@@ -716,27 +741,49 @@ public final class CheatController {
 		}
 		LocalPlayer player = minecraft.player;
 		UUID currentPlayerId = player == null ? null : player.getUUID();
-		IntegratedServer currentServer = minecraft.getSingleplayerServer();
+		IntegratedServer currentServer = integratedServer(minecraft);
+		ClientPacketListener currentConnection = minecraft.getConnection();
+		boolean singleplayer = currentServer != null;
 
-		clearMasterIfContextChanged(currentPlayerId, currentServer);
+		clearMasterIfContextChanged(currentPlayerId, currentServer, currentConnection, player);
 		if (trackedPlayerId != null
-				&& (!Objects.equals(trackedPlayerId, currentPlayerId) || trackedServer != currentServer)) {
+				&& (!Objects.equals(trackedPlayerId, currentPlayerId)
+					|| trackedServer != currentServer
+					|| trackedConnection != currentConnection
+					|| trackedClientPlayer != player)) {
 			reset();
 		}
 		long activeFlags = nativeState.flags();
-		AutoCritState.setEnabled((activeFlags & NativeCheatState.AUTO_CRIT_ENABLED) != 0);
-		AntiHungerState.setEnabled((activeFlags & NativeCheatState.ANTI_HUNGER_ENABLED) != 0);
+		long enabledFlags = activeFlags & ENABLED_FEATURES;
+		AutoCritState.setEnabled(singleplayer && (activeFlags & NativeCheatState.AUTO_CRIT_ENABLED) != 0);
+		AntiHungerState.setEnabled(singleplayer && (activeFlags & NativeCheatState.ANTI_HUNGER_ENABLED) != 0);
 		NoFogState.setEnabled((activeFlags & NativeCheatState.NO_FOG_ENABLED) != 0);
-		if ((activeFlags & ENABLED_FEATURES) == 0 && !automation.hasPersistentState()) {
+		if (enabledFlags == 0 && !automation.hasPersistentState()) {
 			return;
 		}
-		if (player == null || currentServer == null || !minecraft.hasSingleplayerServer()) {
+		if (player == null) {
 			reset();
+			return;
+		}
+		if (!singleplayer) {
+			if (!MultiplayerPolicy.canRunClientOnly(enabledFlags, automation.hasPersistentState())) {
+				reset();
+				return;
+			}
+			if (trackedPlayerId == null) {
+				trackedPlayerId = currentPlayerId;
+				trackedServer = null;
+				trackedConnection = currentConnection;
+				trackedClientPlayer = player;
+			}
+			tickMultiplayerVisuals(player, enabledFlags);
 			return;
 		}
 		if (trackedPlayerId == null) {
 			trackedPlayerId = currentPlayerId;
 			trackedServer = currentServer;
+			trackedConnection = currentConnection;
+			trackedClientPlayer = player;
 		}
 
 		handleClientActivity(minecraft, player, activeFlags);
@@ -803,6 +850,26 @@ public final class CheatController {
 		}
 		if ((actions & NativeCheatState.REAPPLY_FULLBRIGHT) != 0) {
 			applyNightVision();
+		}
+	}
+
+	private void tickMultiplayerVisuals(LocalPlayer player, long activeFlags) {
+		if ((activeFlags & NativeCheatState.FULLBRIGHT_ENABLED) == 0) {
+			return;
+		}
+		Abilities abilities = player.getAbilities();
+		MobEffectInstance nightVision = player.getEffect(MobEffects.NIGHT_VISION);
+		int nightVisionDuration = nightVision == null ? -1 : nightVision.getDuration();
+		int actions = nativeState.tick(
+				player.noPhysics,
+				abilities.mayfly,
+				baseMovementSpeed(player),
+				abilities.getFlyingSpeed(),
+				nightVisionDuration,
+				false
+		);
+		if ((actions & NativeCheatState.REAPPLY_FULLBRIGHT) != 0) {
+			applyClientNightVision(player);
 		}
 	}
 
@@ -1014,6 +1081,10 @@ public final class CheatController {
 				serverPlayer -> serverPlayer.forceAddEffect(createNightVision(), serverPlayer));
 	}
 
+	private static void applyClientNightVision(LocalPlayer player) {
+		player.forceAddEffect(createNightVision(), player);
+	}
+
 	private static MobEffectInstance createNightVision() {
 		return new MobEffectInstance(
 				MobEffects.NIGHT_VISION,
@@ -1079,11 +1150,23 @@ public final class CheatController {
 		abilities.setFlyingSpeed(snapshot.flyingSpeed());
 	}
 
-	private static void restoreNightVision(ServerPlayer player, MobEffectInstance previous) {
+	private static void restoreNightVision(Player player, MobEffectInstance previous) {
 		player.removeEffect(MobEffects.NIGHT_VISION);
 		if (previous != null) {
 			player.forceAddEffect(new MobEffectInstance(previous), player);
 		}
+	}
+
+	private static LocalPlayer requireClientPlayer(Minecraft minecraft) {
+		return minecraft.player;
+	}
+
+	private static boolean hasIntegratedServer(Minecraft minecraft) {
+		return minecraft.hasSingleplayerServer() && minecraft.getSingleplayerServer() != null;
+	}
+
+	private static IntegratedServer integratedServer(Minecraft minecraft) {
+		return hasIntegratedServer(minecraft) ? minecraft.getSingleplayerServer() : null;
 	}
 
 	private LocalPlayer requireSingleplayerPlayer(Minecraft minecraft) {
@@ -1091,7 +1174,7 @@ public final class CheatController {
 		if (player == null) {
 			return null;
 		}
-		if (!minecraft.hasSingleplayerServer() || minecraft.getSingleplayerServer() == null) {
+		if (!hasIntegratedServer(minecraft)) {
 			player.sendOverlayMessage(Component.translatable("message.shaderzen.singleplayer_only"));
 			return null;
 		}
@@ -1100,13 +1183,20 @@ public final class CheatController {
 
 	private void ensureTracking(Minecraft minecraft, LocalPlayer player) {
 		UUID playerId = player.getUUID();
-		IntegratedServer server = minecraft.getSingleplayerServer();
-		if (trackedPlayerId != null && (!trackedPlayerId.equals(playerId) || trackedServer != server)) {
+		IntegratedServer server = integratedServer(minecraft);
+		ClientPacketListener connection = minecraft.getConnection();
+		if (trackedPlayerId != null
+				&& (!trackedPlayerId.equals(playerId)
+					|| trackedServer != server
+					|| trackedConnection != connection
+					|| trackedClientPlayer != player)) {
 			reset();
 		}
 		if (trackedPlayerId == null) {
 			trackedPlayerId = playerId;
 			trackedServer = server;
+			trackedConnection = connection;
+			trackedClientPlayer = player;
 		}
 	}
 
@@ -1114,11 +1204,21 @@ public final class CheatController {
 		masterToggle.clear();
 		masterPlayerId = null;
 		masterServer = null;
+		masterConnection = null;
+		masterClientPlayer = null;
 	}
 
-	private void clearMasterIfContextChanged(UUID playerId, IntegratedServer server) {
+	private void clearMasterIfContextChanged(
+			UUID playerId,
+			IntegratedServer server,
+			ClientPacketListener connection,
+			LocalPlayer clientPlayer
+	) {
 		if (masterToggle.hasSavedFlags()
-				&& (!Objects.equals(masterPlayerId, playerId) || masterServer != server)) {
+				&& (!Objects.equals(masterPlayerId, playerId)
+					|| masterServer != server
+					|| masterConnection != connection
+					|| masterClientPlayer != clientPlayer)) {
 			clearMasterToggle();
 		}
 	}
@@ -1150,7 +1250,9 @@ public final class CheatController {
 		UUID playerId = trackedPlayerId;
 		LocalPlayer clientPlayer = minecraft.player;
 		boolean sameClient = clientPlayer != null
-				&& trackedServer == minecraft.getSingleplayerServer()
+				&& trackedServer == integratedServer(minecraft)
+				&& trackedConnection == minecraft.getConnection()
+				&& trackedClientPlayer == clientPlayer
 				&& Objects.equals(playerId, clientPlayer.getUUID());
 
 		InvMoveState.setEnabled(false);
@@ -1190,6 +1292,12 @@ public final class CheatController {
 		if (sameClient && speed != null) {
 			restoreSpeed(clientPlayer, speed);
 		}
+		if (restoreFullbright && server == null) {
+			LocalPlayer fullbrightPlayer = sameClient ? clientPlayer : trackedClientPlayer;
+			if (fullbrightPlayer != null) {
+				restoreNightVision(fullbrightPlayer, previous);
+			}
+		}
 		if (restoreAutoClick) {
 			minecraft.options.keyAttack.setDown(previousAttackKeyDown);
 		}
@@ -1203,6 +1311,8 @@ public final class CheatController {
 		previousNightVision = null;
 		trackedPlayerId = null;
 		trackedServer = null;
+		trackedConnection = null;
+		trackedClientPlayer = null;
 
 		if ((flags & ENABLED_FEATURES) == 0 && !restoreAutomation) {
 			return;

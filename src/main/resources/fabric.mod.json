@@ -3,7 +3,7 @@
 	"id": "shaderzen",
 	"version": "${version}",
 	"name": "RustPerf",
-	"description": "Singleplayer cheats with Rust/JNI: movement, combat, XRay, FakeLag, Entity ESP and Block ESP (Windows x64).",
+	"description": "Rust/JNI cheats with multiplayer client visuals: XRay, Fullbright, No Fog, Entity ESP and Block ESP; server gameplay cheats require singleplayer (Windows x64).",
 	"authors": [
 		"noahtheis13-sudo"
 	],

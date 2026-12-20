@@ -58,7 +58,7 @@
 	"message.shaderzen.master.disabled": "Selection disabled; M restores exactly these cheats.",
 	"message.shaderzen.master.enabled": "Previous cheat selection restored.",
 	"message.shaderzen.master.empty": "No selection disabled with M is saved.",
-	"message.shaderzen.singleplayer_only": "RustPerf is only available in singleplayer.",
+	"message.shaderzen.singleplayer_only": "This cheat requires the integrated singleplayer server and is locked in multiplayer.",
 	"key.shaderzen.menu": "Open/close menu",
 	"menu.shaderzen.title": "RustPerf",
 	"menu.shaderzen.tab.features": "Cheats",
