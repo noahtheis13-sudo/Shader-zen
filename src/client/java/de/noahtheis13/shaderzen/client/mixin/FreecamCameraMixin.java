@@ -25,7 +25,7 @@ public abstract class FreecamCameraMixin {
 		if (!FreecamState.isActive()) {
 			return;
 		}
-		setRotation(FreecamState.yaw(), FreecamState.pitch());
+		setRotation(FreecamState.cameraYaw(partialTicks), FreecamState.cameraPitch(partialTicks));
 		setPosition(FreecamState.cameraPosition(partialTicks));
 		detached = FreecamState.showPlayer();
 	}

@@ -193,6 +193,18 @@ public final class CheatController {
 		showStatus(player, "freecam", enabled);
 	}
 
+	public void resetFreecam(Minecraft minecraft) {
+		LocalPlayer player = requireClientPlayer(minecraft);
+		if (player == null) {
+			return;
+		}
+		if (!FreecamState.resetCamera(minecraft)) {
+			showMessage(player, Component.translatable("message.shaderzen.freecam.reset_inactive"));
+			return;
+		}
+		showMessage(player, Component.translatable("message.shaderzen.freecam.reset"));
+	}
+
 	public void toggleNoclip(Minecraft minecraft) {
 		LocalPlayer player = requireSingleplayerPlayer(minecraft);
 		if (player == null) {

@@ -9,8 +9,10 @@ import com.google.gson.JsonParser;
 import de.noahtheis13.shaderzen.ShaderZen;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -565,115 +567,134 @@ public final class CheatConfig {
 	}
 
 	private void load() {
-		if (Files.notExists(path)) {
+		Path backup = backupPath();
+		if (Files.notExists(path) && Files.notExists(backup)) {
 			return;
 		}
 		try {
-			JsonObject json = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
-			speedLevelIndex = loadedIndex(json, "speedLevelIndex", defaultSpeedLevelIndex(), speedLevelCount);
-			reachLevelIndex = loadedIndex(json, "reachLevelIndex", 1, REACH_LEVELS.length);
-			fastBreakLevelIndex = loadedIndex(json, "fastBreakLevelIndex", 1, FAST_BREAK_LEVELS.length);
-			highJumpLevelIndex = loadedIndex(json, "highJumpLevelIndex", 1, HIGH_JUMP_LEVELS.length);
-			stepHeightLevelIndex = loadedIndex(json, "stepHeightLevelIndex", 1, STEP_HEIGHT_LEVELS.length);
-			autoClickCpsIndex = loadedIndex(json, "autoClickCpsIndex", 1, AUTO_CLICK_CPS_LEVELS.length);
-			fakeLagTickLevelIndex = loadedIndex(json, "fakeLagTickLevelIndex", 1, FAKE_LAG_TICK_LEVELS.length);
-			autoClickCpsValue = loadedValue(
-					json,
-					"autoClickCps",
-					AUTO_CLICK_CPS_LEVELS[autoClickCpsIndex],
-					AUTO_CLICK_CPS_MIN,
-					AUTO_CLICK_CPS_MAX
-			);
-			fakeLagTicksValue = loadedValue(
-					json,
-					"fakeLagTicks",
-					FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex],
-					FAKE_LAG_TICKS_MIN,
-					FAKE_LAG_TICKS_MAX
-			);
-			autoClickCpsIndex = closestLevelIndex(AUTO_CLICK_CPS_LEVELS, autoClickCpsValue);
-			fakeLagTickLevelIndex = closestLevelIndex(FAKE_LAG_TICK_LEVELS, fakeLagTicksValue);
-			entityEspRangeValue = loadedValue(json, "entityEspRange", ESP_RANGE_MAX, ESP_RANGE_MIN, ESP_RANGE_MAX);
-			blockEspRangeValue = loadedValue(json, "blockEspRange", ESP_RANGE_MAX, ESP_RANGE_MIN, ESP_RANGE_MAX);
-			entityEspRangeLevelIndex = closestLevelIndex(ENTITY_ESP_RANGE_LEVELS, entityEspRangeValue);
-			blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
-			entityEspColorIndex = loadedIndex(json, "entityEspColorIndex", 0, ESP_COLORS.length);
-			blockEspColorIndex = loadedIndex(json, "blockEspColorIndex", 1, ESP_COLORS.length);
-			entityEspCustomColor = loadedValue(json, "entityEspCustomColor", -1, -1, 0xFFFFFF);
-			blockEspCustomColor = loadedValue(json, "blockEspCustomColor", -1, -1, 0xFFFFFF);
-			autoAttackRangeLevelIndex = loadedIndex(json, "autoAttackRangeLevelIndex", 1, AUTO_ATTACK_RANGE_LEVELS.length);
-			autoAttackCpsIndex = loadedIndex(json, "autoAttackCpsIndex", 3, AUTO_ATTACK_CPS_LEVELS.length);
-			autoEatFoodLevelIndex = loadedIndex(json, "autoEatFoodLevelIndex", 2, AUTO_EAT_FOOD_LEVELS.length);
-			autoTotemHealthLevelIndex = loadedIndex(json, "autoTotemHealthLevelIndex", 1, AUTO_TOTEM_HEALTH_LEVELS.length);
-			int legacyHitboxScaleLevelIndex = loadedIndex(json, "hitboxScaleLevelIndex", 3, HITBOX_SCALE_LEVELS.length);
-			hitboxHeightScaleLevelIndex = loadedIndex(
-					json, "hitboxHeightScaleLevelIndex", legacyHitboxScaleLevelIndex, HITBOX_SCALE_LEVELS.length);
-			hitboxWidthScaleLevelIndex = loadedIndex(
-					json, "hitboxWidthScaleLevelIndex", hitboxHeightScaleLevelIndex, HITBOX_SCALE_LEVELS.length);
-			autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
-			aimAssistRangeLevelIndex = loadedIndex(json, "aimAssistRangeLevelIndex", 2, AIM_ASSIST_RANGE_LEVELS.length);
-			aimAssistStrengthLevelIndex = loadedIndex(json, "aimAssistStrengthLevelIndex", 2, AIM_ASSIST_STRENGTH_LEVELS.length);
-			freecamSpeedValue = loadedValue(json, "freecamSpeed", 10, FREECAM_SPEED_MIN, FREECAM_SPEED_MAX);
-			freecamDistanceValue = loadedValue(json, "freecamDistance", 128, FREECAM_DISTANCE_MIN, FREECAM_DISTANCE_MAX);
-			freecamShowPlayer = !json.has("freecamShowPlayer") || json.get("freecamShowPlayer").getAsBoolean();
-			autoAttackCpsValue = loadedValue(
-					json,
-					"autoAttackCps",
-					AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex],
-					AUTO_ATTACK_CPS_MIN,
-					AUTO_ATTACK_CPS_MAX
-			);
-			autoEatFoodValue = loadedValue(
-					json,
-					"autoEatFoodLevel",
-					AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex],
-					AUTO_EAT_FOOD_MIN,
-					AUTO_EAT_FOOD_MAX
-			);
-			autoTotemHealthValue = loadedValue(
-					json,
-					"autoTotemHealth",
-					AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex],
-					AUTO_TOTEM_HEALTH_MIN,
-					AUTO_TOTEM_HEALTH_MAX
-			);
-			autoCraftIntervalValue = loadedValue(
-					json,
-					"autoCraftIntervalTicks",
-					AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex],
-					AUTO_CRAFT_INTERVAL_MIN,
-					AUTO_CRAFT_INTERVAL_MAX
-			);
-			autoGapHealthValue = loadedValue(
-					json,
-					"autoGapHealth",
-					8,
-					AUTO_GAP_HEALTH_MIN,
-					AUTO_GAP_HEALTH_MAX
-			);
-			autoAttackCpsIndex = closestLevelIndex(AUTO_ATTACK_CPS_LEVELS, autoAttackCpsValue);
-			autoEatFoodLevelIndex = closestLevelIndex(AUTO_EAT_FOOD_LEVELS, autoEatFoodValue);
-			autoTotemHealthLevelIndex = closestLevelIndex(AUTO_TOTEM_HEALTH_LEVELS, autoTotemHealthValue);
-			autoCraftIntervalLevelIndex = closestLevelIndex(AUTO_CRAFT_INTERVAL_LEVELS, autoCraftIntervalValue);
-			if (json.has("autoCraftRecipe")) {
-				autoCraftRecipe = normalizeIdentifier(json.get("autoCraftRecipe").getAsString());
-			}
-			hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
-			if (json.has("xrayBlocks")) {
-				List<String> identifiers = readIdentifiers(json, "xrayBlocks");
-				if (!identifiers.isEmpty()) {
-					xrayBlockIds = normalizeBlockIds(identifiers);
+			resetDefaults();
+			apply(readJson(path));
+		} catch (IOException | RuntimeException exception) {
+			if (Files.exists(backup)) {
+				try {
+					resetDefaults();
+					apply(readJson(backup));
+					ShaderZen.LOGGER.warn("Konfiguration {} wurde aus Backup {} wiederhergestellt.", path, backup);
+					return;
+				} catch (IOException | RuntimeException backupException) {
+					exception.addSuppressed(backupException);
 				}
 			}
-			if (json.has("entityEspEntities")) {
-				entityEspEntityIds = normalizeEspIds(readIdentifiers(json, "entityEspEntities"));
-			}
-			if (json.has("blockEspBlocks")) {
-				blockEspBlockIds = normalizeEspIds(readIdentifiers(json, "blockEspBlocks"));
-			}
-		} catch (IOException | RuntimeException exception) {
 			resetDefaults();
 			ShaderZen.LOGGER.warn("Konfiguration {} konnte nicht gelesen werden; Standardwerte werden verwendet.", path, exception);
+		}
+	}
+
+	private static JsonObject readJson(Path source) throws IOException {
+		return JsonParser.parseString(Files.readString(source)).getAsJsonObject();
+	}
+
+	private void apply(JsonObject json) {
+		speedLevelIndex = loadedIndex(json, "speedLevelIndex", defaultSpeedLevelIndex(), speedLevelCount);
+		reachLevelIndex = loadedIndex(json, "reachLevelIndex", 1, REACH_LEVELS.length);
+		fastBreakLevelIndex = loadedIndex(json, "fastBreakLevelIndex", 1, FAST_BREAK_LEVELS.length);
+		highJumpLevelIndex = loadedIndex(json, "highJumpLevelIndex", 1, HIGH_JUMP_LEVELS.length);
+		stepHeightLevelIndex = loadedIndex(json, "stepHeightLevelIndex", 1, STEP_HEIGHT_LEVELS.length);
+		autoClickCpsIndex = loadedIndex(json, "autoClickCpsIndex", 1, AUTO_CLICK_CPS_LEVELS.length);
+		fakeLagTickLevelIndex = loadedIndex(json, "fakeLagTickLevelIndex", 1, FAKE_LAG_TICK_LEVELS.length);
+		autoClickCpsValue = loadedValue(
+				json,
+				"autoClickCps",
+				AUTO_CLICK_CPS_LEVELS[autoClickCpsIndex],
+				AUTO_CLICK_CPS_MIN,
+				AUTO_CLICK_CPS_MAX
+		);
+		fakeLagTicksValue = loadedValue(
+				json,
+				"fakeLagTicks",
+				FAKE_LAG_TICK_LEVELS[fakeLagTickLevelIndex],
+				FAKE_LAG_TICKS_MIN,
+				FAKE_LAG_TICKS_MAX
+		);
+		autoClickCpsIndex = closestLevelIndex(AUTO_CLICK_CPS_LEVELS, autoClickCpsValue);
+		fakeLagTickLevelIndex = closestLevelIndex(FAKE_LAG_TICK_LEVELS, fakeLagTicksValue);
+		entityEspRangeValue = loadedValue(json, "entityEspRange", ESP_RANGE_MAX, ESP_RANGE_MIN, ESP_RANGE_MAX);
+		blockEspRangeValue = loadedValue(json, "blockEspRange", ESP_RANGE_MAX, ESP_RANGE_MIN, ESP_RANGE_MAX);
+		entityEspRangeLevelIndex = closestLevelIndex(ENTITY_ESP_RANGE_LEVELS, entityEspRangeValue);
+		blockEspRangeLevelIndex = closestLevelIndex(BLOCK_ESP_RANGE_LEVELS, blockEspRangeValue);
+		entityEspColorIndex = loadedIndex(json, "entityEspColorIndex", 0, ESP_COLORS.length);
+		blockEspColorIndex = loadedIndex(json, "blockEspColorIndex", 1, ESP_COLORS.length);
+		entityEspCustomColor = loadedValue(json, "entityEspCustomColor", -1, -1, 0xFFFFFF);
+		blockEspCustomColor = loadedValue(json, "blockEspCustomColor", -1, -1, 0xFFFFFF);
+		autoAttackRangeLevelIndex = loadedIndex(json, "autoAttackRangeLevelIndex", 1, AUTO_ATTACK_RANGE_LEVELS.length);
+		autoAttackCpsIndex = loadedIndex(json, "autoAttackCpsIndex", 3, AUTO_ATTACK_CPS_LEVELS.length);
+		autoEatFoodLevelIndex = loadedIndex(json, "autoEatFoodLevelIndex", 2, AUTO_EAT_FOOD_LEVELS.length);
+		autoTotemHealthLevelIndex = loadedIndex(json, "autoTotemHealthLevelIndex", 1, AUTO_TOTEM_HEALTH_LEVELS.length);
+		int legacyHitboxScaleLevelIndex = loadedIndex(json, "hitboxScaleLevelIndex", 3, HITBOX_SCALE_LEVELS.length);
+		hitboxHeightScaleLevelIndex = loadedIndex(
+				json, "hitboxHeightScaleLevelIndex", legacyHitboxScaleLevelIndex, HITBOX_SCALE_LEVELS.length);
+		hitboxWidthScaleLevelIndex = loadedIndex(
+				json, "hitboxWidthScaleLevelIndex", hitboxHeightScaleLevelIndex, HITBOX_SCALE_LEVELS.length);
+		autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
+		aimAssistRangeLevelIndex = loadedIndex(json, "aimAssistRangeLevelIndex", 2, AIM_ASSIST_RANGE_LEVELS.length);
+		aimAssistStrengthLevelIndex = loadedIndex(json, "aimAssistStrengthLevelIndex", 2, AIM_ASSIST_STRENGTH_LEVELS.length);
+		freecamSpeedValue = loadedValue(json, "freecamSpeed", 10, FREECAM_SPEED_MIN, FREECAM_SPEED_MAX);
+		freecamDistanceValue = loadedValue(json, "freecamDistance", 128, FREECAM_DISTANCE_MIN, FREECAM_DISTANCE_MAX);
+		freecamShowPlayer = !json.has("freecamShowPlayer") || json.get("freecamShowPlayer").getAsBoolean();
+		autoAttackCpsValue = loadedValue(
+				json,
+				"autoAttackCps",
+				AUTO_ATTACK_CPS_LEVELS[autoAttackCpsIndex],
+				AUTO_ATTACK_CPS_MIN,
+				AUTO_ATTACK_CPS_MAX
+		);
+		autoEatFoodValue = loadedValue(
+				json,
+				"autoEatFoodLevel",
+				AUTO_EAT_FOOD_LEVELS[autoEatFoodLevelIndex],
+				AUTO_EAT_FOOD_MIN,
+				AUTO_EAT_FOOD_MAX
+		);
+		autoTotemHealthValue = loadedValue(
+				json,
+				"autoTotemHealth",
+				AUTO_TOTEM_HEALTH_LEVELS[autoTotemHealthLevelIndex],
+				AUTO_TOTEM_HEALTH_MIN,
+				AUTO_TOTEM_HEALTH_MAX
+		);
+		autoCraftIntervalValue = loadedValue(
+				json,
+				"autoCraftIntervalTicks",
+				AUTO_CRAFT_INTERVAL_LEVELS[autoCraftIntervalLevelIndex],
+				AUTO_CRAFT_INTERVAL_MIN,
+				AUTO_CRAFT_INTERVAL_MAX
+		);
+		autoGapHealthValue = loadedValue(
+				json,
+				"autoGapHealth",
+				8,
+				AUTO_GAP_HEALTH_MIN,
+				AUTO_GAP_HEALTH_MAX
+		);
+		autoAttackCpsIndex = closestLevelIndex(AUTO_ATTACK_CPS_LEVELS, autoAttackCpsValue);
+		autoEatFoodLevelIndex = closestLevelIndex(AUTO_EAT_FOOD_LEVELS, autoEatFoodValue);
+		autoTotemHealthLevelIndex = closestLevelIndex(AUTO_TOTEM_HEALTH_LEVELS, autoTotemHealthValue);
+		autoCraftIntervalLevelIndex = closestLevelIndex(AUTO_CRAFT_INTERVAL_LEVELS, autoCraftIntervalValue);
+		if (json.has("autoCraftRecipe")) {
+			autoCraftRecipe = normalizeIdentifier(json.get("autoCraftRecipe").getAsString());
+		}
+		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
+		if (json.has("xrayBlocks")) {
+			List<String> identifiers = readIdentifiers(json, "xrayBlocks");
+			if (!identifiers.isEmpty()) {
+				xrayBlockIds = normalizeBlockIds(identifiers);
+			}
+		}
+		if (json.has("entityEspEntities")) {
+			entityEspEntityIds = normalizeEspIds(readIdentifiers(json, "entityEspEntities"));
+		}
+		if (json.has("blockEspBlocks")) {
+			blockEspBlockIds = normalizeEspIds(readIdentifiers(json, "blockEspBlocks"));
 		}
 	}
 
@@ -719,14 +740,58 @@ public final class CheatConfig {
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
 		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
+		Path target = path.toAbsolutePath();
+		Path temporary = null;
 		try {
-			Path parent = path.getParent();
-			if (parent != null) {
-				Files.createDirectories(parent);
+			Path parent = target.getParent();
+			if (parent == null) {
+				throw new IOException("Konfigurationspfad hat kein übergeordnetes Verzeichnis");
 			}
-			Files.writeString(path, GSON.toJson(json) + System.lineSeparator());
-		} catch (IOException exception) {
+			Files.createDirectories(parent);
+			temporary = Files.createTempFile(parent, "shaderzen-", ".tmp");
+			Files.writeString(temporary, GSON.toJson(json) + System.lineSeparator());
+			backupValidConfig(target);
+			moveIntoPlace(temporary, target);
+			temporary = null;
+		} catch (IOException | RuntimeException exception) {
 			ShaderZen.LOGGER.warn("Konfiguration {} konnte nicht gespeichert werden.", path, exception);
+		} finally {
+			if (temporary != null) {
+				try {
+					Files.deleteIfExists(temporary);
+				} catch (IOException exception) {
+					ShaderZen.LOGGER.warn("Temporäre Konfiguration {} konnte nicht gelöscht werden.", temporary, exception);
+				}
+			}
+		}
+	}
+
+	private Path backupPath() {
+		return path.resolveSibling(path.getFileName() + ".bak");
+	}
+
+	private void backupValidConfig(Path target) {
+		if (Files.notExists(target)) {
+			return;
+		}
+		try {
+			readJson(target);
+			Files.copy(target, backupPath(), StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException | RuntimeException exception) {
+			ShaderZen.LOGGER.warn("Backup für ungültige Konfiguration {} wurde nicht aktualisiert.", target, exception);
+		}
+	}
+
+	private static void moveIntoPlace(Path source, Path target) throws IOException {
+		try {
+			Files.move(
+					source,
+					target,
+					StandardCopyOption.ATOMIC_MOVE,
+					StandardCopyOption.REPLACE_EXISTING
+			);
+		} catch (AtomicMoveNotSupportedException exception) {
+			Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
 		}
 	}
 

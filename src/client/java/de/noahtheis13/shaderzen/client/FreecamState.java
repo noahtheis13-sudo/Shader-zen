@@ -14,6 +14,8 @@ public final class FreecamState {
 	private static boolean enabled;
 	private static Vec3 previousPosition = Vec3.ZERO;
 	private static Vec3 position = Vec3.ZERO;
+	private static float previousYaw;
+	private static float previousPitch;
 	private static float yaw;
 	private static float pitch;
 	private static LocalPlayer player;
@@ -38,16 +40,15 @@ public final class FreecamState {
 	}
 
 	public static Vec3 cameraPosition(float partialTicks) {
-		float delta = Float.isFinite(partialTicks) ? Mth.clamp(partialTicks, 0.0F, 1.0F) : 1.0F;
-		return previousPosition.lerp(position, delta);
+		return previousPosition.lerp(position, unitInterval(partialTicks));
 	}
 
-	public static float yaw() {
-		return yaw;
+	public static float cameraYaw(float partialTicks) {
+		return FreecamMath.lerpAngle(previousYaw, yaw, unitInterval(partialTicks));
 	}
 
-	public static float pitch() {
-		return pitch;
+	public static float cameraPitch(float partialTicks) {
+		return Mth.lerp(unitInterval(partialTicks), previousPitch, pitch);
 	}
 
 	public static void configure(CheatConfig config) {
@@ -64,6 +65,14 @@ public final class FreecamState {
 
 	public static void reset(Minecraft minecraft) {
 		disable(minecraft);
+	}
+
+	public static boolean resetCamera(Minecraft minecraft) {
+		if (!isActive() || minecraft == null || minecraft.player == null) {
+			return false;
+		}
+		snapCamera(minecraft.player);
+		return true;
 	}
 
 	public static void tick(Minecraft minecraft, CheatConfig config, long flags) {
@@ -83,6 +92,8 @@ public final class FreecamState {
 		}
 		configure(config);
 		previousPosition = position;
+		previousYaw = yaw;
+		previousPitch = pitch;
 		if (minecraft.gui.screen() != null || !minecraft.player.isAlive()) {
 			return;
 		}
@@ -125,10 +136,7 @@ public final class FreecamState {
 		restoreCameraType(minecraft);
 		player = minecraft.player;
 		level = minecraft.level;
-		previousPosition = player.getEyePosition();
-		position = previousPosition;
-		yaw = player.getYRot();
-		pitch = player.getXRot();
+		snapCamera(player);
 		showPlayer = config.freecamShowPlayer();
 		previousCameraType = minecraft.options.getCameraType();
 		minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -142,7 +150,24 @@ public final class FreecamState {
 		level = null;
 		previousPosition = Vec3.ZERO;
 		position = Vec3.ZERO;
+		previousYaw = 0.0F;
+		previousPitch = 0.0F;
+		yaw = 0.0F;
+		pitch = 0.0F;
 		showPlayer = true;
+	}
+
+	private static void snapCamera(LocalPlayer localPlayer) {
+		previousPosition = localPlayer.getEyePosition();
+		position = previousPosition;
+		previousYaw = localPlayer.getYRot();
+		previousPitch = localPlayer.getXRot();
+		yaw = previousYaw;
+		pitch = previousPitch;
+	}
+
+	private static float unitInterval(float partialTicks) {
+		return Float.isFinite(partialTicks) ? Mth.clamp(partialTicks, 0.0F, 1.0F) : 1.0F;
 	}
 
 	private static void restoreCameraType(Minecraft minecraft) {

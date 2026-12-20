@@ -35,6 +35,16 @@ public final class FreecamMathSmoke {
 		requireNear(FreecamMath.clampPitch(Float.NaN), 0.0F, "Reject non-finite pitch");
 		requireNear(FreecamMath.wrapYaw(270.0F), -90.0F, "Wrap yaw");
 		requireNear(FreecamMath.wrapYaw(Float.NaN), 0.0F, "Reject non-finite yaw");
+		requireNear(FreecamMath.lerpAngle(350.0F, 10.0F, 0.5F), 0.0F,
+				"Interpolate forward across yaw boundary");
+		requireNear(FreecamMath.lerpAngle(10.0F, 350.0F, 0.5F), 0.0F,
+				"Interpolate backward across yaw boundary");
+		requireNear(FreecamMath.lerpAngle(10.0F, 20.0F, -1.0F), 10.0F,
+				"Clamp interpolation minimum");
+		requireNear(FreecamMath.lerpAngle(10.0F, 20.0F, 2.0F), 20.0F,
+				"Clamp interpolation maximum");
+		requireNear(FreecamMath.lerpAngle(Float.NaN, 20.0F, 0.5F), 20.0F,
+				"Recover non-finite interpolation start");
 		System.out.println("Freecam math smoke test passed.");
 	}
 

@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,6 +48,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private final Identifier initialBlockId;
 	private final List<Card> cards = new ArrayList<>();
 	private final Map<String, FeatureControl> featureControls = new HashMap<>();
+	private final List<FeatureControl> featureCatalog = new ArrayList<>();
 	private final List<Renderable> contentRenderables = new ArrayList<>();
 	private final List<Renderable> chromeRenderables = new ArrayList<>();
 	private final List<GuiEventListener> contentListeners = new ArrayList<>();
@@ -63,6 +65,8 @@ public final class ShaderZenMenuScreen extends Screen {
 	private String blockEspSearch = "";
 	private EditBox blockListEditor;
 	private EditBox recipeEditor;
+	private EditBox cheatSearchEditor;
+	private String cheatSearchQuery = "";
 	private Component listStatus;
 	private int listStatusColor = UiTheme.GREEN;
 	private int windowX;
@@ -116,12 +120,14 @@ public final class ShaderZenMenuScreen extends Screen {
 		contentRenderables.clear();
 		chromeRenderables.clear();
 		contentListeners.clear();
+		registerFeatureCatalog();
 		entityEspColorEditor = null;
 		blockEspColorEditor = null;
 		espTargetSearchEditor = null;
 		espTargetTable = null;
 		blockListEditor = null;
 		recipeEditor = null;
+		cheatSearchEditor = null;
 		buildSidebar();
 		if (espTargetEntity != null) {
 			buildEspTargetPage(espTargetEntity);
@@ -148,16 +154,28 @@ public final class ShaderZenMenuScreen extends Screen {
 		sidebarWidth = Math.min(sidebarWidth, windowWidth / 2);
 		contentX = windowX + sidebarWidth + 12;
 		contentWidth = Math.max(1, windowX + windowWidth - contentX - 12);
-		contentTop = windowY + 70;
-		footerY = windowY + windowHeight - 36;
+		contentTop = windowY + contentTopOffset(windowHeight);
+		footerY = windowY + windowHeight - footerBottomOffset(windowHeight);
 		twoColumns = contentWidth >= 240;
 		columnWidth = twoColumns ? (contentWidth - 10) / 2 : contentWidth;
 		left = contentX;
 		right = twoColumns ? contentX + columnWidth + 10 : contentX;
 	}
 
+	static int contentTopOffset(int windowHeight) {
+		return windowHeight < 320 ? 60 : 70;
+	}
+
+	static int footerBottomOffset(int windowHeight) {
+		return windowHeight < 320 ? 30 : 36;
+	}
+
+	static int pageHeadingHeight(int windowHeight) {
+		return windowHeight < 320 ? 24 : 32;
+	}
+
 	private int viewportTop() {
-		return contentTop + 32;
+		return contentTop + pageHeadingHeight(windowHeight);
 	}
 
 	private int viewportBottom() {
@@ -392,9 +410,11 @@ public final class ShaderZenMenuScreen extends Screen {
 					? Component.translatable("menu.shaderzen.tab." + page)
 					: Component.translatable("feature.shaderzen." + selectedFeature);
 			description = Component.translatable(
-					selectedFeature == null
-							? "menu.shaderzen.description." + page
-							: "menu.shaderzen.description.feature_detail"
+					selectedFeature != null
+							? "menu.shaderzen.description.feature_detail"
+							: page.equals("features") && !CheatSearch.normalize(cheatSearchQuery).isEmpty()
+									? "menu.shaderzen.description.search"
+									: "menu.shaderzen.description." + page
 			);
 		}
 		Component hint = Component.translatable("menu.shaderzen.scroll_hint");
@@ -533,7 +553,8 @@ public final class ShaderZenMenuScreen extends Screen {
 				|| isFocused(blockEspColorEditor)
 				|| isFocused(espTargetSearchEditor)
 				|| isFocused(blockListEditor)
-				|| isFocused(recipeEditor);
+				|| isFocused(recipeEditor)
+				|| isFocused(cheatSearchEditor);
 	}
 
 	private static boolean isFocused(EditBox editor) {
@@ -549,6 +570,11 @@ public final class ShaderZenMenuScreen extends Screen {
 		if (matchesMasterKey(masterKey, event, isEditing())) {
 			controller.toggleMaster(minecraft);
 			rebuildWidgets();
+			return true;
+		}
+		if (cheatSearchEditor != null && cheatSearchEditor.isFocused()
+				&& (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)) {
+			applyCheatSearch();
 			return true;
 		}
 		return super.keyPressed(event);
@@ -603,7 +629,8 @@ public final class ShaderZenMenuScreen extends Screen {
 	static int detailRows(String feature) {
 		return switch (feature) {
 			case "entity_esp", "block_esp" -> 7;
-			case "auto_craft", "freecam" -> 4;
+			case "freecam" -> 5;
+			case "auto_craft" -> 4;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
 			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
 					"auto_eat", "auto_gap", "auto_totem" -> 2;
@@ -719,6 +746,8 @@ public final class ShaderZenMenuScreen extends Screen {
 							config.toggleFreecamShowPlayer();
 							controller.settingsChanged(minecraft);
 						});
+				addContentButton(contentX, rowY(cardY, 4), contentWidth, "menu.shaderzen.freecam_reset",
+						UiButton.Style.PRIMARY, () -> controller.resetFreecam(minecraft));
 			}
 			case "entity_esp" -> buildEspDetailSettings(cardY, true);
 			case "block_esp" -> buildEspDetailSettings(cardY, false);
@@ -790,8 +819,158 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.PRIMARY, this::saveRecipe);
 	}
 
+	private void registerFeatureCatalog() {
+		featureControls.clear();
+		featureCatalog.clear();
+		registerFeature("fly", "features", NativeCheatState.FLY_ENABLED, controller::toggleFly);
+		registerFeature("speed", "features", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
+		registerFeature("fullbright", "features", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
+		registerFeature("noclip", "features", NativeCheatState.NOCLIP_ENABLED, controller::toggleNoclip);
+		registerFeature("xray", "blocks", NativeCheatState.XRAY_ENABLED, controller::toggleXray);
+		registerFeature("reach", "features", NativeCheatState.REACH_ENABLED, controller::toggleReach);
+		registerFeature("no_fall", "features", NativeCheatState.NO_FALL_ENABLED, controller::toggleNoFall);
+		registerFeature("fast_break", "features", NativeCheatState.FAST_BREAK_ENABLED, controller::toggleFastBreak);
+		registerFeature("auto_sprint", "features", NativeCheatState.AUTO_SPRINT_ENABLED, controller::toggleAutoSprint);
+		registerFeature("high_jump", "features", NativeCheatState.HIGH_JUMP_ENABLED, controller::toggleHighJump);
+		registerFeature("step", "features", NativeCheatState.STEP_ENABLED, controller::toggleStep);
+		registerFeature("fake_lag", "features", NativeCheatState.FAKE_LAG_ENABLED, controller::toggleFakeLag);
+		registerFeature("entity_esp", "esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
+		registerFeature("block_esp", "esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
+		registerFeature("auto_click", "features", NativeCheatState.AUTO_CLICK_ENABLED, controller::toggleAutoClick);
+		registerFeature("freecam", "features", NativeCheatState.FREECAM_ENABLED, controller::toggleFreecam);
+		registerFeature("auto_crit", "extras", NativeCheatState.AUTO_CRIT_ENABLED, controller::toggleAutoCrit);
+		registerFeature("auto_breach_swap", "extras", NativeCheatState.AUTO_BREACH_SWAP_ENABLED,
+				controller::toggleAutoBreachSwap);
+		registerFeature("auto_mace", "extras", NativeCheatState.AUTO_MACE_ENABLED, controller::toggleAutoMace);
+		registerFeature("auto_eat", "extras", NativeCheatState.AUTO_EAT_ENABLED, controller::toggleAutoEat);
+		registerFeature("auto_totem", "extras", NativeCheatState.AUTO_TOTEM_ENABLED, controller::toggleAutoTotem);
+		registerFeature("no_fog", "extras", NativeCheatState.NO_FOG_ENABLED, controller::toggleNoFog);
+		registerFeature("auto_gap", "extras", NativeCheatState.AUTO_GAP_ENABLED, controller::toggleAutoGap);
+		registerFeature("inv_move", "extras", NativeCheatState.INV_MOVE_ENABLED, controller::toggleInvMove);
+		registerFeature("hitbox_size", "extras", NativeCheatState.HITBOX_SIZE_ENABLED, controller::toggleHitboxSize);
+		registerFeature("auto_attack", "extras", NativeCheatState.AUTO_ATTACK_ENABLED, controller::toggleAutoAttack);
+		registerFeature("auto_craft", "extras", NativeCheatState.AUTO_CRAFT_ENABLED, controller::toggleAutoCraft);
+		registerFeature("anti_hunger", "extras", NativeCheatState.ANTI_HUNGER_ENABLED, controller::toggleAntiHunger);
+		registerFeature("auto_respawn", "extras", NativeCheatState.AUTO_RESPAWN_ENABLED, controller::toggleAutoRespawn);
+		registerFeature("anti_afk", "extras", NativeCheatState.ANTI_AFK_ENABLED, controller::toggleAntiAfk);
+		registerFeature("auto_stun_slam", "combat", NativeCheatState.AUTO_STUN_SLAM_ENABLED,
+				controller::toggleAutoStunSlam);
+		registerFeature("aim_assist", "combat", NativeCheatState.AIM_ASSIST_ENABLED, controller::toggleAimAssist);
+	}
+
+	private void registerFeature(String feature, String featurePage, long flag, Consumer<Minecraft> toggle) {
+		FeatureControl control = new FeatureControl(feature, featurePage, flag, toggle);
+		featureControls.put(feature, control);
+		featureCatalog.add(control);
+	}
+
+	private int buildCheatSearch(int y) {
+		boolean compact = contentWidth < 220;
+		int buttonWidth = Math.max(56, Math.min(82, contentWidth / 4));
+		int editorWidth = compact ? contentWidth : Math.max(1, contentWidth - buttonWidth * 2 - 12);
+		cheatSearchEditor = new UiEditBox(
+				font,
+				contentX,
+				y,
+				editorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.search_label")
+		);
+		cheatSearchEditor.setMaxLength(64);
+		cheatSearchEditor.setHint(Component.translatable("menu.shaderzen.search_hint"));
+		cheatSearchEditor.setValue(cheatSearchQuery);
+		cheatSearchEditor.setTextColor(UiTheme.TEXT);
+		addContentWidget(cheatSearchEditor);
+		if (compact) {
+			int buttonY = y + ROW_HEIGHT + ROW_GAP;
+			int firstWidth = Math.max(1, (contentWidth - 6) / 2);
+			addContentButton(contentX, buttonY, firstWidth, "menu.shaderzen.search",
+					UiButton.Style.PRIMARY, this::applyCheatSearch);
+			addContentButton(contentX + firstWidth + 6, buttonY, Math.max(1, contentWidth - firstWidth - 6),
+					"menu.shaderzen.search_clear", UiButton.Style.GHOST, this::clearCheatSearch);
+			return buttonY + ROW_HEIGHT + ROW_GAP;
+		}
+		int searchX = contentX + editorWidth + 6;
+		addContentButton(searchX, y, buttonWidth, "menu.shaderzen.search",
+				UiButton.Style.PRIMARY, this::applyCheatSearch);
+		addContentButton(searchX + buttonWidth + 6, y, buttonWidth, "menu.shaderzen.search_clear",
+				UiButton.Style.GHOST, this::clearCheatSearch);
+		return y + ROW_HEIGHT + ROW_GAP;
+	}
+
+	private void applyCheatSearch() {
+		if (cheatSearchEditor == null) {
+			return;
+		}
+		cheatSearchQuery = cheatSearchEditor.getValue();
+		scrollOffset = 0;
+		listStatus = null;
+		rebuildWidgets();
+	}
+
+	private void clearCheatSearch() {
+		cheatSearchQuery = "";
+		scrollOffset = 0;
+		listStatus = null;
+		rebuildWidgets();
+	}
+
+	private void buildCheatSearchResults(int y) {
+		List<CheatSearch.Entry> entries = featureCatalog.stream()
+				.map(control -> new CheatSearch.Entry(
+						control.feature(),
+						control.page(),
+						Component.translatable("feature.shaderzen." + control.feature()).getString()
+				))
+				.toList();
+		List<CheatSearch.Entry> matches = CheatSearch.filter(entries, cheatSearchQuery);
+		if (matches.isEmpty()) {
+			addCard(contentX, y, contentWidth, 1, "menu.shaderzen.search_results");
+			addContentButton(contentX, rowY(y, 0), contentWidth, "menu.shaderzen.search_empty",
+					UiButton.Style.GHOST, this::clearCheatSearch);
+			return;
+		}
+		addCard(contentX, y, contentWidth, matches.size(), "menu.shaderzen.search_results");
+		for (int index = 0; index < matches.size(); index++) {
+			CheatSearch.Entry match = matches.get(index);
+			FeatureControl control = featureControls.get(match.feature());
+			int rowY = rowY(y, index);
+			int toggleWidth = Math.max(1, Math.min(58, contentWidth / 3));
+			int settingsWidth = Math.max(1, contentWidth - toggleWidth - 6);
+			addContentWidget(new UiButton(
+					font,
+					contentX,
+					rowY,
+					settingsWidth,
+					ROW_HEIGHT,
+					Component.translatable("feature.shaderzen." + match.feature()),
+					Component.translatable("menu.shaderzen.tab." + match.page()),
+					UiButton.Style.VALUE,
+					false,
+					() -> openFeature(match.feature())
+			));
+			addToggleControl(
+					contentX + settingsWidth + 6,
+					rowY,
+					toggleWidth,
+					match.feature(),
+					control.flag(),
+					control.toggle(),
+					true
+			);
+		}
+	}
+
 	private void buildFeaturePage() {
-		int y = pageY();
+		int contentY = buildCheatSearch(pageY());
+		if (CheatSearch.normalize(cheatSearchQuery).isEmpty()) {
+			buildFeatureCards(contentY);
+		} else {
+			buildCheatSearchResults(contentY);
+		}
+	}
+
+	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
 		addCard(right, rightY, columnWidth, 9, "menu.shaderzen.section.advanced");
@@ -1303,7 +1482,6 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private void addToggle(int x, int cardY, int row, String feature, long flag, Consumer<Minecraft> toggle) {
-		featureControls.put(feature, new FeatureControl(flag, toggle));
 		int gap = Math.min(6, Math.max(0, columnWidth - 2));
 		int toggleWidth = Math.max(1, Math.min(58, (columnWidth - gap) / 3));
 		int settingsWidth = Math.max(1, columnWidth - gap - toggleWidth);
@@ -1474,6 +1652,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		page = newPage;
 		selectedFeature = null;
 		espTargetEntity = null;
+		cheatSearchQuery = "";
 		scrollOffset = 0;
 		listStatus = null;
 		rebuildWidgets();
@@ -1513,6 +1692,6 @@ public final class ShaderZenMenuScreen extends Screen {
 	private record Card(int x, int y, int width, int height, String titleKey) {
 	}
 
-	private record FeatureControl(long flag, Consumer<Minecraft> toggle) {
+	private record FeatureControl(String feature, String page, long flag, Consumer<Minecraft> toggle) {
 	}
 }

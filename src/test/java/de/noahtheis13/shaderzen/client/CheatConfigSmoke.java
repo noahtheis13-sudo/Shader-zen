@@ -329,13 +329,38 @@ public final class CheatConfigSmoke {
 			require(freecamReloaded.setFreecamDistance(0) == 16, "Clamp Freecam distance minimum");
 			require(freecamReloaded.setFreecamDistance(999) == 512, "Clamp Freecam distance maximum");
 
+			Path protectedFile = directory.resolve("protected.json");
+			Path protectedBackup = backupPath(protectedFile);
+			CheatConfig protectedConfig = new CheatConfig(protectedFile, 4);
+			protectedConfig.setFreecamSpeed(22);
+			protectedConfig.setFreecamSpeed(24);
+			require(Files.exists(protectedBackup), "Create backup after replacing valid config");
+			Files.writeString(protectedFile, "not json");
+			CheatConfig recovered = new CheatConfig(protectedFile, 4);
+			require(recovered.freecamSpeed() == 22, "Recover previous valid config from backup");
+			Files.writeString(protectedBackup, "also not json");
+			requireDefaults(new CheatConfig(protectedFile, 4));
+			try (var paths = Files.list(directory)) {
+				require(paths.noneMatch(path -> path.getFileName().toString().endsWith(".tmp")),
+						"Atomic saves leave no temporary files");
+			}
+
+			Files.deleteIfExists(backupPath(file));
 			Files.writeString(file, "not json");
 			requireDefaults(new CheatConfig(file, 4));
 		} finally {
-			Files.deleteIfExists(file);
+			try (var paths = Files.list(directory)) {
+				for (Path path : paths.toList()) {
+					Files.deleteIfExists(path);
+				}
+			}
 			Files.deleteIfExists(directory);
 		}
 		System.out.println("Config smoke test passed.");
+	}
+
+	private static Path backupPath(Path file) {
+		return file.resolveSibling(file.getFileName() + ".bak");
 	}
 
 	private static void requireDefaults(CheatConfig config) {

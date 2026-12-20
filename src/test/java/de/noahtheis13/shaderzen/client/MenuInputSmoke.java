@@ -45,6 +45,12 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.clampScrollOffset(999, 50, 100) == 0, "Clamp short content");
 		require(ShaderZenMenuScreen.clampScrollOffset(Double.POSITIVE_INFINITY, 500, 100) == 400,
 				"Clamp infinite scroll");
+		require(ShaderZenMenuScreen.contentTopOffset(240) == 60, "Compact header on short screens");
+		require(ShaderZenMenuScreen.footerBottomOffset(240) == 30, "Compact footer on short screens");
+		require(ShaderZenMenuScreen.pageHeadingHeight(240) == 24, "Compact page heading on short screens");
+		require(ShaderZenMenuScreen.contentTopOffset(500) == 70, "Regular header on tall screens");
+		require(ShaderZenMenuScreen.footerBottomOffset(500) == 36, "Regular footer on tall screens");
+		require(ShaderZenMenuScreen.pageHeadingHeight(500) == 32, "Regular page heading on tall screens");
 		require(ShaderZenMenuScreen.isValidPage("features"), "Features page");
 		require(ShaderZenMenuScreen.isValidPage("esp"), "ESP page");
 		require(ShaderZenMenuScreen.isValidPage("blocks"), "XRay page");
@@ -73,7 +79,8 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("fly") == 1, "Simple cheat detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("auto_crit") == 1, "AutoCrit detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("speed") == 2, "Speed detail includes its multiplier");
-		require(ShaderZenMenuScreen.detailRows("freecam") == 4, "Freecam detail includes speed, distance and player visibility");
+		require(ShaderZenMenuScreen.detailRows("freecam") == 5,
+				"Freecam detail includes speed, distance, player visibility and camera reset");
 		require(ShaderZenMenuScreen.detailRows("fake_lag") == 2, "FakeLag detail includes its slider");
 		require(ShaderZenMenuScreen.detailRows("auto_click") == 2, "AutoClick detail includes its CPS slider");
 		require(ShaderZenMenuScreen.detailRows("auto_attack") == 3, "Kill Aura detail includes range and CPS");

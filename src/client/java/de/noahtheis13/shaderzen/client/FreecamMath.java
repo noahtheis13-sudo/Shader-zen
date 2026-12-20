@@ -68,6 +68,14 @@ public final class FreecamMath {
 		return distance <= 0.0 ? center : center.add(delta.scale(maxDistance / distance));
 	}
 
+	public static float lerpAngle(float start, float end, float delta) {
+		if (!Float.isFinite(start) || !Float.isFinite(end)) {
+			return Float.isFinite(end) ? end : 0.0F;
+		}
+		float amount = Float.isFinite(delta) ? Mth.clamp(delta, 0.0F, 1.0F) : 1.0F;
+		return wrapYaw(start + Mth.wrapDegrees(end - start) * amount);
+	}
+
 	public static float clampPitch(float pitch) {
 		return Float.isFinite(pitch) ? Mth.clamp(pitch, -90.0F, 90.0F) : 0.0F;
 	}
