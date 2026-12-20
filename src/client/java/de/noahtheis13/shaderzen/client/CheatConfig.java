@@ -281,6 +281,30 @@ public final class CheatConfig {
 		save();
 	}
 
+	public static int[] espPaletteColors() {
+		return ESP_COLORS.clone();
+	}
+
+	public int entityEspPaletteIndex() {
+		return entityEspCustomColor < 0 ? entityEspColorIndex : -1;
+	}
+
+	public int blockEspPaletteIndex() {
+		return blockEspCustomColor < 0 ? blockEspColorIndex : -1;
+	}
+
+	public void setEntityEspPaletteIndex(int index) {
+		entityEspColorIndex = clampIndex(index, ESP_COLORS.length);
+		entityEspCustomColor = -1;
+		save();
+	}
+
+	public void setBlockEspPaletteIndex(int index) {
+		blockEspColorIndex = clampIndex(index, ESP_COLORS.length);
+		blockEspCustomColor = -1;
+		save();
+	}
+
 	public float autoAttackRange() {
 		return AUTO_ATTACK_RANGE_LEVELS[autoAttackRangeLevelIndex];
 	}

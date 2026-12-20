@@ -361,6 +361,25 @@ public final class CheatConfigSmoke {
 			require(clampedPositions.coordsHudPosition() == HudLayout.Corner.TOP_LEFT,
 					"Clamp persisted coords HUD position");
 
+			Files.writeString(file, "{}");
+			CheatConfig palette = new CheatConfig(file, 4);
+			requireDefaults(palette);
+			palette.setEntityEspPaletteIndex(3);
+			require(palette.entityEspPaletteIndex() == 3, "Set Entity ESP palette index");
+			require(palette.entityEspColor() == CheatConfig.espPaletteColors()[3], "Palette color applied");
+			palette.setEntityEspColor(0x123ABC);
+			require(palette.entityEspPaletteIndex() == -1, "Custom color clears palette selection");
+			palette.setEntityEspPaletteIndex(2);
+			require(palette.entityEspPaletteIndex() == 2, "Palette selection clears custom color");
+			require(palette.entityEspColor() == CheatConfig.espPaletteColors()[2], "Palette color restored");
+			palette.setBlockEspPaletteIndex(99);
+			require(palette.blockEspPaletteIndex() == CheatConfig.espPaletteColors().length - 1,
+					"Clamp palette index");
+			CheatConfig paletteReloaded = new CheatConfig(file, 4);
+			require(paletteReloaded.entityEspPaletteIndex() == 2, "Persist Entity ESP palette index");
+			require(paletteReloaded.blockEspPaletteIndex() == CheatConfig.espPaletteColors().length - 1,
+					"Persist Block ESP palette index");
+
 			Path protectedFile = directory.resolve("protected.json");
 			Path protectedBackup = backupPath(protectedFile);
 			CheatConfig protectedConfig = new CheatConfig(protectedFile, 4);
@@ -407,6 +426,8 @@ public final class CheatConfigSmoke {
 		require(config.blockEspRange() == 1000, "Default Block ESP range");
 		require(config.entityEspColor() == 0xFF55FFFF, "Default Entity ESP color");
 		require(config.blockEspColor() == 0xFFFFFF55, "Default Block ESP color");
+		require(config.entityEspPaletteIndex() == 0, "Default Entity ESP palette index");
+		require(config.blockEspPaletteIndex() == 1, "Default Block ESP palette index");
 		require(config.entityEspEntityIds().isEmpty(), "Default Entity ESP targets");
 		require(config.blockEspBlockIds().isEmpty(), "Default Block ESP targets");
 		require(Float.compare(config.autoAttackRange(), 4.0F) == 0, "Default AutoAttack range");

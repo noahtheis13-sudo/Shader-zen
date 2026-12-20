@@ -772,7 +772,7 @@ public final class ShaderZenMenuScreen extends Screen {
 						controller.settingsChanged(minecraft);
 					});
 		}
-		addColorValue(contentX, cardY, 2, entity, contentWidth);
+		addColorPalette(contentX, cardY, 2, entity, contentWidth);
 		addColorEditor(contentX, cardY, entity, contentWidth);
 		addContentButton(contentX, rowY(cardY, 4), contentWidth,
 				entity ? "menu.shaderzen.esp_add_entity" : "menu.shaderzen.esp_add_block",
@@ -1070,8 +1070,8 @@ public final class ShaderZenMenuScreen extends Screen {
 					config.setBlockEspRange(value);
 					controller.settingsChanged(minecraft);
 				});
-		addColorValue(left, y, 2, true, columnWidth);
-		addColorValue(right, rightY, 2, false, columnWidth);
+		addColorPalette(left, y, 2, true, columnWidth);
+		addColorPalette(right, rightY, 2, false, columnWidth);
 		addColorEditor(left, y, true, columnWidth);
 		addColorEditor(right, rightY, false, columnWidth);
 		addContentButton(
@@ -1248,28 +1248,25 @@ public final class ShaderZenMenuScreen extends Screen {
 		setEspStatus(key, Identifier.parse(identifier), changed ? UiTheme.GREEN : UiTheme.MUTED);
 	}
 
-	private void addColorValue(int x, int cardY, int row, boolean entity, int width) {
-		int color = entity ? config.entityEspColor() : config.blockEspColor();
-		String value = String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
-		addContentWidget(new UiButton(
+	private void addColorPalette(int x, int cardY, int row, boolean entity, int width) {
+		int selected = entity ? config.entityEspPaletteIndex() : config.blockEspPaletteIndex();
+		addContentWidget(new ColorPaletteWidget(
 				font,
 				x,
 				rowY(cardY, row),
 				width,
 				ROW_HEIGHT,
 				Component.translatable("value.shaderzen.esp_color"),
-				Component.literal(value),
-				UiButton.Style.VALUE,
-				false,
-				() -> {
+				CheatConfig.espPaletteColors(),
+				selected,
+				index -> {
 					if (entity) {
-						config.cycleEntityEspColor();
+						config.setEntityEspPaletteIndex(index);
 					} else {
-						config.cycleBlockEspColor();
+						config.setBlockEspPaletteIndex(index);
 					}
 					rebuildWidgets();
-				},
-				color
+				}
 		));
 	}
 
