@@ -688,8 +688,8 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	static int detailRows(String feature) {
 		return switch (feature) {
-			case "entity_esp" -> 12;
-			case "block_esp" -> 12;
+			case "entity_esp" -> 17;
+			case "block_esp" -> 17;
 			case "freecam" -> 5;
 			case "auto_craft" -> 4;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
@@ -879,6 +879,7 @@ public final class ShaderZenMenuScreen extends Screen {
 					});
 		}
 		addEspPerformanceSettings(contentX, cardY, 9, entity, contentWidth);
+		addEspRenderSettings(contentX, cardY, 12, entity, contentWidth);
 	}
 
 	private void buildXrayDetailSettings(int cardY) {
@@ -1277,9 +1278,9 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspPage() {
 		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(12) + ROW_GAP;
-		addCard(left, y, columnWidth, 12, "menu.shaderzen.section.entity_esp");
-		addCard(right, rightY, columnWidth, 12, "menu.shaderzen.section.block_esp");
+		int rightY = twoColumns ? y : y + cardHeight(17) + ROW_GAP;
+		addCard(left, y, columnWidth, 17, "menu.shaderzen.section.entity_esp");
+		addCard(right, rightY, columnWidth, 17, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addRangeAt(left, rowY(y, 1), columnWidth, "entity_esp_range",
@@ -1366,6 +1367,8 @@ public final class ShaderZenMenuScreen extends Screen {
 				});
 		addEspPerformanceSettings(left, y, 9, true, columnWidth);
 		addEspPerformanceSettings(right, rightY, 9, false, columnWidth);
+		addEspRenderSettings(left, y, 12, true, columnWidth);
+		addEspRenderSettings(right, rightY, 12, false, columnWidth);
 	}
 
 	private void addEspPerformanceSettings(int x, int cardY, int row, boolean entity, int width) {
@@ -1395,6 +1398,58 @@ public final class ShaderZenMenuScreen extends Screen {
 						config.cycleEntityEspPriority();
 					} else {
 						config.cycleBlockEspPriority();
+					}
+					controller.settingsChanged(minecraft);
+				});
+	}
+
+	private void addEspRenderSettings(int x, int cardY, int row, boolean entity, int width) {
+		addBooleanValueAt(x, rowY(cardY, row), width, "esp_show_names",
+				entity ? config.entityEspShowNames() : config.blockEspShowNames(), () -> {
+					if (entity) {
+						config.toggleEntityEspShowNames();
+					} else {
+						config.toggleBlockEspShowNames();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addBooleanValueAt(x, rowY(cardY, row + 1), width, "esp_show_distance",
+				entity ? config.entityEspShowDistance() : config.blockEspShowDistance(), () -> {
+					if (entity) {
+						config.toggleEntityEspShowDistance();
+					} else {
+						config.toggleBlockEspShowDistance();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addValueAt(x, rowY(cardY, row + 2), width, "esp_outline_mode",
+				() -> Component.translatable(entity
+						? config.entityEspOutlineMode().translationKey()
+						: config.blockEspOutlineMode().translationKey()).getString(), () -> {
+					if (entity) {
+						config.cycleEntityEspOutlineMode();
+					} else {
+						config.cycleBlockEspOutlineMode();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addBooleanValueAt(x, rowY(cardY, row + 3), width, "esp_fill",
+				entity ? config.entityEspFill() : config.blockEspFill(), () -> {
+					if (entity) {
+						config.toggleEntityEspFill();
+					} else {
+						config.toggleBlockEspFill();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addValueAt(x, rowY(cardY, row + 4), width, "esp_text_style",
+				() -> Component.translatable(entity
+						? config.entityEspTextStyle().translationKey()
+						: config.blockEspTextStyle().translationKey()).getString(), () -> {
+					if (entity) {
+						config.cycleEntityEspTextStyle();
+					} else {
+						config.cycleBlockEspTextStyle();
 					}
 					controller.settingsChanged(minecraft);
 				});

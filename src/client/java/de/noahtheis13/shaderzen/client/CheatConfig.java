@@ -96,6 +96,16 @@ public final class CheatConfig {
 	private boolean blockEspThroughWalls;
 	private EspEntityGroup entityEspGroup;
 	private EspBlockGroup blockEspGroup;
+	private boolean entityEspShowNames;
+	private boolean blockEspShowNames;
+	private boolean entityEspShowDistance;
+	private boolean blockEspShowDistance;
+	private EspOutlineMode entityEspOutlineMode;
+	private EspOutlineMode blockEspOutlineMode;
+	private boolean entityEspFill;
+	private boolean blockEspFill;
+	private EspTextStyle entityEspTextStyle;
+	private EspTextStyle blockEspTextStyle;
 	private int entityEspScanInterval;
 	private int blockEspScanInterval;
 	private int entityEspMaxTargets;
@@ -438,6 +448,136 @@ public final class CheatConfig {
 			return;
 		}
 		blockEspGroup = normalized;
+		save();
+	}
+
+	public boolean entityEspShowNames() {
+		return entityEspShowNames;
+	}
+
+	public void toggleEntityEspShowNames() {
+		entityEspShowNames = !entityEspShowNames;
+		save();
+	}
+
+	public boolean blockEspShowNames() {
+		return blockEspShowNames;
+	}
+
+	public void toggleBlockEspShowNames() {
+		blockEspShowNames = !blockEspShowNames;
+		save();
+	}
+
+	public boolean entityEspShowDistance() {
+		return entityEspShowDistance;
+	}
+
+	public void toggleEntityEspShowDistance() {
+		entityEspShowDistance = !entityEspShowDistance;
+		save();
+	}
+
+	public boolean blockEspShowDistance() {
+		return blockEspShowDistance;
+	}
+
+	public void toggleBlockEspShowDistance() {
+		blockEspShowDistance = !blockEspShowDistance;
+		save();
+	}
+
+	public EspOutlineMode entityEspOutlineMode() {
+		return entityEspOutlineMode;
+	}
+
+	public EspOutlineMode cycleEntityEspOutlineMode() {
+		entityEspOutlineMode = entityEspOutlineMode.next();
+		save();
+		return entityEspOutlineMode;
+	}
+
+	public void setEntityEspOutlineMode(EspOutlineMode mode) {
+		EspOutlineMode normalized = mode == null ? EspOutlineMode.FULL : mode;
+		if (entityEspOutlineMode == normalized) {
+			return;
+		}
+		entityEspOutlineMode = normalized;
+		save();
+	}
+
+	public EspOutlineMode blockEspOutlineMode() {
+		return blockEspOutlineMode;
+	}
+
+	public EspOutlineMode cycleBlockEspOutlineMode() {
+		blockEspOutlineMode = blockEspOutlineMode.next();
+		save();
+		return blockEspOutlineMode;
+	}
+
+	public void setBlockEspOutlineMode(EspOutlineMode mode) {
+		EspOutlineMode normalized = mode == null ? EspOutlineMode.FULL : mode;
+		if (blockEspOutlineMode == normalized) {
+			return;
+		}
+		blockEspOutlineMode = normalized;
+		save();
+	}
+
+	public boolean entityEspFill() {
+		return entityEspFill;
+	}
+
+	public void toggleEntityEspFill() {
+		entityEspFill = !entityEspFill;
+		save();
+	}
+
+	public boolean blockEspFill() {
+		return blockEspFill;
+	}
+
+	public void toggleBlockEspFill() {
+		blockEspFill = !blockEspFill;
+		save();
+	}
+
+	public EspTextStyle entityEspTextStyle() {
+		return entityEspTextStyle;
+	}
+
+	public EspTextStyle cycleEntityEspTextStyle() {
+		entityEspTextStyle = entityEspTextStyle.next();
+		save();
+		return entityEspTextStyle;
+	}
+
+	public void setEntityEspTextStyle(EspTextStyle style) {
+		EspTextStyle normalized = style == null ? EspTextStyle.TARGET : style;
+		if (entityEspTextStyle == normalized) {
+			return;
+		}
+		entityEspTextStyle = normalized;
+		save();
+	}
+
+	public EspTextStyle blockEspTextStyle() {
+		return blockEspTextStyle;
+	}
+
+	public EspTextStyle cycleBlockEspTextStyle() {
+		blockEspTextStyle = blockEspTextStyle.next();
+		save();
+		return blockEspTextStyle;
+	}
+
+	public void setBlockEspTextStyle(EspTextStyle style) {
+		EspTextStyle normalized = style == null ? EspTextStyle.TARGET : style;
+		if (blockEspTextStyle == normalized) {
+			return;
+		}
+		blockEspTextStyle = normalized;
 		save();
 	}
 
@@ -956,6 +1096,26 @@ public final class CheatConfig {
 		if (json.has("blockEspGroup")) {
 			blockEspGroup = EspBlockGroup.fromString(json.get("blockEspGroup").getAsString());
 		}
+		entityEspShowNames = !json.has("entityEspShowNames") || json.get("entityEspShowNames").getAsBoolean();
+		blockEspShowNames = !json.has("blockEspShowNames") || json.get("blockEspShowNames").getAsBoolean();
+		entityEspShowDistance = !json.has("entityEspShowDistance")
+				|| json.get("entityEspShowDistance").getAsBoolean();
+		blockEspShowDistance = !json.has("blockEspShowDistance")
+				|| json.get("blockEspShowDistance").getAsBoolean();
+		if (json.has("entityEspOutlineMode")) {
+			entityEspOutlineMode = EspOutlineMode.fromString(json.get("entityEspOutlineMode").getAsString());
+		}
+		if (json.has("blockEspOutlineMode")) {
+			blockEspOutlineMode = EspOutlineMode.fromString(json.get("blockEspOutlineMode").getAsString());
+		}
+		entityEspFill = json.has("entityEspFill") && json.get("entityEspFill").getAsBoolean();
+		blockEspFill = json.has("blockEspFill") && json.get("blockEspFill").getAsBoolean();
+		if (json.has("entityEspTextStyle")) {
+			entityEspTextStyle = EspTextStyle.fromString(json.get("entityEspTextStyle").getAsString());
+		}
+		if (json.has("blockEspTextStyle")) {
+			blockEspTextStyle = EspTextStyle.fromString(json.get("blockEspTextStyle").getAsString());
+		}
 		entityEspScanInterval = loadedValue(
 				json, "entityEspScanInterval", ENTITY_ESP_SCAN_INTERVAL_DEFAULT, 0, ESP_SCAN_INTERVAL_MAX);
 		blockEspScanInterval = loadedValue(
@@ -1083,6 +1243,16 @@ public final class CheatConfig {
 		json.addProperty("blockEspThroughWalls", blockEspThroughWalls);
 		json.addProperty("entityEspGroup", entityEspGroup.name());
 		json.addProperty("blockEspGroup", blockEspGroup.name());
+		json.addProperty("entityEspShowNames", entityEspShowNames);
+		json.addProperty("blockEspShowNames", blockEspShowNames);
+		json.addProperty("entityEspShowDistance", entityEspShowDistance);
+		json.addProperty("blockEspShowDistance", blockEspShowDistance);
+		json.addProperty("entityEspOutlineMode", entityEspOutlineMode.name());
+		json.addProperty("blockEspOutlineMode", blockEspOutlineMode.name());
+		json.addProperty("entityEspFill", entityEspFill);
+		json.addProperty("blockEspFill", blockEspFill);
+		json.addProperty("entityEspTextStyle", entityEspTextStyle.name());
+		json.addProperty("blockEspTextStyle", blockEspTextStyle.name());
 		json.addProperty("entityEspScanInterval", entityEspScanInterval);
 		json.addProperty("blockEspScanInterval", blockEspScanInterval);
 		json.addProperty("entityEspMaxTargets", entityEspMaxTargets);
@@ -1215,6 +1385,16 @@ public final class CheatConfig {
 		blockEspThroughWalls = true;
 		entityEspGroup = EspEntityGroup.ALL;
 		blockEspGroup = EspBlockGroup.ALL;
+		entityEspShowNames = true;
+		blockEspShowNames = true;
+		entityEspShowDistance = true;
+		blockEspShowDistance = true;
+		entityEspOutlineMode = EspOutlineMode.FULL;
+		blockEspOutlineMode = EspOutlineMode.FULL;
+		entityEspFill = false;
+		blockEspFill = false;
+		entityEspTextStyle = EspTextStyle.TARGET;
+		blockEspTextStyle = EspTextStyle.TARGET;
 		entityEspScanInterval = ENTITY_ESP_SCAN_INTERVAL_DEFAULT;
 		blockEspScanInterval = BLOCK_ESP_SCAN_INTERVAL_DEFAULT;
 		entityEspMaxTargets = ENTITY_ESP_MAX_TARGETS_DEFAULT;

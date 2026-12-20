@@ -229,6 +229,13 @@ tasks.register('espPerformanceSmokeTest', JavaExec) {
 	mainClass = 'de.noahtheis13.shaderzen.client.EspPerformanceSmoke'
 }
 
+tasks.register('espRenderSettingsSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspRenderSettingsSmoke'
+}
+
 tasks.register('uiDrawSmokeTest', JavaExec) {
 	group = 'verification'
 	dependsOn tasks.named('testClasses')
@@ -275,7 +282,7 @@ tasks.named('check') {
 			tasks.named('espTargetTableSmokeTest'), tasks.named('espTargetBulkSmokeTest'),
 			tasks.named('espTargetOverrideSmokeTest'), tasks.named('espEntityGroupSmokeTest'),
 			tasks.named('espBlockGroupSmokeTest'), tasks.named('espActiveTargetsSmokeTest'),
-			tasks.named('espPerformanceSmokeTest'),
+			tasks.named('espPerformanceSmokeTest'), tasks.named('espRenderSettingsSmokeTest'),
 			tasks.named('uiDrawSmokeTest'),
 			tasks.named('inventorySmokeTest'), tasks.named('serverAutomationSmokeTest'),
 			tasks.named('autoCritServerMixinSmokeTest'), tasks.named('hitboxStateSmokeTest')

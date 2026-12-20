@@ -1,12 +1,15 @@
 package de.noahtheis13.shaderzen.client.esp;
 
 import de.noahtheis13.shaderzen.client.EspTargetPriority;
+import de.noahtheis13.shaderzen.client.EspTextStyle;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -114,6 +117,42 @@ public final class EspMathSmoke {
 				"Look-center score for a target behind the player");
 		require(EspPerformance.lookCenterScore(Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), Vec3.ZERO) == -1.0,
 				"Look-center score rejects a zero-length offset");
+		Component targetName = Component.literal("Zombie");
+		require(EspHud.targetText(targetName, 25.0, true, false) == targetName,
+				"Names-only text uses the original component");
+		require(EspHud.targetText(targetName, 25.0, false, false).getString().isEmpty(),
+				"Disabled names and distance produce no text");
+		TranslatableContents combinedText = (TranslatableContents) EspHud.targetText(
+				targetName,
+				25.0,
+				true,
+				true
+		).getContents();
+		require(combinedText.getKey().equals("esp.shaderzen.target")
+				&& combinedText.getArgs().length == 2
+				&& combinedText.getArgs()[0] == targetName
+				&& combinedText.getArgs()[1].equals("5.0"), "Combined text contains name and distance arguments");
+		TranslatableContents distanceText = (TranslatableContents) EspHud.targetText(
+				targetName,
+				25.0,
+				false,
+				true
+		).getContents();
+		require(distanceText.getKey().equals("esp.shaderzen.distance")
+				&& distanceText.getArgs().length == 1
+				&& distanceText.getArgs()[0].equals("5.0"), "Distance-only text omits the name");
+		require(EspHud.textColor(0xFF123ABC, EspTextStyle.WHITE) == 0xFFFFFFFF,
+				"White text style overrides target color");
+		require(EspHud.textColor(0xFF123ABC, EspTextStyle.TARGET) == 0xFF123ABC
+				&& EspHud.textColor(0xFF123ABC, EspTextStyle.PLAIN) == 0xFF123ABC,
+				"Target and plain styles retain target color");
+		require(EspHud.hasTextBackground(EspTextStyle.TARGET)
+				&& EspHud.hasTextBackground(EspTextStyle.WHITE)
+				&& !EspHud.hasTextBackground(EspTextStyle.PLAIN), "Text background follows text style");
+		require(EspHud.fillColor(0xFF123ABC) == 0x30123ABC, "Fill preserves RGB and applies translucent alpha");
+		require(EspHud.cornerLength(1) == 1 && EspHud.cornerLength(2) == 1
+				&& EspHud.cornerLength(16) == 8 && EspHud.cornerLength(100) == 8,
+				"Corner length adapts to box size and caps at eight pixels");
 		Set<String> identifiers = Set.of("minecraft:zombie");
 		require(EspHud.isListed(identifiers, Identifier.parse("zombie")), "Accept listed ESP target");
 		require(!EspHud.isListed(identifiers, Identifier.parse("stone")), "Reject unlisted ESP target");

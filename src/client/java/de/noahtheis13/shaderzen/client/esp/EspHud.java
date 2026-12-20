@@ -2,7 +2,9 @@ package de.noahtheis13.shaderzen.client.esp;
 
 import de.noahtheis13.shaderzen.client.CheatConfig;
 import de.noahtheis13.shaderzen.client.CheatController;
+import de.noahtheis13.shaderzen.client.EspOutlineMode;
 import de.noahtheis13.shaderzen.client.EspTargetPriority;
+import de.noahtheis13.shaderzen.client.EspTextStyle;
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -78,8 +80,9 @@ public final class EspHud implements HudElement {
 		if (entityIds.isEmpty()) {
 			return;
 		}
+		EspRenderStyle style = renderStyle(true);
 		if (config.entityEspScanInterval() <= 0 && config.entityEspMaxTargets() <= 0) {
-			renderAllEntities(graphics, minecraft, player, level, entityIds);
+			renderAllEntities(graphics, minecraft, player, level, entityIds, style);
 			return;
 		}
 		long gameTime = level.getGameTime();
@@ -138,7 +141,8 @@ public final class EspHud implements HudElement {
 					entity.getBoundingBox(),
 					entity.getDisplayName(),
 					target.distanceSq(),
-					config.entityEspColorFor(target.id())
+					config.entityEspColorFor(target.id()),
+					style
 			);
 		}
 	}
@@ -148,7 +152,8 @@ public final class EspHud implements HudElement {
 			Minecraft minecraft,
 			LocalPlayer player,
 			ClientLevel level,
-			Set<String> entityIds
+			Set<String> entityIds,
+			EspRenderStyle style
 	) {
 		for (Entity entity : level.entitiesForRendering()) {
 			if (entity == player || !entity.isAlive()) {
@@ -178,7 +183,8 @@ public final class EspHud implements HudElement {
 					entity.getBoundingBox(),
 					entity.getDisplayName(),
 					distanceSq,
-					config.entityEspColorFor(entityId)
+					config.entityEspColorFor(entityId),
+					style
 			);
 		}
 	}
@@ -231,6 +237,7 @@ public final class EspHud implements HudElement {
 			scanTime = gameTime;
 			scannedRevision = revision;
 		}
+		EspRenderStyle style = renderStyle(false);
 		for (BlockEspTarget target : blockTargets) {
 			Vec3 position = Vec3.atCenterOf(target.pos());
 			double distanceSq = player.distanceToSqr(position);
@@ -247,7 +254,8 @@ public final class EspHud implements HudElement {
 					target.box(),
 					target.name(),
 					distanceSq,
-					config.blockEspColorFor(target.id())
+					config.blockEspColorFor(target.id()),
+					style
 			);
 		}
 	}
@@ -429,13 +437,24 @@ public final class EspHud implements HudElement {
 		return targets.size() < maximum || minimumDistanceSq < targets.peek().distanceSq();
 	}
 
+	private EspRenderStyle renderStyle(boolean entity) {
+		return new EspRenderStyle(
+				entity ? config.entityEspShowNames() : config.blockEspShowNames(),
+				entity ? config.entityEspShowDistance() : config.blockEspShowDistance(),
+				entity ? config.entityEspOutlineMode() : config.blockEspOutlineMode(),
+				entity ? config.entityEspFill() : config.blockEspFill(),
+				entity ? config.entityEspTextStyle() : config.blockEspTextStyle()
+		);
+	}
+
 	private static void drawTarget(
 			GuiGraphicsExtractor graphics,
 			Minecraft minecraft,
 			AABB bounds,
 			Component name,
 			double distanceSq,
-			int color
+			int color,
+			EspRenderStyle style
 	) {
 		Vec3[] corners = boxCorners(bounds);
 		Vec3[] projectedCorners = new Vec3[corners.length];
@@ -450,8 +469,18 @@ public final class EspHud implements HudElement {
 		if (outline == null) {
 			return;
 		}
-		drawOutline(graphics, outline, color);
-		Component text = Component.translatable("esp.shaderzen.target", name, formatDistance(distanceSq));
+		if (style.fill()) {
+			drawFill(graphics, outline, color);
+		}
+		switch (style.outlineMode()) {
+			case FULL -> drawOutline(graphics, outline, color);
+			case CORNERS -> drawCorners(graphics, outline, color);
+			case OFF -> { }
+		}
+		if (!style.showNames() && !style.showDistance()) {
+			return;
+		}
+		Component text = targetText(name, distanceSq, style.showNames(), style.showDistance());
 		int textWidth = minecraft.font.width(text);
 		int textX = Math.max(
 				2,
@@ -465,8 +494,49 @@ public final class EspHud implements HudElement {
 				2,
 				Math.min(textY, minecraft.getWindow().getGuiScaledHeight() - minecraft.font.lineHeight - 2)
 		);
-		graphics.fill(textX - 2, textY - 2, textX + textWidth + 2, textY + minecraft.font.lineHeight + 2, 0x80000000);
-		graphics.text(minecraft.font, text, textX, textY, color, true);
+		if (hasTextBackground(style.textStyle())) {
+			graphics.fill(
+					textX - 2,
+					textY - 2,
+					textX + textWidth + 2,
+					textY + minecraft.font.lineHeight + 2,
+					0x80000000
+			);
+		}
+		graphics.text(minecraft.font, text, textX, textY, textColor(color, style.textStyle()), true);
+	}
+
+	static Component targetText(Component name, double distanceSq, boolean showNames, boolean showDistance) {
+		if (showNames && showDistance) {
+			return Component.translatable("esp.shaderzen.target", name, formatDistance(distanceSq));
+		}
+		if (showNames) {
+			return name;
+		}
+		if (showDistance) {
+			return Component.translatable("esp.shaderzen.distance", formatDistance(distanceSq));
+		}
+		return Component.empty();
+	}
+
+	static int textColor(int color, EspTextStyle style) {
+		return style == EspTextStyle.WHITE ? 0xFFFFFFFF : color;
+	}
+
+	static boolean hasTextBackground(EspTextStyle style) {
+		return style != EspTextStyle.PLAIN;
+	}
+
+	static int fillColor(int color) {
+		return (color & 0x00FFFFFF) | 0x30000000;
+	}
+
+	static int cornerLength(int size) {
+		return size <= 1 ? 1 : Math.min(8, size / 2);
+	}
+
+	private static void drawFill(GuiGraphicsExtractor graphics, EspMath.ScreenBox box, int color) {
+		graphics.fill(box.left(), box.top(), box.right() + 1, box.bottom() + 1, fillColor(color));
 	}
 
 	private static Vec3[] boxCorners(AABB box) {
@@ -493,8 +563,36 @@ public final class EspHud implements HudElement {
 		graphics.fill(right - thicknessX, box.top(), right, bottom, color);
 	}
 
+	private static void drawCorners(GuiGraphicsExtractor graphics, EspMath.ScreenBox box, int color) {
+		int right = box.right() + 1;
+		int bottom = box.bottom() + 1;
+		int width = right - box.left();
+		int height = bottom - box.top();
+		int lengthX = cornerLength(width);
+		int lengthY = cornerLength(height);
+		int thicknessX = Math.min(2, width);
+		int thicknessY = Math.min(2, height);
+		graphics.fill(box.left(), box.top(), box.left() + lengthX, box.top() + thicknessY, color);
+		graphics.fill(box.left(), box.top(), box.left() + thicknessX, box.top() + lengthY, color);
+		graphics.fill(right - lengthX, box.top(), right, box.top() + thicknessY, color);
+		graphics.fill(right - thicknessX, box.top(), right, box.top() + lengthY, color);
+		graphics.fill(box.left(), bottom - thicknessY, box.left() + lengthX, bottom, color);
+		graphics.fill(box.left(), bottom - lengthY, box.left() + thicknessX, bottom, color);
+		graphics.fill(right - lengthX, bottom - thicknessY, right, bottom, color);
+		graphics.fill(right - thicknessX, bottom - lengthY, right, bottom, color);
+	}
+
 	private static String formatDistance(double distanceSq) {
 		return String.format(Locale.ROOT, "%.1f", Math.sqrt(distanceSq));
+	}
+
+	private record EspRenderStyle(
+			boolean showNames,
+			boolean showDistance,
+			EspOutlineMode outlineMode,
+			boolean fill,
+			EspTextStyle textStyle
+	) {
 	}
 
 	record BlockEspTarget(
