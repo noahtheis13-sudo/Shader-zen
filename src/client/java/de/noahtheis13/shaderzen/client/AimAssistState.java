@@ -1,6 +1,7 @@
 package de.noahtheis13.shaderzen.client;
 
 import de.noahtheis13.shaderzen.client.rust.NativeCheatState;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -10,30 +11,34 @@ import net.minecraft.world.phys.Vec3;
 
 public final class AimAssistState {
 	private static final double FOV_DEGREES = 90.0;
-	private static final float MAX_STEP_DEGREES = 12.0F;
 	private static final float TURN_SCALE = 0.15F;
+	private static UUID previousTargetId;
 
 	private AimAssistState() {
 	}
 
 	public static void tick(Minecraft minecraft, CheatConfig config, long flags) {
 		if ((flags & NativeCheatState.AIM_ASSIST_ENABLED) == 0 || minecraft.gui.screen() != null) {
+			previousTargetId = null;
 			return;
 		}
 		LocalPlayer player = minecraft.player;
 		ClientLevel level = minecraft.level;
 		if (player == null || level == null || !player.isAlive() || player.isSpectator()) {
+			previousTargetId = null;
 			return;
 		}
 		LivingEntity target = findTarget(player, level, config.aimAssistRange());
 		if (target == null) {
+			previousTargetId = null;
 			return;
 		}
+		previousTargetId = target.getUUID();
 		AimAssistMath.Rotation rotation = AimAssistMath.rotationTo(player.getEyePosition(), target.getEyePosition());
 		float yawStep = AimAssistMath.stepTowards(
-				player.getYRot(), rotation.yaw(), config.aimAssistStrength(), MAX_STEP_DEGREES);
+				player.getYRot(), rotation.yaw(), config.aimAssistStrength(), AimAssistMath.MAX_STEP_DEGREES);
 		float pitchStep = AimAssistMath.stepTowards(
-				player.getXRot(), rotation.pitch(), config.aimAssistStrength(), MAX_STEP_DEGREES);
+				player.getXRot(), rotation.pitch(), config.aimAssistStrength(), AimAssistMath.MAX_STEP_DEGREES);
 		if (yawStep != 0.0F || pitchStep != 0.0F) {
 			player.turn(yawStep / TURN_SCALE, pitchStep / TURN_SCALE);
 			player.setYHeadRot(player.getYRot());
@@ -44,7 +49,9 @@ public final class AimAssistState {
 		Vec3 look = player.getLookAngle();
 		Vec3 eyePosition = player.getEyePosition();
 		LivingEntity best = null;
+		LivingEntity previous = null;
 		double bestAlignment = -1.0;
+		double previousAlignment = -1.0;
 		double bestDistance = Double.MAX_VALUE;
 		for (Entity entity : level.entitiesForRendering()) {
 			if (!(entity instanceof LivingEntity target)
@@ -65,11 +72,19 @@ public final class AimAssistState {
 				continue;
 			}
 			double alignment = AimAssistMath.alignment(look, direction);
+			if (target.getUUID().equals(previousTargetId)) {
+				previous = target;
+				previousAlignment = alignment;
+			}
 			if (alignment > bestAlignment || (alignment == bestAlignment && distanceSq < bestDistance)) {
 				best = target;
 				bestAlignment = alignment;
 				bestDistance = distanceSq;
 			}
+		}
+		if (previous != null && previous != best
+				&& AimAssistMath.shouldKeepTarget(previousAlignment, bestAlignment)) {
+			return previous;
 		}
 		return best;
 	}

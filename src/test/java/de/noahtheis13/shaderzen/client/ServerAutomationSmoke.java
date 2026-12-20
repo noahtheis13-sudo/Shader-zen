@@ -2,12 +2,17 @@ package de.noahtheis13.shaderzen.client;
 
 import de.noahtheis13.shaderzen.client.inventory.InventoryUtils;
 import java.lang.reflect.Field;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.sounds.SoundEvents;
 
 public final class ServerAutomationSmoke {
 	private ServerAutomationSmoke() {
 	}
 
 	public static void main(String[] args) throws ReflectiveOperationException {
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
 		require(!ServerAutomation.hasFullAttackStrength(0.0F), "Reject fresh attack cooldown");
 		require(!ServerAutomation.hasFullAttackStrength(0.9F), "Reject vanilla strength boundary");
 		require(ServerAutomation.hasFullAttackStrength(0.9001F), "Accept full attack strength");
@@ -19,6 +24,24 @@ public final class ServerAutomationSmoke {
 		require(CritState.critFallDistance(-1.0) == 1.0, "Clamp negative crit fall distance");
 		require(CritState.critFallDistance(Double.NaN) == 1.0, "Reject NaN crit fall distance");
 		require(CritState.critFallDistance(Double.POSITIVE_INFINITY) == 1.0, "Reject infinite crit fall distance");
+		require(!CritState.isApplying(), "Crit effects are visible outside AutoCrit");
+		require(!CritState.shouldSuppressSound(SoundEvents.PLAYER_ATTACK_CRIT),
+				"Preserve vanilla crit sound outside AutoCrit");
+		require(!CritState.shouldSuppressParticles(), "Preserve vanilla crit particles outside AutoCrit");
+		CritState.enterVisualSuppression();
+		require(CritState.isApplying(), "Suppress effects during AutoCrit");
+		require(CritState.shouldSuppressSound(SoundEvents.PLAYER_ATTACK_CRIT),
+				"Suppress artificial crit sound");
+		require(!CritState.shouldSuppressSound(SoundEvents.PLAYER_ATTACK_WEAK),
+				"Preserve normal attack sounds");
+		require(CritState.shouldSuppressParticles(), "Suppress artificial crit particles");
+		CritState.enterVisualSuppression();
+		CritState.exitVisualSuppression();
+		require(CritState.isApplying(), "Keep outer AutoCrit scope active");
+		CritState.exitVisualSuppression();
+		require(!CritState.isApplying(), "Restore effects after AutoCrit");
+		CritState.exitVisualSuppression();
+		require(!CritState.isApplying(), "Balance empty AutoCrit scope cleanup");
 		require(ServerAutomation.canAutomate(true, false), "Allow automation for living players");
 		require(!ServerAutomation.canAutomate(false, false), "Block automation while dead");
 		require(!ServerAutomation.canAutomate(true, true), "Block automation for spectators");

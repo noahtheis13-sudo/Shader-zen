@@ -26,6 +26,16 @@ public final class AimAssistMathSmoke {
 				"Scaled step");
 		requireNear(AimAssistMath.stepTowards(0.0F, 90.0F, 0.20F, 12.0F), 12.0F,
 				"Scaled step clamp");
+		requireNear(AimAssistMath.MAX_STEP_DEGREES, 4.0F, "Subtle maximum step");
+		requireNear(AimAssistMath.stepTowards(0.0F, 90.0F, 1.0F, AimAssistMath.MAX_STEP_DEGREES), 4.0F,
+				"Subtle step clamp");
+		requireNear(AimAssistMath.stepTowards(0.0F, 0.1F, 0.20F, AimAssistMath.MAX_STEP_DEGREES), 0.0F,
+				"Ignore tiny camera corrections");
+		requireNear(AimAssistMath.stepTowards(0.0F, 1.0F, 0.20F, AimAssistMath.MAX_STEP_DEGREES), 0.20F,
+				"Preserve visible camera corrections");
+		require(AimAssistMath.shouldKeepTarget(0.90, 0.95), "Keep similar previous target");
+		require(!AimAssistMath.shouldKeepTarget(0.80, 0.95), "Switch to clearly better target");
+		require(!AimAssistMath.shouldKeepTarget(Double.NaN, 0.95), "Reject invalid target alignment");
 		requireNear(AimAssistMath.stepTowards(Float.NaN, 10.0F, 1.0F, 12.0F), 0.0F,
 				"Reject non-finite current rotation");
 		requireNear(AimAssistMath.stepTowards(0.0F, Float.POSITIVE_INFINITY, 1.0F, 12.0F), 0.0F,

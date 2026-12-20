@@ -4,6 +4,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class AimAssistMath {
+	static final float MAX_STEP_DEGREES = 4.0F;
+	private static final float MIN_STEP_DEGREES = 0.05F;
+	private static final double TARGET_SWITCH_MARGIN = 0.08;
+
 	private AimAssistMath() {
 	}
 
@@ -23,7 +27,14 @@ public final class AimAssistMath {
 				|| strength <= 0.0F || maxStep <= 0.0F) {
 			return 0.0F;
 		}
-		return Mth.clamp(Mth.wrapDegrees(target - current) * strength, -maxStep, maxStep);
+		float step = Mth.clamp(Mth.wrapDegrees(target - current) * strength, -maxStep, maxStep);
+		return Math.abs(step) < MIN_STEP_DEGREES ? 0.0F : step;
+	}
+
+	public static boolean shouldKeepTarget(double currentAlignment, double bestAlignment) {
+		return Double.isFinite(currentAlignment)
+				&& Double.isFinite(bestAlignment)
+				&& currentAlignment >= bestAlignment - TARGET_SWITCH_MARGIN;
 	}
 
 	public static double alignment(Vec3 look, Vec3 direction) {

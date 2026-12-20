@@ -52,7 +52,7 @@ public final class CheatConfig {
 	private static final float[] HITBOX_SCALE_LEVELS = {0.5F, 0.75F, 1.0F, 1.25F, 1.5F, 2.0F};
 	private static final int[] AUTO_CRAFT_INTERVAL_LEVELS = {5, 10, 20, 40, 60};
 	private static final float[] AIM_ASSIST_RANGE_LEVELS = {3.0F, 4.0F, 6.0F, 8.0F, 12.0F};
-	private static final float[] AIM_ASSIST_STRENGTH_LEVELS = {0.05F, 0.10F, 0.20F, 0.35F, 0.50F};
+	private static final float[] AIM_ASSIST_STRENGTH_LEVELS = {0.02F, 0.04F, 0.07F, 0.12F, 0.18F};
 
 	private final Path path;
 	private final int speedLevelCount;

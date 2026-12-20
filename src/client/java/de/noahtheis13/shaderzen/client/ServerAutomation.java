@@ -187,22 +187,14 @@ public final class ServerAutomation {
 			maceSlot = InventoryUtils.findMace(player, false, false);
 		}
 		InventoryUtils.Swap swap = maceSlot < 0 ? null : InventoryUtils.swap(player, maceSlot, selectedSlot);
-		double previousFallDistance = player.fallDistance;
-		boolean previousOnGround = player.onGround();
-		boolean previousSprinting = player.isSprinting();
-		boolean crit = (flags & NativeCheatState.AUTO_CRIT_ENABLED) != 0;
-		if (crit) {
-			player.fallDistance = Math.max(1.0, previousFallDistance);
-			player.setOnGround(false);
-			player.setSprinting(false);
-		}
+		CritState.Snapshot critSnapshot = (flags & NativeCheatState.AUTO_CRIT_ENABLED) != 0
+				? CritState.begin(player)
+				: null;
 		try {
 			attackWithCurrentItem(player, target, config.autoAttackRange());
 		} finally {
-			if (crit) {
-				player.fallDistance = previousFallDistance;
-				player.setOnGround(previousOnGround);
-				player.setSprinting(previousSprinting);
+			if (critSnapshot != null) {
+				CritState.restore(player, critSnapshot);
 			}
 			if (swap != null) {
 				swap.restore(player);
@@ -223,15 +215,9 @@ public final class ServerAutomation {
 	}
 
 	private void performStunSlam(ServerPlayer player, LivingEntity target, long flags) {
-		double previousFallDistance = player.fallDistance;
-		boolean previousOnGround = player.onGround();
-		boolean previousSprinting = player.isSprinting();
-		boolean crit = (flags & NativeCheatState.AUTO_CRIT_ENABLED) != 0;
-		if (crit) {
-			player.fallDistance = Math.max(1.0, previousFallDistance);
-			player.setOnGround(false);
-			player.setSprinting(false);
-		}
+		CritState.Snapshot critSnapshot = (flags & NativeCheatState.AUTO_CRIT_ENABLED) != 0
+				? CritState.begin(player)
+				: null;
 		InventoryUtils.Swap axeSwap = null;
 		InventoryUtils.Swap maceSwap = null;
 		try {
@@ -266,10 +252,8 @@ public final class ServerAutomation {
 			if (axeSwap != null) {
 				axeSwap.restore(player);
 			}
-			if (crit) {
-				player.fallDistance = previousFallDistance;
-				player.setOnGround(previousOnGround);
-				player.setSprinting(previousSprinting);
+			if (critSnapshot != null) {
+				CritState.restore(player, critSnapshot);
 			}
 			InventoryUtils.sync(player);
 		}

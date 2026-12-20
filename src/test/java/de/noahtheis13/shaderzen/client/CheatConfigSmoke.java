@@ -43,7 +43,7 @@ public final class CheatConfigSmoke {
 			require(config.cycleAimAssistRange() == 3, "Cycle Aim Assist range");
 			require(Float.compare(config.aimAssistRange(), 8.0F) == 0, "Updated Aim Assist range");
 			require(config.cycleAimAssistStrength() == 3, "Cycle Aim Assist strength");
-			require(Float.compare(config.aimAssistStrength(), 0.35F) == 0, "Updated Aim Assist strength");
+			require(Float.compare(config.aimAssistStrength(), 0.12F) == 0, "Updated Aim Assist strength");
 			config.setAutoCraftRecipe(" stone_bricks ");
 			require(config.revision() == 19, "Revision tracks automation settings");
 
@@ -64,7 +64,7 @@ public final class CheatConfigSmoke {
 			require(Float.compare(loaded.hitboxScale(), 1.5F) == 0, "Load hitbox scale");
 			require(loaded.autoCraftIntervalTicks() == 40, "Load AutoCraft interval");
 			require(Float.compare(loaded.aimAssistRange(), 8.0F) == 0, "Load Aim Assist range");
-			require(Float.compare(loaded.aimAssistStrength(), 0.35F) == 0, "Load Aim Assist strength");
+			require(Float.compare(loaded.aimAssistStrength(), 0.12F) == 0, "Load Aim Assist strength");
 			require(loaded.autoCraftRecipe().equals("minecraft:stone_bricks"), "Normalize AutoCraft recipe");
 			require(!loaded.hudEnabled(), "Load HUD state");
 			require(loaded.cycleFastBreakLevel() == 0, "Wrap FastBreak level");
@@ -89,9 +89,9 @@ public final class CheatConfigSmoke {
 			require(loaded.cycleAimAssistRange() == 0, "Wrap Aim Assist range");
 			require(Float.compare(loaded.aimAssistRange(), 3.0F) == 0, "Minimum Aim Assist range");
 			require(loaded.cycleAimAssistStrength() == 4, "Cycle Aim Assist strength to maximum");
-			require(Float.compare(loaded.aimAssistStrength(), 0.50F) == 0, "Maximum Aim Assist strength");
+			require(Float.compare(loaded.aimAssistStrength(), 0.18F) == 0, "Maximum Aim Assist strength");
 			require(loaded.cycleAimAssistStrength() == 0, "Wrap Aim Assist strength");
-			require(Float.compare(loaded.aimAssistStrength(), 0.05F) == 0, "Minimum Aim Assist strength");
+			require(Float.compare(loaded.aimAssistStrength(), 0.02F) == 0, "Minimum Aim Assist strength");
 
 			Files.writeString(file, "{\"speedLevelIndex\":2,\"reachLevelIndex\":3,\"fastBreakLevelIndex\":2,\"highJumpLevelIndex\":2,\"stepHeightLevelIndex\":3,\"autoClickCpsIndex\":4,\"fakeLagTickLevelIndex\":3,\"entityEspRangeLevelIndex\":2,\"blockEspRangeLevelIndex\":3,\"autoAttackRangeLevelIndex\":4,\"autoAttackCpsIndex\":6,\"autoEatFoodLevelIndex\":4,\"autoTotemHealthLevelIndex\":3,\"hitboxScaleLevelIndex\":5,\"autoCraftIntervalLevelIndex\":4,\"aimAssistRangeLevelIndex\":4,\"aimAssistStrengthLevelIndex\":1,\"autoCraftRecipe\":\"stone_bricks\",\"hudEnabled\":false,\"xrayBlocks\":[\"diamond_ore\",\"minecraft:ancient_debris\",\"diamond_ore\"]}");
 			CheatConfig custom = new CheatConfig(file, 4);
@@ -104,7 +104,7 @@ public final class CheatConfigSmoke {
 			require(Float.compare(custom.hitboxScale(), 2.0F) == 0, "Custom hitbox scale");
 			require(custom.autoCraftIntervalTicks() == 60, "Custom AutoCraft interval");
 			require(Float.compare(custom.aimAssistRange(), 12.0F) == 0, "Custom Aim Assist range");
-			require(Float.compare(custom.aimAssistStrength(), 0.10F) == 0, "Custom Aim Assist strength");
+			require(Float.compare(custom.aimAssistStrength(), 0.04F) == 0, "Custom Aim Assist strength");
 			require(custom.autoCraftRecipe().equals("minecraft:stone_bricks"), "Custom AutoCraft recipe");
 			long revision = custom.revision();
 			custom.setXrayBlockIds(List.of(" diamond_ore ", "minecraft:ancient_debris", "diamond_ore"));
@@ -152,7 +152,7 @@ public final class CheatConfigSmoke {
 			require(Float.compare(reloaded.hitboxScale(), 2.0F) == 0, "Persist hitbox scale");
 			require(reloaded.autoCraftIntervalTicks() == 60, "Persist AutoCraft interval");
 			require(Float.compare(reloaded.aimAssistRange(), 12.0F) == 0, "Persist Aim Assist range");
-			require(Float.compare(reloaded.aimAssistStrength(), 0.10F) == 0, "Persist Aim Assist strength");
+			require(Float.compare(reloaded.aimAssistStrength(), 0.04F) == 0, "Persist Aim Assist strength");
 			require(reloaded.autoCraftRecipe().equals("minecraft:stone_bricks"), "Persist AutoCraft recipe");
 
 			Files.writeString(file, "{\"speedLevelIndex\":99,\"reachLevelIndex\":-99,\"fastBreakLevelIndex\":99,\"highJumpLevelIndex\":-99,\"stepHeightLevelIndex\":99,\"autoClickCpsIndex\":99,\"fakeLagTickLevelIndex\":-99,\"entityEspRangeLevelIndex\":99,\"blockEspRangeLevelIndex\":-99,\"autoAttackRangeLevelIndex\":99,\"autoAttackCpsIndex\":-99,\"autoEatFoodLevelIndex\":99,\"autoTotemHealthLevelIndex\":-99,\"hitboxScaleLevelIndex\":99,\"autoCraftIntervalLevelIndex\":-99,\"aimAssistRangeLevelIndex\":99,\"aimAssistStrengthLevelIndex\":-99,\"autoCraftRecipe\":\"crafting_table\",\"hudEnabled\":false}");
@@ -173,7 +173,7 @@ public final class CheatConfigSmoke {
 			require(Float.compare(clamped.hitboxScale(), 2.0F) == 0, "Clamp hitbox scale");
 			require(clamped.autoCraftIntervalTicks() == 5, "Clamp AutoCraft interval");
 			require(Float.compare(clamped.aimAssistRange(), 12.0F) == 0, "Clamp Aim Assist range");
-			require(Float.compare(clamped.aimAssistStrength(), 0.05F) == 0, "Clamp Aim Assist strength");
+			require(Float.compare(clamped.aimAssistStrength(), 0.02F) == 0, "Clamp Aim Assist strength");
 			require(clamped.autoCraftRecipe().equals("minecraft:crafting_table"), "Normalize clamped recipe");
 			require(!clamped.hudEnabled(), "Keep persisted HUD state");
 			require(clamped.xrayBlockIds().contains("minecraft:diamond_ore"), "Default blocks after missing list");
@@ -328,7 +328,7 @@ public final class CheatConfigSmoke {
 		require(config.autoCraftIntervalTicks() == 20, "Default AutoCraft interval");
 		require(config.autoGapHealth() == 8, "Default AutoGap health");
 		require(Float.compare(config.aimAssistRange(), 6.0F) == 0, "Default Aim Assist range");
-		require(Float.compare(config.aimAssistStrength(), 0.20F) == 0, "Default Aim Assist strength");
+		require(Float.compare(config.aimAssistStrength(), 0.07F) == 0, "Default Aim Assist strength");
 		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");
 		require(config.hudEnabled(), "Default HUD state");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
