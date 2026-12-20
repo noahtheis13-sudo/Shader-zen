@@ -95,6 +95,7 @@ public final class CheatConfig {
 	private boolean entityEspThroughWalls;
 	private boolean blockEspThroughWalls;
 	private EspEntityGroup entityEspGroup;
+	private EspBlockGroup blockEspGroup;
 	private int entityEspScanInterval;
 	private int blockEspScanInterval;
 	private int entityEspMaxTargets;
@@ -418,6 +419,25 @@ public final class CheatConfig {
 			return;
 		}
 		entityEspGroup = normalized;
+		save();
+	}
+
+	public EspBlockGroup blockEspGroup() {
+		return blockEspGroup;
+	}
+
+	public EspBlockGroup cycleBlockEspGroup() {
+		blockEspGroup = blockEspGroup.next();
+		save();
+		return blockEspGroup;
+	}
+
+	public void setBlockEspGroup(EspBlockGroup group) {
+		EspBlockGroup normalized = group == null ? EspBlockGroup.ALL : group;
+		if (blockEspGroup == normalized) {
+			return;
+		}
+		blockEspGroup = normalized;
 		save();
 	}
 
@@ -933,6 +953,9 @@ public final class CheatConfig {
 		if (json.has("entityEspGroup")) {
 			entityEspGroup = EspEntityGroup.fromString(json.get("entityEspGroup").getAsString());
 		}
+		if (json.has("blockEspGroup")) {
+			blockEspGroup = EspBlockGroup.fromString(json.get("blockEspGroup").getAsString());
+		}
 		entityEspScanInterval = loadedValue(
 				json, "entityEspScanInterval", ENTITY_ESP_SCAN_INTERVAL_DEFAULT, 0, ESP_SCAN_INTERVAL_MAX);
 		blockEspScanInterval = loadedValue(
@@ -1059,6 +1082,7 @@ public final class CheatConfig {
 		json.addProperty("entityEspThroughWalls", entityEspThroughWalls);
 		json.addProperty("blockEspThroughWalls", blockEspThroughWalls);
 		json.addProperty("entityEspGroup", entityEspGroup.name());
+		json.addProperty("blockEspGroup", blockEspGroup.name());
 		json.addProperty("entityEspScanInterval", entityEspScanInterval);
 		json.addProperty("blockEspScanInterval", blockEspScanInterval);
 		json.addProperty("entityEspMaxTargets", entityEspMaxTargets);
@@ -1190,6 +1214,7 @@ public final class CheatConfig {
 		entityEspThroughWalls = true;
 		blockEspThroughWalls = true;
 		entityEspGroup = EspEntityGroup.ALL;
+		blockEspGroup = EspBlockGroup.ALL;
 		entityEspScanInterval = ENTITY_ESP_SCAN_INTERVAL_DEFAULT;
 		blockEspScanInterval = BLOCK_ESP_SCAN_INTERVAL_DEFAULT;
 		entityEspMaxTargets = ENTITY_ESP_MAX_TARGETS_DEFAULT;

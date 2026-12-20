@@ -283,8 +283,12 @@ public final class EspHud implements HudElement {
 	) {
 		Set<Block> blockTypes = new HashSet<>();
 		for (String blockId : config.blockEspBlockIds()) {
-			BuiltInRegistries.BLOCK.get(Identifier.parse(blockId))
-					.ifPresent(holder -> blockTypes.add(holder.value()));
+			BuiltInRegistries.BLOCK.get(Identifier.parse(blockId)).ifPresent(holder -> {
+				Block block = holder.value();
+				if (config.blockEspGroup().matchesType(block.defaultBlockState())) {
+					blockTypes.add(block);
+				}
+			});
 		}
 		if (blockTypes.isEmpty()) {
 			return List.of();
@@ -367,6 +371,9 @@ public final class EspHud implements HudElement {
 							continue;
 						}
 						BlockPos pos = target.origin().offset(x, y, z);
+						if (!config.blockEspGroup().matches(state, level, pos)) {
+							continue;
+						}
 						Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 						Vec3 position = Vec3.atCenterOf(pos);
 						double distanceSq = player.distanceToSqr(position);

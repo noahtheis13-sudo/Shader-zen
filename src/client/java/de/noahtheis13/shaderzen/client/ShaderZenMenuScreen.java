@@ -689,7 +689,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	static int detailRows(String feature) {
 		return switch (feature) {
 			case "entity_esp" -> 12;
-			case "block_esp" -> 11;
+			case "block_esp" -> 12;
 			case "freecam" -> 5;
 			case "auto_craft" -> 4;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
@@ -871,8 +871,14 @@ public final class ShaderZenMenuScreen extends Screen {
 						config.cycleEntityEspGroup();
 						controller.settingsChanged(minecraft);
 					});
+		} else {
+			addValueAt(contentX, rowY(cardY, 8), contentWidth, "esp_block_group",
+					() -> Component.translatable(config.blockEspGroup().translationKey()).getString(), () -> {
+						config.cycleBlockEspGroup();
+						controller.settingsChanged(minecraft);
+					});
 		}
-		addEspPerformanceSettings(contentX, cardY, entity ? 9 : 8, entity, contentWidth);
+		addEspPerformanceSettings(contentX, cardY, 9, entity, contentWidth);
 	}
 
 	private void buildXrayDetailSettings(int cardY) {
@@ -1273,7 +1279,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int y = pageY();
 		int rightY = twoColumns ? y : y + cardHeight(12) + ROW_GAP;
 		addCard(left, y, columnWidth, 12, "menu.shaderzen.section.entity_esp");
-		addCard(right, rightY, columnWidth, 11, "menu.shaderzen.section.block_esp");
+		addCard(right, rightY, columnWidth, 12, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addRangeAt(left, rowY(y, 1), columnWidth, "entity_esp_range",
@@ -1353,8 +1359,13 @@ public final class ShaderZenMenuScreen extends Screen {
 					config.cycleEntityEspGroup();
 					controller.settingsChanged(minecraft);
 				});
+		addValueAt(right, rowY(rightY, 8), columnWidth, "esp_block_group",
+				() -> Component.translatable(config.blockEspGroup().translationKey()).getString(), () -> {
+					config.cycleBlockEspGroup();
+					controller.settingsChanged(minecraft);
+				});
 		addEspPerformanceSettings(left, y, 9, true, columnWidth);
-		addEspPerformanceSettings(right, rightY, 8, false, columnWidth);
+		addEspPerformanceSettings(right, rightY, 9, false, columnWidth);
 	}
 
 	private void addEspPerformanceSettings(int x, int cardY, int row, boolean entity, int width) {
