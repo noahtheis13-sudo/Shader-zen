@@ -78,47 +78,79 @@ final class UiButton extends AbstractButton {
 		int width = getWidth();
 		int height = getHeight();
 		boolean hovered = isHoveredOrFocused();
-		int background = background(hovered);
-		int border = border(hovered);
-		int accent = accent();
-		graphics.fill(x + 2, y + 3, x + width + 2, y + height + 3, UiTheme.SHADOW);
-		graphics.fill(x, y, x + width, y + height, background);
-		graphics.outline(x, y, x + width, y + height, border);
+		int radius = Math.min(9, height / 2);
+		UiDraw.roundedRect(graphics, x + 2, y + 3, width, height, radius, UiTheme.SHADOW);
+		UiDraw.roundedVerticalGradient(
+				graphics,
+				x,
+				y,
+				width,
+				height,
+				radius,
+				backgroundTop(hovered),
+				backgroundBottom(hovered)
+		);
+		UiDraw.roundedOutline(graphics, x, y, width, height, radius, 1, border(hovered));
+		if (active && style != Style.GHOST && width > 20 && height > 4) {
+			graphics.fill(x + 10, y + 1, x + width - 10, y + 2, UiTheme.HIGHLIGHT);
+		}
 		if ((style == Style.NAV && selected) || (style == Style.TOGGLE && selected)) {
-			graphics.fill(x, y, x + 3, y + height, accent);
+			UiDraw.roundedRect(graphics, x, y + 6, 3, Math.max(1, height - 12), 2, accent());
 		}
 		int textY = y + (height - font.lineHeight) / 2;
 		int trailingWidth = trailing == null ? 0 : font.width(trailing);
-		int labelPadding = style == Style.TOGGLE && trailing == null ? 8 : 20;
-		int labelWidth = Math.max(1, width - labelPadding - trailingWidth - (trailing == null ? 0 : 8));
+		boolean compactToggle = style == Style.TOGGLE && trailing == null;
+		if (compactToggle) {
+			UiDraw.roundedRect(graphics, x + 9, textY + 1, 6, 6, 3, selected ? UiTheme.GREEN : UiTheme.DIM);
+		}
+		int leftPadding = compactToggle ? 22 : 12;
+		int rightPadding = trailing == null ? 12 : 10;
+		int labelWidth = Math.max(1, width - leftPadding - rightPadding - trailingWidth - (trailing == null ? 0 : 8));
 		String label = font.plainSubstrByWidth(getMessage().getString(), labelWidth);
-		if (style == Style.TOGGLE && trailing == null) {
-			graphics.centeredText(font, label, x + width / 2, textY, textColor());
+		if (compactToggle) {
+			graphics.centeredText(font, label, x + width / 2 + 4, textY, textColor());
 		} else {
-			graphics.text(font, label, x + 10, textY, textColor());
+			graphics.text(font, label, x + leftPadding, textY, textColor());
 		}
 		if (trailing != null) {
 			graphics.text(font, trailing, x + width - 10 - trailingWidth, textY, trailingColor());
 		}
 	}
 
-	private int background(boolean hovered) {
+	private int backgroundTop(boolean hovered) {
 		if (!active) {
-			return UiTheme.BUTTON;
+			return UiTheme.BUTTON_TOP;
 		}
-		if (style == Style.DANGER) {
-			return hovered ? 0xFF7F1D1D : 0xFF451A1D;
+		return switch (style) {
+			case DANGER -> hovered ? UiTheme.DANGER_HOVER_TOP : UiTheme.DANGER_TOP;
+			case PRIMARY -> hovered ? UiTheme.PRIMARY_HOVER_TOP : UiTheme.PRIMARY_TOP;
+			case NAV -> selected
+					? hovered ? UiTheme.BUTTON_HOVER_TOP : UiTheme.BUTTON_SELECTED
+					: hovered ? UiTheme.BUTTON_HOVER_TOP : UiTheme.BUTTON_TOP;
+			case TOGGLE -> selected
+					? hovered ? UiTheme.TOGGLE_HOVER_TOP : UiTheme.TOGGLE_TOP
+					: hovered ? UiTheme.BUTTON_HOVER_TOP : UiTheme.BUTTON_TOP;
+			case GHOST -> hovered ? UiTheme.BUTTON_HOVER_TOP : 0x00000000;
+			case VALUE -> hovered ? UiTheme.BUTTON_HOVER_TOP : UiTheme.BUTTON_TOP;
+		};
+	}
+
+	private int backgroundBottom(boolean hovered) {
+		if (!active) {
+			return UiTheme.BUTTON_BOTTOM;
 		}
-		if (style == Style.PRIMARY) {
-			return hovered ? 0xFF6D28D9 : 0xFF4C1D95;
-		}
-		if (style == Style.NAV && selected) {
-			return hovered ? UiTheme.BUTTON_HOVER : UiTheme.BUTTON_SELECTED;
-		}
-		if (style == Style.TOGGLE && selected) {
-			return hovered ? 0xFF164E4A : 0xFF123B3D;
-		}
-		return hovered ? UiTheme.BUTTON_HOVER : UiTheme.BUTTON;
+		return switch (style) {
+			case DANGER -> hovered ? UiTheme.DANGER_HOVER_BOTTOM : UiTheme.DANGER_BOTTOM;
+			case PRIMARY -> hovered ? UiTheme.PRIMARY_HOVER_BOTTOM : UiTheme.PRIMARY_BOTTOM;
+			case NAV -> selected
+					? hovered ? UiTheme.BUTTON_HOVER_BOTTOM : UiTheme.BUTTON_SELECTED
+					: hovered ? UiTheme.BUTTON_HOVER_BOTTOM : UiTheme.BUTTON_BOTTOM;
+			case TOGGLE -> selected
+					? hovered ? UiTheme.TOGGLE_HOVER_BOTTOM : UiTheme.TOGGLE_BOTTOM
+					: hovered ? UiTheme.BUTTON_HOVER_BOTTOM : UiTheme.BUTTON_BOTTOM;
+			case GHOST -> hovered ? UiTheme.BUTTON_HOVER_BOTTOM : 0x00000000;
+			case VALUE -> hovered ? UiTheme.BUTTON_HOVER_BOTTOM : UiTheme.BUTTON_BOTTOM;
+		};
 	}
 
 	private int border(boolean hovered) {
@@ -130,6 +162,9 @@ final class UiButton extends AbstractButton {
 		}
 		if (style == Style.TOGGLE && selected) {
 			return UiTheme.GREEN;
+		}
+		if (style == Style.GHOST && !hovered) {
+			return 0x802B3D58;
 		}
 		return hovered ? UiTheme.ACCENT_BRIGHT : UiTheme.BORDER;
 	}

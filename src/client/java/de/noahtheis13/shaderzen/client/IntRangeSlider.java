@@ -62,18 +62,31 @@ final class IntRangeSlider extends AbstractSliderButton {
 		int y = getY();
 		int width = getWidth();
 		int height = getHeight();
-		graphics.fill(x, y, x + width, y + height, isHoveredOrFocused() ? UiTheme.BUTTON_HOVER : UiTheme.BUTTON);
-		graphics.outline(x, y, x + width, y + height, isHoveredOrFocused() ? UiTheme.ACCENT_BRIGHT : UiTheme.BORDER);
-		String label = font.plainSubstrByWidth(getMessage().getString(), Math.max(1, width - 16));
-		graphics.centeredText(font, label, x + width / 2, y + 2, UiTheme.TEXT);
-		int trackLeft = x + 8;
-		int trackRight = x + width - 8;
-		int trackY = y + height - 7;
-		graphics.fill(trackLeft, trackY, trackRight, trackY + 3, UiTheme.SLIDER_TRACK);
+		boolean hovered = isHoveredOrFocused();
+		UiDraw.roundedVerticalGradient(
+				graphics,
+				x,
+				y,
+				width,
+				height,
+				8,
+				hovered ? UiTheme.BUTTON_HOVER_TOP : UiTheme.BUTTON_TOP,
+				hovered ? UiTheme.BUTTON_HOVER_BOTTOM : UiTheme.BUTTON_BOTTOM
+		);
+		UiDraw.roundedOutline(graphics, x, y, width, height, 8, 1,
+				hovered ? UiTheme.ACCENT_BRIGHT : UiTheme.BORDER);
+		String label = font.plainSubstrByWidth(getMessage().getString(), Math.max(1, width - 20));
+		graphics.centeredText(font, label, x + width / 2, y + 3, UiTheme.TEXT);
+		int trackLeft = x + 10;
+		int trackRight = x + width - 10;
+		int trackY = y + height - 8;
+		UiDraw.roundedRect(graphics, trackLeft, trackY, Math.max(0, trackRight - trackLeft), 4, 2, UiTheme.SLIDER_TRACK);
 		int fillX = trackLeft + (int) (value * (trackRight - trackLeft));
-		graphics.fill(trackLeft, trackY, fillX, trackY + 3, UiTheme.ACCENT);
-		int handleX = x + (int) (value * (width - 8));
-		graphics.fill(handleX, y + height - 11, handleX + 8, y + height - 1, UiTheme.ACCENT_BRIGHT);
+		UiDraw.roundedRect(graphics, trackLeft, trackY, Math.max(0, fillX - trackLeft), 4, 2, UiTheme.ACCENT);
+		int handleX = fillX - 5;
+		handleX = Math.max(x + 3, Math.min(handleX, x + width - 13));
+		UiDraw.roundedRect(graphics, handleX, y + height - 13, 10, 10, 4, UiTheme.ACCENT_BRIGHT);
+		UiDraw.roundedOutline(graphics, handleX, y + height - 13, 10, 10, 4, 1, UiTheme.HIGHLIGHT);
 		handleCursor(graphics);
 	}
 

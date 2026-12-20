@@ -255,17 +255,68 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		graphics.fill(0, 0, width, height, UiTheme.BACKDROP);
-		graphics.fill(windowX + 4, windowY + 5, windowX + windowWidth + 4, windowY + windowHeight + 5, UiTheme.SHADOW);
-		graphics.fill(windowX, windowY, windowX + windowWidth, windowY + windowHeight, UiTheme.WINDOW);
-		graphics.outline(windowX, windowY, windowX + windowWidth, windowY + windowHeight, UiTheme.BORDER);
-		graphics.fill(windowX, windowY, windowX + sidebarWidth, windowY + windowHeight, UiTheme.SIDEBAR);
-		graphics.fill(windowX, windowY, windowX + windowWidth, windowY + 56, UiTheme.HEADER);
-		graphics.fill(windowX, windowY + 55, windowX + windowWidth, windowY + 56, UiTheme.BORDER);
-		graphics.fill(windowX + sidebarWidth, windowY + 56, windowX + sidebarWidth + 1, footerY - 8, UiTheme.BORDER);
-		graphics.fill(windowX, footerY - 8, windowX + windowWidth, footerY - 7, UiTheme.BORDER);
-		graphics.fill(windowX + 14, windowY + 14, windowX + 46, windowY + 46, UiTheme.ACCENT);
-		graphics.outline(windowX + 14, windowY + 14, windowX + 46, windowY + 46, UiTheme.ACCENT_BRIGHT);
+		UiDraw.verticalGradient(graphics, 0, 0, width, height, UiTheme.BACKDROP_TOP, UiTheme.BACKDROP_BOTTOM);
+		for (int gridX = 0; gridX < width; gridX += 48) {
+			graphics.fill(gridX, 0, gridX + 1, height, UiTheme.GRID);
+		}
+		for (int gridY = 0; gridY < height; gridY += 48) {
+			graphics.fill(0, gridY, width, gridY + 1, UiTheme.GRID);
+		}
+		UiDraw.roundedRect(
+				graphics,
+				windowX + 5,
+				windowY + 7,
+				windowWidth,
+				windowHeight,
+				16,
+				UiTheme.SHADOW
+		);
+		UiDraw.roundedVerticalGradient(
+				graphics,
+				windowX,
+				windowY,
+				windowWidth,
+				windowHeight,
+				14,
+				UiTheme.WINDOW_TOP,
+				UiTheme.WINDOW_BOTTOM
+		);
+		UiDraw.roundedRect(
+				graphics,
+				windowX + 6,
+				windowY + 62,
+				Math.max(0, sidebarWidth - 12),
+				Math.max(0, windowHeight - 70),
+				10,
+				UiTheme.SIDEBAR
+		);
+		UiDraw.roundedVerticalGradient(
+				graphics,
+				windowX,
+				windowY,
+				windowWidth,
+				60,
+				14,
+				UiTheme.HEADER_TOP,
+				UiTheme.HEADER_BOTTOM
+		);
+		graphics.fill(windowX, windowY + 46, windowX + windowWidth, windowY + 60, UiTheme.HEADER_BOTTOM);
+		graphics.fill(windowX + 14, windowY, windowX + windowWidth - 14, windowY + 1, UiTheme.ACCENT);
+		graphics.fill(windowX + 12, windowY + 55, windowX + windowWidth - 12, windowY + 56, UiTheme.BORDER);
+		graphics.fill(windowX + sidebarWidth, windowY + 62, windowX + sidebarWidth + 1, footerY - 8, UiTheme.BORDER);
+		graphics.fill(windowX + 12, footerY - 8, windowX + windowWidth - 12, footerY - 7, UiTheme.BORDER);
+		UiDraw.roundedOutline(graphics, windowX, windowY, windowWidth, windowHeight, 14, 1, UiTheme.BORDER);
+		UiDraw.roundedVerticalGradient(
+				graphics,
+				windowX + 14,
+				windowY + 14,
+				32,
+				32,
+				10,
+				UiTheme.ACCENT_BRIGHT,
+				UiTheme.ACCENT
+		);
+		UiDraw.roundedOutline(graphics, windowX + 14, windowY + 14, 32, 32, 10, 1, UiTheme.ACCENT_BRIGHT);
 	}
 
 	@Override
@@ -293,15 +344,26 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void drawCards(GuiGraphicsExtractor graphics) {
 		for (Card card : cards) {
-			graphics.fill(card.x + 2, card.y + 3, card.x + card.width + 2, card.y + card.height + 3, UiTheme.SHADOW);
-			graphics.fill(card.x, card.y, card.x + card.width, card.y + card.height, UiTheme.CARD);
-			graphics.outline(card.x, card.y, card.x + card.width, card.y + card.height, UiTheme.BORDER);
-			graphics.fill(card.x, card.y, card.x + 3, card.y + card.height, UiTheme.ACCENT);
+			UiDraw.roundedRect(graphics, card.x + 2, card.y + 4, card.width, card.height, 12, UiTheme.SHADOW);
+			UiDraw.roundedVerticalGradient(
+					graphics,
+					card.x,
+					card.y,
+					card.width,
+					card.height,
+					12,
+					UiTheme.CARD_TOP,
+					UiTheme.CARD_BOTTOM
+			);
+			UiDraw.roundedOutline(graphics, card.x, card.y, card.width, card.height, 12, 1, UiTheme.BORDER);
+			UiDraw.roundedRect(graphics, card.x + 10, card.y + 9, 3, 15, 2, UiTheme.ACCENT);
+			graphics.fill(card.x + 10, card.y + CARD_HEADER - 6, card.x + card.width - 10,
+					card.y + CARD_HEADER - 5, UiTheme.BORDER);
 			String title = font.plainSubstrByWidth(
 					Component.translatable(card.titleKey).getString(),
-					Math.max(1, card.width - 24)
+					Math.max(1, card.width - 34)
 			);
-			graphics.text(font, title, card.x + 12, card.y + 9, UiTheme.ACCENT_BRIGHT);
+			graphics.text(font, title, card.x + 20, card.y + 9, UiTheme.ACCENT_BRIGHT);
 		}
 	}
 
@@ -337,17 +399,20 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		Component hint = Component.translatable("menu.shaderzen.scroll_hint");
 		int hintWidth = maxScrollOffset() > 0 ? font.width(hint) + 8 : 0;
+		int textX = contentX + 10;
+		int textWidth = Math.max(1, contentWidth - 10);
+		UiDraw.roundedRect(graphics, contentX, contentTop + 2, 3, 24, 2, UiTheme.ACCENT);
 		graphics.text(
 				font,
-				font.plainSubstrByWidth(heading.getString(), Math.max(1, contentWidth)),
-				contentX,
+				font.plainSubstrByWidth(heading.getString(), textWidth),
+				textX,
 				contentTop,
 				UiTheme.TEXT
 		);
 		graphics.text(
 				font,
-				font.plainSubstrByWidth(description.getString(), Math.max(1, contentWidth - hintWidth)),
-				contentX,
+				font.plainSubstrByWidth(description.getString(), Math.max(1, textWidth - hintWidth)),
+				textX,
 				contentTop + 14,
 				UiTheme.MUTED
 		);
@@ -380,13 +445,15 @@ public final class ShaderZenMenuScreen extends Screen {
 					activeCount,
 					Long.bitCount(CheatController.ENABLED_FEATURES)
 				);
-			int statusWidth = font.width(status) + 16;
+			int statusWidth = font.width(status) + 26;
 			int statusX = windowX + windowWidth - statusWidth - 14;
-			graphics.fill(statusX, windowY + 15, statusX + statusWidth, windowY + 37,
-					activeCount > 0 ? 0xFF123B3D : UiTheme.BUTTON);
-			graphics.outline(statusX, windowY + 15, statusX + statusWidth, windowY + 37,
+			UiDraw.roundedRect(graphics, statusX, windowY + 15, statusWidth, 22, 8,
+					activeCount > 0 ? UiTheme.TOGGLE_TOP : UiTheme.BUTTON_TOP);
+			UiDraw.roundedOutline(graphics, statusX, windowY + 15, statusWidth, 22, 8, 1,
 					activeCount > 0 ? UiTheme.GREEN : UiTheme.BORDER);
-			graphics.centeredText(font, status, statusX + statusWidth / 2, windowY + 22,
+			UiDraw.roundedRect(graphics, statusX + 8, windowY + 23, 6, 6, 3,
+					activeCount > 0 ? UiTheme.GREEN : UiTheme.DIM);
+			graphics.centeredText(font, status, statusX + statusWidth / 2 + 4, windowY + 22,
 					activeCount > 0 ? UiTheme.GREEN : UiTheme.MUTED);
 		}
 		if (windowWidth > 560) {
@@ -408,16 +475,19 @@ public final class ShaderZenMenuScreen extends Screen {
 		int x = contentX + contentWidth + 4;
 		int y = viewportTop();
 		int height = viewportHeight();
-		graphics.fill(x, y, x + 3, y + height, UiTheme.SLIDER_TRACK);
+		UiDraw.roundedRect(graphics, x, y, 3, height, 2, UiTheme.SLIDER_TRACK);
 		int thumbHeight = Math.max(12, height * viewportHeight() / Math.max(1, contentExtent));
 		int thumbY = y + (height - thumbHeight) * scrollOffset / maximum;
-		graphics.fill(x, thumbY, x + 3, thumbY + thumbHeight, UiTheme.ACCENT);
+		UiDraw.roundedRect(graphics, x, thumbY, 3, thumbHeight, 2, UiTheme.ACCENT);
 	}
 
 	private void drawStatus(GuiGraphicsExtractor graphics) {
 		if (listStatus != null) {
-			String status = font.plainSubstrByWidth(listStatus.getString(), Math.max(1, contentWidth));
-			graphics.text(font, status, contentX, footerY - 20, listStatusColor);
+			String status = font.plainSubstrByWidth(listStatus.getString(), Math.max(1, contentWidth - 16));
+			int statusWidth = Math.min(contentWidth, font.width(status) + 12);
+			UiDraw.roundedRect(graphics, contentX, footerY - 25, statusWidth, 18, 7, UiTheme.BUTTON_TOP);
+			UiDraw.roundedOutline(graphics, contentX, footerY - 25, statusWidth, 18, 7, 1, UiTheme.BORDER);
+			graphics.text(font, status, contentX + 6, footerY - 20, listStatusColor);
 		}
 	}
 
@@ -866,7 +936,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int editorWidth = Math.max(1, contentWidth - 24);
 		int searchY = cardY + CARD_HEADER;
 		String query = espSearch(entity);
-		espTargetSearchEditor = new EditBox(
+		espTargetSearchEditor = new UiEditBox(
 				font,
 				editorX,
 				searchY,
@@ -1003,7 +1073,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int color = entity ? config.entityEspColor() : config.blockEspColor();
 		int buttonWidth = Math.max(40, Math.min(72, width / 3));
 		int editorWidth = Math.max(1, width - buttonWidth - 6);
-		EditBox editor = new EditBox(
+		EditBox editor = new UiEditBox(
 				font,
 				x,
 				rowY(cardY, 3),
@@ -1148,7 +1218,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private EditBox createRecipeEditor(int x, int y, int width) {
-		EditBox editor = new EditBox(
+		EditBox editor = new UiEditBox(
 				font,
 				x,
 				y,
@@ -1165,7 +1235,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	}
 
 	private EditBox createBlockListEditor(int x, int y, int width) {
-		EditBox editor = new EditBox(
+		EditBox editor = new UiEditBox(
 				font,
 				x,
 				y,

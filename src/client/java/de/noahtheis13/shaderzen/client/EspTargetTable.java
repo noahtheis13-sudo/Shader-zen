@@ -54,20 +54,21 @@ final class EspTargetTable extends AbstractWidget {
 		if (width <= 0 || height <= 0) {
 			return;
 		}
-		graphics.fill(x, y, x + width, y + height, UiTheme.SLIDER_TRACK);
-		graphics.outline(x, y, x + width, y + height, UiTheme.BORDER);
+		UiDraw.roundedVerticalGradient(graphics, x, y, width, height, 10,
+				UiTheme.INPUT_TOP, UiTheme.INPUT_BOTTOM);
 		int actionWidth = actionWidth(width);
 		int nameWidth = (width - actionWidth) * 2 / 5;
 		int idX = x + nameWidth;
 		int actionX = x + width - actionWidth;
-		graphics.fill(x, y, x + width, y + Math.min(HEADER_HEIGHT, height), UiTheme.BUTTON);
-		drawTranslatedText(graphics, "menu.shaderzen.esp_table_name", x + 6, y + 6, nameWidth - 12, UiTheme.MUTED);
+		UiDraw.roundedRect(graphics, x, y, width, Math.min(HEADER_HEIGHT, height), 8, UiTheme.BUTTON_TOP);
+		graphics.fill(x, y + Math.min(10, height), x + width, y + Math.min(HEADER_HEIGHT, height), UiTheme.BUTTON_TOP);
+		drawTranslatedText(graphics, "menu.shaderzen.esp_table_name", x + 8, y + 6, nameWidth - 14, UiTheme.MUTED);
 		drawTranslatedText(graphics, "menu.shaderzen.esp_table_id", idX + 6, y + 6,
 				actionX - idX - 12, UiTheme.MUTED);
 		drawTranslatedText(graphics, "menu.shaderzen.esp_table_action", actionX + 6, y + 6,
 				actionWidth - 12, UiTheme.MUTED);
-		graphics.fill(idX - 3, y, idX - 2, y + height, UiTheme.BORDER);
-		graphics.fill(actionX - 3, y, actionX - 2, y + height, UiTheme.BORDER);
+		graphics.fill(idX - 3, y + HEADER_HEIGHT, idX - 2, y + height - 4, UiTheme.BORDER);
+		graphics.fill(actionX - 3, y + HEADER_HEIGHT, actionX - 2, y + height - 4, UiTheme.BORDER);
 
 		List<String> selected = selectedIds.get();
 		int rows = visibleRows(height);
@@ -81,26 +82,41 @@ final class EspTargetTable extends AbstractWidget {
 			int rowY = y + HEADER_HEIGHT + row * ROW_HEIGHT;
 			boolean isSelected = selected.contains(entry.id());
 			boolean hovered = mouseX >= x && mouseX < x + width && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
-			int background = isSelected ? 0xFF123B3D : hovered ? UiTheme.BUTTON_HOVER : UiTheme.BUTTON;
-			graphics.fill(x + 1, rowY, x + width - 1, rowY + ROW_HEIGHT, background);
-			graphics.fill(x + 1, rowY + ROW_HEIGHT - 1, x + width - 1, rowY + ROW_HEIGHT, UiTheme.BORDER);
+			UiDraw.roundedVerticalGradient(
+					graphics,
+					x + 4,
+					rowY + 2,
+					width - 8,
+					ROW_HEIGHT - 4,
+					6,
+					isSelected ? UiTheme.TOGGLE_TOP : hovered ? UiTheme.BUTTON_HOVER_TOP : UiTheme.BUTTON_TOP,
+					isSelected ? UiTheme.TOGGLE_BOTTOM : hovered ? UiTheme.BUTTON_HOVER_BOTTOM : UiTheme.BUTTON_BOTTOM
+			);
+			if (isSelected) {
+				UiDraw.roundedRect(graphics, x + 4, rowY + 7, 3, ROW_HEIGHT - 14, 2, UiTheme.GREEN);
+			}
 			int textY = rowY + (ROW_HEIGHT - font.lineHeight) / 2;
-			drawText(graphics, entry.name(), x + 6, textY, nameWidth - 12,
+			drawText(graphics, entry.name(), x + 12, textY, nameWidth - 18,
 					isSelected ? UiTheme.GREEN : UiTheme.TEXT);
 			drawText(graphics, entry.id(), idX + 6, textY, actionX - idX - 12, UiTheme.MUTED);
+			UiDraw.roundedRect(graphics, actionX + 4, rowY + 6, actionWidth - 8, 18, 7,
+					isSelected ? UiTheme.TOGGLE_BOTTOM : 0x208B5CF6);
+			UiDraw.roundedOutline(graphics, actionX + 4, rowY + 6, actionWidth - 8, 18, 7, 1,
+					isSelected ? UiTheme.GREEN : UiTheme.ACCENT);
 			drawTranslatedText(graphics,
 					isSelected ? "menu.shaderzen.esp_remove_short" : "menu.shaderzen.esp_add_short",
-					actionX + 6,
+					actionX + 10,
 					textY,
-					actionWidth - 12,
+					actionWidth - 20,
 					isSelected ? UiTheme.GREEN : UiTheme.ACCENT_BRIGHT
 			);
 		}
 		if (filteredEntries.isEmpty() && height > HEADER_HEIGHT) {
-			drawTranslatedText(graphics, "menu.shaderzen.esp_no_results", x + 8, y + HEADER_HEIGHT + 8,
-					width - 16, UiTheme.MUTED);
+			drawTranslatedText(graphics, "menu.shaderzen.esp_no_results", x + 10, y + HEADER_HEIGHT + 10,
+					width - 20, UiTheme.MUTED);
 		}
 		drawScrollBar(graphics, x, y, width, height, rows);
+		UiDraw.roundedOutline(graphics, x, y, width, height, 10, 1, UiTheme.BORDER);
 	}
 
 	private void drawScrollBar(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int rows) {
@@ -112,8 +128,8 @@ final class EspTargetTable extends AbstractWidget {
 		int trackHeight = Math.max(0, height - HEADER_HEIGHT);
 		int thumbHeight = Math.max(12, trackHeight * rows / filteredEntries.size());
 		int thumbY = trackY + (trackHeight - thumbHeight) * scrollOffset / maximum;
-		graphics.fill(x + width - 3, trackY, x + width, trackY + trackHeight, UiTheme.BORDER);
-		graphics.fill(x + width - 3, thumbY, x + width, thumbY + thumbHeight, UiTheme.ACCENT);
+		UiDraw.roundedRect(graphics, x + width - 3, trackY, 3, trackHeight, 2, UiTheme.BORDER);
+		UiDraw.roundedRect(graphics, x + width - 3, thumbY, 3, thumbHeight, 2, UiTheme.ACCENT);
 	}
 
 	private void drawTranslatedText(GuiGraphicsExtractor graphics, String key, int x, int y, int width, int color) {
