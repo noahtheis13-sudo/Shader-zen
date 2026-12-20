@@ -145,6 +145,13 @@ tasks.register('serverAutomationSmokeTest', JavaExec) {
 	mainClass = 'de.noahtheis13.shaderzen.client.ServerAutomationSmoke'
 }
 
+tasks.register('autoCritServerMixinSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.AutoCritServerMixinSmoke'
+}
+
 tasks.register('hitboxStateSmokeTest', JavaExec) {
 	group = 'verification'
 	dependsOn tasks.named('testClasses')
@@ -158,7 +165,7 @@ tasks.named('check') {
 			tasks.named('aimAssistMathSmokeTest'), tasks.named('fakeLagSmokeTest'),
 			tasks.named('clientActivitySmokeTest'), tasks.named('menuInputSmokeTest'), tasks.named('espMathSmokeTest'),
 			tasks.named('inventorySmokeTest'), tasks.named('serverAutomationSmokeTest'),
-			tasks.named('hitboxStateSmokeTest')
+			tasks.named('autoCritServerMixinSmokeTest'), tasks.named('hitboxStateSmokeTest')
 }
 
 tasks.named('test') {

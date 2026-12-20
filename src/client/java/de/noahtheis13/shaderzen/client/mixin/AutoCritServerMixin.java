@@ -1,27 +1,29 @@
 package de.noahtheis13.shaderzen.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.noahtheis13.shaderzen.client.AutoCritState;
-import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class AutoCritServerMixin {
-	@Shadow
-	public ServerPlayer player;
-
-	@Inject(method = "handleAttack", at = @At("HEAD"))
-	private void shaderzen$beginAutoCrit(ServerboundAttackPacket packet, CallbackInfo callback) {
+	@WrapOperation(
+			method = "handleAttack",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/server/level/ServerPlayer;attack(Lnet/minecraft/world/entity/Entity;)V"
+			)
+	)
+	private void shaderzen$attackWithAutoCrit(ServerPlayer player, Entity target, Operation<Void> original) {
 		AutoCritState.beginServerAttack(player);
-	}
-
-	@Inject(method = "handleAttack", at = @At("RETURN"))
-	private void shaderzen$finishAutoCrit(ServerboundAttackPacket packet, CallbackInfo callback) {
-		AutoCritState.finishServerAttack(player);
+		try {
+			original.call(player, target);
+		} finally {
+			AutoCritState.finishServerAttack(player);
+		}
 	}
 }
