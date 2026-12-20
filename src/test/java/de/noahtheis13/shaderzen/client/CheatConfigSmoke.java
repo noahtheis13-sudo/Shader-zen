@@ -311,6 +311,22 @@ public final class CheatConfigSmoke {
 			require(emptyEsp.entityEspColor() == previousColor, "Invalid color preserves previous value");
 
 			Files.writeString(file, "{}");
+			CheatConfig manualEsp = new CheatConfig(file, 4);
+			require(manualEsp.addBlockEspBlock(" minecraft:chest "), "Add chest through generic Block ESP");
+			require(manualEsp.addBlockEspBlock("example:custom_block"), "Add custom block identifier");
+			require(manualEsp.addEntityEspEntity("example:custom_entity"), "Add custom entity identifier");
+			CheatConfig manualEspReloaded = new CheatConfig(file, 4);
+			require(manualEspReloaded.blockEspBlockIds().equals(
+						List.of("minecraft:chest", "example:custom_block")), "Persist multiple manual block IDs");
+			require(manualEspReloaded.entityEspEntityIds().equals(List.of("example:custom_entity")),
+					"Persist manual entity ID");
+			require(manualEspReloaded.removeBlockEspBlock("minecraft:chest"), "Remove manual block ID");
+			require(manualEspReloaded.removeEntityEspEntity("example:custom_entity"), "Remove manual entity ID");
+			require(manualEspReloaded.blockEspBlockIds().equals(List.of("example:custom_block")),
+					"Independent manual block removal");
+			require(manualEspReloaded.entityEspEntityIds().isEmpty(), "Independent manual entity removal");
+
+			Files.writeString(file, "{}");
 			CheatConfig freecam = new CheatConfig(file, 4);
 			requireDefaults(freecam);
 			freecam.setFreecamSpeed(24);

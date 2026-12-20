@@ -98,7 +98,30 @@ public final class MenuInputSmoke {
 		rejectRgb("+FFFFF");
 		rejectRgb("1234567");
 		rejectRgb(null);
+		require(CheatConfig.normalizeIdentifier(" example:custom_block ").equals("example:custom_block"),
+				"Normalize custom ESP identifier");
+		require(ShaderZenMenuScreen.espTargetStatusKey(true, true).equals("menu.shaderzen.esp_added"),
+				"Manual ESP add status");
+		require(ShaderZenMenuScreen.espTargetStatusKey(true, false).equals("menu.shaderzen.esp_duplicate"),
+				"Duplicate manual ESP status");
+		require(ShaderZenMenuScreen.espTargetStatusKey(false, true).equals("menu.shaderzen.esp_removed"),
+				"Manual ESP remove status");
+		require(ShaderZenMenuScreen.espTargetStatusKey(false, false).equals("menu.shaderzen.esp_not_present"),
+				"Missing manual ESP status");
+		rejectIdentifier(null);
+		rejectIdentifier(" ");
+		rejectIdentifier("not a valid id");
 		System.out.println("Menu input smoke test passed.");
+	}
+
+	private static void rejectIdentifier(String value) {
+		boolean rejected = false;
+		try {
+			CheatConfig.normalizeIdentifier(value);
+		} catch (IllegalArgumentException exception) {
+			rejected = true;
+		}
+		require(rejected, "Reject invalid ESP identifier: " + value);
 	}
 
 	private static void rejectRgb(String value) {

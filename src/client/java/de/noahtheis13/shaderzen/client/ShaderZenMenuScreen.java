@@ -61,6 +61,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private int returnScroll;
 	private EditBox entityEspColorEditor;
 	private EditBox blockEspColorEditor;
+	private EditBox espTargetIdEditor;
 	private EditBox espTargetSearchEditor;
 	private EspTargetTable espTargetTable;
 	private Boolean espTargetEntity;
@@ -133,6 +134,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		registerFeatureCatalog();
 		entityEspColorEditor = null;
 		blockEspColorEditor = null;
+		espTargetIdEditor = null;
 		espTargetSearchEditor = null;
 		espTargetTable = null;
 		blockListEditor = null;
@@ -562,6 +564,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private boolean isEditing() {
 		return isFocused(entityEspColorEditor)
 				|| isFocused(blockEspColorEditor)
+				|| isFocused(espTargetIdEditor)
 				|| isFocused(espTargetSearchEditor)
 				|| isFocused(blockListEditor)
 				|| isFocused(recipeEditor)
@@ -1283,12 +1286,35 @@ public final class ShaderZenMenuScreen extends Screen {
 		addContentButton(contentX + contentWidth - clearWidth, y, clearWidth, "menu.shaderzen.esp_clear",
 				UiButton.Style.GHOST, () -> clearEspTargets(entity));
 		int cardY = y + ROW_HEIGHT + ROW_GAP;
-		int cardHeight = Math.max(140, viewportBottom() - cardY);
+		int cardHeight = Math.max(180, viewportBottom() - cardY);
 		addCardWithHeight(contentX, cardY, contentWidth, cardHeight,
 				entity ? "menu.shaderzen.esp_entity_targets" : "menu.shaderzen.esp_block_targets");
 		int editorX = contentX + 12;
 		int editorWidth = Math.max(1, contentWidth - 24);
-		int searchY = cardY + CARD_HEADER;
+		int manualY = cardY + CARD_HEADER;
+		int actionWidth = Math.max(1, Math.min(110, (editorWidth - ROW_GAP * 2) / 3));
+		int manualEditorWidth = Math.max(1, editorWidth - actionWidth * 2 - ROW_GAP * 2);
+		espTargetIdEditor = new UiEditBox(
+				font,
+				editorX,
+				manualY,
+				manualEditorWidth,
+				ROW_HEIGHT,
+				Component.translatable("menu.shaderzen.esp_id_editor")
+		);
+		espTargetIdEditor.setMaxLength(32767);
+		espTargetIdEditor.setHint(Component.translatable(entity
+				? "menu.shaderzen.esp_id_entity_hint"
+				: "menu.shaderzen.esp_id_block_hint"));
+		espTargetIdEditor.setTextColor(UiTheme.TEXT);
+		addContentWidget(espTargetIdEditor);
+		int removeX = editorX + editorWidth - actionWidth;
+		int addX = removeX - actionWidth - ROW_GAP;
+		addContentButton(addX, manualY, actionWidth, "menu.shaderzen.esp_add_short",
+				UiButton.Style.PRIMARY, () -> updateManualEspTarget(entity, true));
+		addContentButton(removeX, manualY, actionWidth, "menu.shaderzen.esp_remove_short",
+				UiButton.Style.GHOST, () -> updateManualEspTarget(entity, false));
+		int searchY = manualY + ROW_HEIGHT + ROW_GAP;
 		String query = espSearch(entity);
 		espTargetSearchEditor = new UiEditBox(
 				font,
@@ -1307,7 +1333,10 @@ public final class ShaderZenMenuScreen extends Screen {
 		espTargetSearchEditor.setValue(query);
 		espTargetSearchEditor.setTextColor(UiTheme.TEXT);
 		int tableY = searchY + ROW_HEIGHT + ROW_GAP;
-		int tableHeight = Math.max(ROW_HEIGHT, cardHeight - (tableY - cardY) - 8);
+		int tableHeight = Math.max(
+				EspTargetTable.HEADER_HEIGHT + EspTargetTable.ROW_HEIGHT,
+				cardHeight - (tableY - cardY) - 8
+		);
 		EspTargetTable table = new EspTargetTable(
 				font,
 				editorX,
@@ -1387,15 +1416,36 @@ public final class ShaderZenMenuScreen extends Screen {
 		listStatusColor = UiTheme.GREEN;
 	}
 
+	private void updateManualEspTarget(boolean entity, boolean add) {
+		try {
+			String identifier = CheatConfig.normalizeIdentifier(espTargetIdEditor.getValue());
+			boolean changed = add
+					? (entity ? config.addEntityEspEntity(identifier) : config.addBlockEspBlock(identifier))
+					: (entity ? config.removeEntityEspEntity(identifier) : config.removeBlockEspBlock(identifier));
+			setEspStatus(espTargetStatusKey(add, changed), Identifier.parse(identifier),
+					changed ? UiTheme.GREEN : UiTheme.MUTED);
+			if (changed) {
+				rebuildWidgets();
+			}
+		} catch (IllegalArgumentException exception) {
+			setEspStatus("menu.shaderzen.esp_id_invalid", null, UiTheme.RED);
+		}
+	}
+
 	private void toggleEspTarget(boolean entity, String identifier) {
 		boolean remove = (entity ? config.entityEspEntityIds() : config.blockEspBlockIds()).contains(identifier);
 		boolean changed = remove
 				? (entity ? config.removeEntityEspEntity(identifier) : config.removeBlockEspBlock(identifier))
 				: (entity ? config.addEntityEspEntity(identifier) : config.addBlockEspBlock(identifier));
-		String key = remove
-				? (changed ? "menu.shaderzen.esp_removed" : "menu.shaderzen.esp_not_present")
-				: (changed ? "menu.shaderzen.esp_added" : "menu.shaderzen.esp_duplicate");
-		setEspStatus(key, Identifier.parse(identifier), changed ? UiTheme.GREEN : UiTheme.MUTED);
+		setEspStatus(espTargetStatusKey(!remove, changed), Identifier.parse(identifier),
+				changed ? UiTheme.GREEN : UiTheme.MUTED);
+	}
+
+	static String espTargetStatusKey(boolean add, boolean changed) {
+		if (add) {
+			return changed ? "menu.shaderzen.esp_added" : "menu.shaderzen.esp_duplicate";
+		}
+		return changed ? "menu.shaderzen.esp_removed" : "menu.shaderzen.esp_not_present";
 	}
 
 	private void addColorPalette(int x, int cardY, int row, boolean entity, int width) {

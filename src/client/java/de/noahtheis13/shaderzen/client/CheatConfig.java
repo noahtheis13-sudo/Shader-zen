@@ -1024,7 +1024,7 @@ public final class CheatConfig {
 		return List.copyOf(new LinkedHashSet<>(identifiers));
 	}
 
-	private static String normalizeIdentifier(String value) {
+	static String normalizeIdentifier(String value) {
 		if (value == null || value.isBlank()) {
 			throw new IllegalArgumentException("Identifier must not be empty");
 		}
