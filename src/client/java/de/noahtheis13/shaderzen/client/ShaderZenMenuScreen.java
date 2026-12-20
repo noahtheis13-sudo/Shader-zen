@@ -973,7 +973,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 10, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 12, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -992,6 +992,12 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 7, "freecam", NativeCheatState.FREECAM_ENABLED, controller::toggleFreecam);
 		addHudToggle(right, rightY, 8);
 		addCoordsHudToggle(right, rightY, 9);
+		addTranslatableValueAt(right, rowY(rightY, 10), columnWidth, "hud_position",
+				() -> Component.translatable(HudLayout.translationKey(config.hudPosition())),
+				() -> config.cycleHudPosition());
+		addTranslatableValueAt(right, rowY(rightY, 11), columnWidth, "coords_hud_position",
+				() -> Component.translatable(HudLayout.translationKey(config.coordsHudPosition())),
+				() -> config.cycleCoordsHudPosition());
 	}
 
 	private void buildExtrasPage() {
@@ -1630,6 +1636,31 @@ public final class ShaderZenMenuScreen extends Screen {
 				ROW_HEIGHT,
 				Component.translatable("value.shaderzen." + setting),
 				Component.literal(value.get()),
+				UiButton.Style.VALUE,
+				false,
+				() -> {
+					cycle.run();
+					rebuildWidgets();
+				}
+		));
+	}
+
+	private void addTranslatableValueAt(
+			int x,
+			int y,
+			int width,
+			String setting,
+			Supplier<Component> value,
+			Runnable cycle
+	) {
+		addContentWidget(new UiButton(
+				font,
+				x,
+				y,
+				width,
+				ROW_HEIGHT,
+				Component.translatable("value.shaderzen." + setting),
+				value.get(),
 				UiButton.Style.VALUE,
 				false,
 				() -> {

@@ -179,10 +179,22 @@ public final class CheatHud implements HudElement {
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);
 		int height = lines.size() * minecraft.font.lineHeight;
-		graphics.fill(2, 2, width + 8, height + 8, 0x80000000);
-		int y = 5;
+		int boxWidth = width + 2 * HudLayout.PADDING;
+		int boxHeight = height + 2 * HudLayout.PADDING;
+		int boxX = HudLayout.boxX(
+				config.hudPosition(),
+				minecraft.getWindow().getGuiScaledWidth(),
+				boxWidth
+		);
+		int boxY = HudLayout.boxY(
+				config.hudPosition(),
+				minecraft.getWindow().getGuiScaledHeight(),
+				boxHeight
+		);
+		graphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0x80000000);
+		int y = boxY + HudLayout.PADDING;
 		for (HudLine line : lines) {
-			graphics.text(minecraft.font, line.text(), 5, y, line.color(), true);
+			graphics.text(minecraft.font, line.text(), boxX + HudLayout.PADDING, y, line.color(), true);
 			y += minecraft.font.lineHeight;
 		}
 	}

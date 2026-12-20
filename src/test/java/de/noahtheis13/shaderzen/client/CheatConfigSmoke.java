@@ -340,6 +340,27 @@ public final class CheatConfigSmoke {
 			require(!coordsReloaded.coordsHudEnabled(), "Disable coords HUD");
 			require(!new CheatConfig(file, 4).coordsHudEnabled(), "Persist disabled coords HUD state");
 
+			Files.writeString(file, "{}");
+			CheatConfig positions = new CheatConfig(file, 4);
+			requireDefaults(positions);
+			require(positions.cycleHudPosition() == 1, "Cycle HUD position");
+			require(positions.hudPosition() == HudLayout.Corner.TOP_RIGHT, "Updated HUD position");
+			require(positions.cycleCoordsHudPosition() == 2, "Cycle coords HUD position");
+			require(positions.coordsHudPosition() == HudLayout.Corner.BOTTOM_LEFT, "Updated coords HUD position");
+			CheatConfig positionsReloaded = new CheatConfig(file, 4);
+			require(positionsReloaded.hudPosition() == HudLayout.Corner.TOP_RIGHT, "Persist HUD position");
+			require(positionsReloaded.coordsHudPosition() == HudLayout.Corner.BOTTOM_LEFT,
+					"Persist coords HUD position");
+			positionsReloaded.cycleHudPosition();
+			positionsReloaded.cycleHudPosition();
+			positionsReloaded.cycleHudPosition();
+			require(positionsReloaded.hudPosition() == HudLayout.Corner.TOP_LEFT, "Wrap HUD position");
+			Files.writeString(file, "{\"hudPosition\":99,\"coordsHudPosition\":-99}");
+			CheatConfig clampedPositions = new CheatConfig(file, 4);
+			require(clampedPositions.hudPosition() == HudLayout.Corner.BOTTOM_RIGHT, "Clamp persisted HUD position");
+			require(clampedPositions.coordsHudPosition() == HudLayout.Corner.TOP_LEFT,
+					"Clamp persisted coords HUD position");
+
 			Path protectedFile = directory.resolve("protected.json");
 			Path protectedBackup = backupPath(protectedFile);
 			CheatConfig protectedConfig = new CheatConfig(protectedFile, 4);
@@ -404,6 +425,8 @@ public final class CheatConfigSmoke {
 		require(config.autoCraftRecipe().equals("minecraft:crafting_table"), "Default AutoCraft recipe");
 		require(config.hudEnabled(), "Default HUD state");
 		require(!config.coordsHudEnabled(), "Default coords HUD state");
+		require(config.hudPosition() == HudLayout.Corner.TOP_LEFT, "Default HUD position");
+		require(config.coordsHudPosition() == HudLayout.Corner.TOP_RIGHT, "Default coords HUD position");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
 	}
 

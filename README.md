@@ -57,8 +57,8 @@ Zum Master-Toggle gehören die exakte Flag-Maske, die Player-UUID, der integrier
 | Hitbox Size | Vergrößert oder verkleinert ausschließlich die eigene Kollisionsbox um ihre horizontale Mitte und die Fußposition. **Höhe und Breite** lassen sich getrennt einstellen; alte uniforme Konfigurationen werden beim Laden auf beide Achsen übernommen. Spielermodell, sichtbare Größe und das vanilla `SCALE`-Attribut bleiben unverändert. | **Höhe und Breite jeweils 0,5×, 0,75×, 1×, 1,25×, 1,5×, 2×** |
 | Kill Aura | Greift das nächstgelegene sichtbare, nicht alliierte LivingEntity-Ziel im eingestellten Bereich an; Zuschauer werden ignoriert. Reichweite, Sichtlinie, vanilla Angriffs-Cooldowns und Piercing-Waffen werden respektiert. | **3, 4, 5, 6, 8 Blöcke; 1–20 CPS** über Slider |
 | AutoCraft | Platziert ein freigeschaltetes Zielrezept im aktuell geöffneten 2×2- oder 3×3-Crafting-Menü und verschiebt das Ergebnis ins Inventar. | **1–100 Ticks** über Slider; Rezept-ID |
-| HUD | Zeigt aktive Cheats und ihre aktuellen Werte. | an/aus |
-| Coords-HUD | Zeigt oben rechts als eigene Anzeige die Position (XYZ mit einer Nachkommastelle), die Dimension und die aktuellen FPS. Funktioniert unabhängig davon, ob Cheats aktiv sind, und wie das HUD auch im Multiplayer. | an/aus |
+| HUD | Zeigt aktive Cheats und ihre aktuellen Werte; die Position (vier Bildschirmecken) ist im Menü einstellbar. | an/aus, Position |
+| Coords-HUD | Zeigt standardmäßig oben rechts als eigene Anzeige die Position (XYZ mit einer Nachkommastelle), die Dimension und die aktuellen FPS; die Position (vier Bildschirmecken) ist getrennt einstellbar. Funktioniert unabhängig davon, ob Cheats aktiv sind, und wie das HUD auch im Multiplayer. | an/aus, Position |
 
 **Kill Aura** ist die bisherige **AutoAttack**-Funktion. Intern bleiben die Config-Schlüssel `autoAttack…` und das native Flag `AUTO_ATTACK_ENABLED` erhalten; es gibt keine zweite Angriffslogik.
 
@@ -66,7 +66,7 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
 
 ## Konfiguration
 
-**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit, die Positionsanzeige (**`coordsHudEnabled`**, standardmäßig aus), die XRay-Liste sowie die getrennten ESP-Ziellisten und -Farben über Neustarts hinweg. Die Slider speichern ihre Direktwerte als **`fakeLagTicks`**, **`autoClickCps`**, **`autoAttackCps`**, **`autoEatFoodLevel`**, **`autoGapHealth`**, **`autoTotemHealth`**, **`autoCraftIntervalTicks`**, **`entityEspRange`**, **`blockEspRange`**, **`freecamSpeed`** und **`freecamDistance`** sowie **`freecamShowPlayer`**; die alten Index-Schlüssel der anderen Slider bleiben lesbar und werden weiterhin mitgeschrieben. Beide ESP-Reichweiten beginnen bei **1000 Blöcken**; reine alte ESP-Index-Konfigurationen ohne Direktwerte werden beim Update auf 1000 migriert, während die Index-Schlüssel zur Kompatibilität weiter ausgegeben werden. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt. Beim Speichern wird zuerst eine temporäre Datei geschrieben und diese anschließend möglichst atomar über die bestehende Config verschoben; die vorherige gültige Version liegt als **`shaderzen.json.bak`** bereit. Ist die Hauptdatei defekt oder fehlt sie, wird dieses Backup geladen, erst wenn auch es unlesbar ist fallen alle Werte auf Defaults zurück. Eine ungültige Hauptdatei überschreibt kein intaktes Backup, und temporäre Dateien werden nach Fehlern aufgeräumt. Unveränderte Slider-Werte lösen keinen erneuten Schreibzugriff aus.
+**`config/shaderzen.json`** speichert alle Menüstufen, die HUD-Sichtbarkeit, die Positionsanzeige (**`coordsHudEnabled`**, standardmäßig aus), die HUD-Positionen (**`hudPosition`** und **`coordsHudPosition`**, je eine der vier Bildschirmecken; Standard oben links beziehungsweise oben rechts), die XRay-Liste sowie die getrennten ESP-Ziellisten und -Farben über Neustarts hinweg. Die Slider speichern ihre Direktwerte als **`fakeLagTicks`**, **`autoClickCps`**, **`autoAttackCps`**, **`autoEatFoodLevel`**, **`autoGapHealth`**, **`autoTotemHealth`**, **`autoCraftIntervalTicks`**, **`entityEspRange`**, **`blockEspRange`**, **`freecamSpeed`** und **`freecamDistance`** sowie **`freecamShowPlayer`**; die alten Index-Schlüssel der anderen Slider bleiben lesbar und werden weiterhin mitgeschrieben. Beide ESP-Reichweiten beginnen bei **1000 Blöcken**; reine alte ESP-Index-Konfigurationen ohne Direktwerte werden beim Update auf 1000 migriert, während die Index-Schlüssel zur Kompatibilität weiter ausgegeben werden. Aktive Cheats werden nicht gespeichert. Ungültige Indizes und Werte werden begrenzt. Beim Speichern wird zuerst eine temporäre Datei geschrieben und diese anschließend möglichst atomar über die bestehende Config verschoben; die vorherige gültige Version liegt als **`shaderzen.json.bak`** bereit. Ist die Hauptdatei defekt oder fehlt sie, wird dieses Backup geladen, erst wenn auch es unlesbar ist fallen alle Werte auf Defaults zurück. Eine ungültige Hauptdatei überschreibt kein intaktes Backup, und temporäre Dateien werden nach Fehlern aufgeräumt. Unveränderte Slider-Werte lösen keinen erneuten Schreibzugriff aus.
 
 ```json
 {
@@ -107,6 +107,8 @@ Aktive Attribut- und Flugwerte werden alle **5 Ticks** geprüft und bei Bedarf k
   "autoCraftRecipe": "minecraft:crafting_table",
   "hudEnabled": true,
   "coordsHudEnabled": false,
+  "hudPosition": 0,
+  "coordsHudPosition": 1,
   "xrayBlocks": [
     "minecraft:diamond_ore",
     "minecraft:deepslate_diamond_ore",

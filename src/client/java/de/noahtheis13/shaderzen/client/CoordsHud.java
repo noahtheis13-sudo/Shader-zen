@@ -43,12 +43,22 @@ public final class CoordsHud implements HudElement {
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line)).max().orElse(0);
 		int height = lines.size() * minecraft.font.lineHeight;
-		int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-		int left = Math.max(2, screenWidth - width - 8);
-		graphics.fill(left, 2, screenWidth - 2, height + 8, 0x80000000);
-		int y = 5;
+		int boxWidth = width + 2 * HudLayout.PADDING;
+		int boxHeight = height + 2 * HudLayout.PADDING;
+		int boxX = HudLayout.boxX(
+				config.coordsHudPosition(),
+				minecraft.getWindow().getGuiScaledWidth(),
+				boxWidth
+		);
+		int boxY = HudLayout.boxY(
+				config.coordsHudPosition(),
+				minecraft.getWindow().getGuiScaledHeight(),
+				boxHeight
+		);
+		graphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0x80000000);
+		int y = boxY + HudLayout.PADDING;
 		for (Component line : lines) {
-			graphics.text(minecraft.font, line, left + 3, y, 0xFF55FFFF, true);
+			graphics.text(minecraft.font, line, boxX + HudLayout.PADDING, y, 0xFF55FFFF, true);
 			y += minecraft.font.lineHeight;
 		}
 	}

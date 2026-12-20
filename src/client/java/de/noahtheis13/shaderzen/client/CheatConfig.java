@@ -101,6 +101,8 @@ public final class CheatConfig {
 	private String autoCraftRecipe;
 	private boolean hudEnabled;
 	private boolean coordsHudEnabled;
+	private int hudPositionIndex;
+	private int coordsHudPositionIndex;
 	private List<String> xrayBlockIds;
 	private List<String> entityEspEntityIds;
 	private List<String> blockEspBlockIds;
@@ -496,6 +498,26 @@ public final class CheatConfig {
 		save();
 	}
 
+	public HudLayout.Corner hudPosition() {
+		return HudLayout.Corner.values()[hudPositionIndex];
+	}
+
+	public int cycleHudPosition() {
+		hudPositionIndex = (hudPositionIndex + 1) % HudLayout.Corner.values().length;
+		save();
+		return hudPositionIndex;
+	}
+
+	public HudLayout.Corner coordsHudPosition() {
+		return HudLayout.Corner.values()[coordsHudPositionIndex];
+	}
+
+	public int cycleCoordsHudPosition() {
+		coordsHudPositionIndex = (coordsHudPositionIndex + 1) % HudLayout.Corner.values().length;
+		save();
+		return coordsHudPositionIndex;
+	}
+
 	public List<String> xrayBlockIds() {
 		return xrayBlockIds;
 	}
@@ -695,6 +717,8 @@ public final class CheatConfig {
 		}
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
+		hudPositionIndex = loadedIndex(json, "hudPosition", 0, HudLayout.Corner.values().length);
+		coordsHudPositionIndex = loadedIndex(json, "coordsHudPosition", 1, HudLayout.Corner.values().length);
 		if (json.has("xrayBlocks")) {
 			List<String> identifiers = readIdentifiers(json, "xrayBlocks");
 			if (!identifiers.isEmpty()) {
@@ -749,6 +773,8 @@ public final class CheatConfig {
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		json.addProperty("hudEnabled", hudEnabled);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
+		json.addProperty("hudPosition", hudPositionIndex);
+		json.addProperty("coordsHudPosition", coordsHudPositionIndex);
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
 		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
@@ -845,6 +871,8 @@ public final class CheatConfig {
 		autoCraftRecipe = "minecraft:crafting_table";
 		hudEnabled = true;
 		coordsHudEnabled = false;
+		hudPositionIndex = 0;
+		coordsHudPositionIndex = 1;
 		xrayBlockIds = defaultXrayBlockIds();
 		entityEspEntityIds = List.of();
 		blockEspBlockIds = List.of();
