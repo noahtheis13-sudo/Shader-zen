@@ -1,0 +1,28 @@
+{
+	"required": true,
+	"package": "de.noahtheis13.shaderzen.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"XrayBlockStateMixin",
+		"NoFogMixin",
+		"FreecamCameraMixin",
+		"FreecamInputMixin",
+		"FreecamTurnMixin",
+		"FakeLagPacketMixin",
+		"AutoCritServerMixin",
+		"AutoCritVisualMixin",
+		"CombatAttackMixin",
+		"AntiHungerPlayerMixin",
+		"AntiHungerFoodDataMixin",
+		"InvMoveMixin",
+		"HitboxEntityMixin",
+		"KeyMappingAccessor",
+		"MinecraftInvoker"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

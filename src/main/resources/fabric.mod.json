@@ -1,31 +1,27 @@
 {
 	"schemaVersion": 1,
-	"id": "modid",
+	"id": "shaderzen",
 	"version": "${version}",
-	"name": "Example Mod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "RustPerf",
+	"description": "Rust/JNI cheats with multiplayer client visuals: XRay, Fullbright, configurable Freecam, No Fog, Entity ESP and Block ESP; server gameplay cheats require singleplayer (Windows x64).",
 	"authors": [
-		"Me!"
+		"noahtheis13-sudo"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/noahtheis13-sudo/Shader-zen",
+		"sources": "https://github.com/noahtheis13-sudo/Shader-zen"
 	},
 	"license": "CC0-1.0",
-	"icon": "assets/modid/icon.png",
-	"environment": "*",
+	"icon": "assets/shaderzen/icon.png",
+	"environment": "client",
 	"entrypoints": {
-		"main": [
-			"com.example.ExampleMod"
-		],
 		"client": [
-			"com.example.client.ExampleModClient"
+			"de.noahtheis13.shaderzen.client.ShaderZenClient"
 		]
 	},
 	"mixins": [
-		"modid.mixins.json",
 		{
-			"config": "modid.client.mixins.json",
+			"config": "shaderzen.client.mixins.json",
 			"environment": "client"
 		}
 	],

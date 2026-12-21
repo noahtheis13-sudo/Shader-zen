@@ -15,7 +15,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"modid" {
+		"shaderzen" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -31,7 +31,317 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+def rustTarget = providers.gradleProperty('rustTarget').orElse(
+		System.getProperty('os.name').toLowerCase().contains('windows')
+				? 'x86_64-pc-windows-msvc'
+				: 'x86_64-pc-windows-gnu'
+).get()
+def cargoTargetDir = layout.buildDirectory.dir('cargo').get().asFile
+def nativeResourcesDir = layout.buildDirectory.dir('generated/nativeResources').get().asFile
+def nativeLibrary = new File(cargoTargetDir, "${rustTarget}/release/shaderzen_native.dll")
+def nativeInputs = fileTree('native') {
+	include 'Cargo.toml'
+	include 'Cargo.lock'
+	include '.cargo/**'
+	include 'src/**'
+}
+
+tasks.register('cargoTest', Exec) {
+	group = 'verification'
+	inputs.files(nativeInputs)
+	workingDir file('native')
+	commandLine 'cargo', 'test', '--target-dir', cargoTargetDir.absolutePath
+}
+
+tasks.register('cargoBuild', Exec) {
+	dependsOn tasks.named('cargoTest')
+	inputs.files(nativeInputs)
+	outputs.file(nativeLibrary)
+	workingDir file('native')
+	commandLine 'cargo', 'build', '--release', '--target', rustTarget, '--target-dir', cargoTargetDir.absolutePath
+}
+
+tasks.register('copyNativeLibrary', Copy) {
+	dependsOn tasks.named('cargoBuild')
+	from(nativeLibrary)
+	into(new File(nativeResourcesDir, 'natives/windows-x86_64'))
+}
+
+tasks.register('jniSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses'), tasks.named('processResources')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.rust.NativeCheatStateSmoke'
+	onlyIf { System.getProperty('os.name').toLowerCase().contains('windows') }
+}
+
+tasks.register('configSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.CheatConfigSmoke'
+}
+
+tasks.register('xrayTransferSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.XrayTransferSmoke'
+}
+
+tasks.register('recipeTransferSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.RecipeTransferSmoke'
+}
+
+tasks.register('masterToggleSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.MasterToggleStateSmoke'
+}
+
+tasks.register('multiplayerPolicySmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.MultiplayerPolicySmoke'
+}
+
+tasks.register('speedControllerSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.SpeedControllerSmoke'
+}
+
+tasks.register('aimAssistMathSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.AimAssistMathSmoke'
+}
+
+tasks.register('freecamMathSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.FreecamMathSmoke'
+}
+
+tasks.register('fakeLagSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.fakelag.FakeLagStateSmoke'
+}
+
+tasks.register('clientActivitySmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.ClientActivityStateSmoke'
+}
+
+tasks.register('menuInputSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.MenuInputSmoke'
+}
+
+tasks.register('coordsHudSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.CoordsHudSmoke'
+}
+
+tasks.register('hudLayoutSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.HudLayoutSmoke'
+}
+
+tasks.register('hudSettingsSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.HudSettingsSmoke'
+}
+
+tasks.register('colorPaletteMathSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.ColorPaletteMathSmoke'
+}
+
+tasks.register('profileStoreSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.ProfileStoreSmoke'
+}
+
+tasks.register('espTargetPresetSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspTargetPresetSmoke'
+}
+
+tasks.register('espTargetTemplatesSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspTargetTemplatesSmoke'
+}
+
+tasks.register('xrayTemplatesSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.XrayTemplatesSmoke'
+}
+
+tasks.register('cheatSearchSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.CheatSearchSmoke'
+}
+
+tasks.register('espMathSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.esp.EspMathSmoke'
+}
+
+tasks.register('espTargetTableSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspTargetTableSmoke'
+}
+
+tasks.register('espTargetBulkSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspTargetBulkSmoke'
+}
+
+tasks.register('espTargetOverrideSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspTargetOverrideSmoke'
+}
+
+tasks.register('espEntityGroupSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspEntityGroupSmoke'
+}
+
+tasks.register('espBlockGroupSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspBlockGroupSmoke'
+}
+
+tasks.register('espActiveTargetsSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspActiveTargetsSmoke'
+}
+
+tasks.register('espPerformanceSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspPerformanceSmoke'
+}
+
+tasks.register('espRenderSettingsSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.EspRenderSettingsSmoke'
+}
+
+tasks.register('uiDrawSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.UiDrawSmoke'
+}
+
+tasks.register('inventorySmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.inventory.InventoryUtilsSmoke'
+}
+
+tasks.register('serverAutomationSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.ServerAutomationSmoke'
+}
+
+tasks.register('autoCritServerMixinSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.AutoCritServerMixinSmoke'
+}
+
+tasks.register('hitboxStateSmokeTest', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'de.noahtheis13.shaderzen.client.HitboxStateSmoke'
+}
+
+tasks.named('check') {
+	dependsOn tasks.named('cargoTest'), tasks.named('jniSmokeTest'), tasks.named('configSmokeTest'),
+			tasks.named('xrayTransferSmokeTest'), tasks.named('recipeTransferSmokeTest'),
+			tasks.named('masterToggleSmokeTest'),
+			tasks.named('multiplayerPolicySmokeTest'),
+			tasks.named('speedControllerSmokeTest'),
+			tasks.named('aimAssistMathSmokeTest'), tasks.named('freecamMathSmokeTest'), tasks.named('fakeLagSmokeTest'),
+			tasks.named('clientActivitySmokeTest'), tasks.named('menuInputSmokeTest'), tasks.named('cheatSearchSmokeTest'),
+			tasks.named('coordsHudSmokeTest'), tasks.named('hudLayoutSmokeTest'), tasks.named('hudSettingsSmokeTest'),
+			tasks.named('colorPaletteMathSmokeTest'),
+			tasks.named('profileStoreSmokeTest'), tasks.named('espMathSmokeTest'),
+			tasks.named('espTargetPresetSmokeTest'), tasks.named('espTargetTemplatesSmokeTest'),
+			tasks.named('xrayTemplatesSmokeTest'),
+			tasks.named('espTargetTableSmokeTest'), tasks.named('espTargetBulkSmokeTest'),
+			tasks.named('espTargetOverrideSmokeTest'), tasks.named('espEntityGroupSmokeTest'),
+			tasks.named('espBlockGroupSmokeTest'), tasks.named('espActiveTargetsSmokeTest'),
+			tasks.named('espPerformanceSmokeTest'), tasks.named('espRenderSettingsSmokeTest'),
+			tasks.named('uiDrawSmokeTest'),
+			tasks.named('inventorySmokeTest'), tasks.named('serverAutomationSmokeTest'),
+			tasks.named('autoCritServerMixinSmokeTest'), tasks.named('hitboxStateSmokeTest')
+}
+
+tasks.named('test') {
+	failOnNoDiscoveredTests = false
+}
+
 processResources {
+	dependsOn tasks.named('copyNativeLibrary')
+	from(nativeResourcesDir)
 	def version = project.version
 	inputs.property "version", version
 
