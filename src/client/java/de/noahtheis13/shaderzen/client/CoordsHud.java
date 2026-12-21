@@ -63,6 +63,12 @@ public final class CoordsHud implements HudElement {
 					formatTime(minecraft.level.getDefaultClockTime())
 			));
 		}
+		if (config.coordsHudShowDay()) {
+			lines.add(Component.translatable(
+					"hud.shaderzen.coords.day",
+					formatDay(minecraft.level.getDefaultClockTime())
+			));
+		}
 		if (config.coordsHudShowChunk()) {
 			ChunkPos chunk = ChunkPos.containing(minecraft.player.blockPosition());
 			lines.add(Component.translatable("hud.shaderzen.coords.chunk", chunk.x(), chunk.z()));
@@ -130,6 +136,10 @@ public final class CoordsHud implements HudElement {
 		long hours = (ticks / 1000L + 6L) % 24L;
 		long minutes = ticks % 1000L * 60L / 1000L;
 		return String.format(Locale.ROOT, "%02d:%02d", hours, minutes);
+	}
+
+	static long formatDay(long dayTime) {
+		return Math.floorDiv(dayTime, 24000L) + 1L;
 	}
 
 	static String formatCoordinate(double value) {

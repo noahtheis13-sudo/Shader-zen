@@ -32,9 +32,15 @@ public final class AimAssistMath {
 	}
 
 	public static boolean shouldKeepTarget(double currentAlignment, double bestAlignment) {
+		return shouldKeepTarget(currentAlignment, bestAlignment, TARGET_SWITCH_MARGIN);
+	}
+
+	public static boolean shouldKeepTarget(double currentAlignment, double bestAlignment, double targetMargin) {
 		return Double.isFinite(currentAlignment)
 				&& Double.isFinite(bestAlignment)
-				&& currentAlignment >= bestAlignment - TARGET_SWITCH_MARGIN;
+				&& Double.isFinite(targetMargin)
+				&& targetMargin >= 0.0
+				&& currentAlignment >= bestAlignment - targetMargin;
 	}
 
 	public static double alignment(Vec3 look, Vec3 direction) {

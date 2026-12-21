@@ -310,7 +310,7 @@ public final class ServerAutomation {
 				return;
 			}
 			resetGap(player);
-			gapCooldown = 100;
+			gapCooldown = config.autoGapCooldownTicks();
 			return;
 		}
 		if (gapCooldown > 0) {

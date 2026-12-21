@@ -549,5 +549,13 @@
 	"value.shaderzen.esp_text_background_padding": "ESP-Text-Hintergrund-Padding (px)",
 	"hud.shaderzen.coords.block_light": "Blocklicht: %s",
 	"hud.shaderzen.coords.sky_light": "Himmelslicht: %s",
+	"value.shaderzen.coords_hud_day": "Coords-Tag anzeigen",
+	"value.shaderzen.hud_sort_direction": "HUD-Sortierrichtung",
+	"menu.shaderzen.hud_sort_ascending": "Aufsteigend (A–Z)",
+	"menu.shaderzen.hud_sort_descending": "Absteigend (Z–A)",
+	"hud.shaderzen.coords.day": "Tag: %s",
+	"value.shaderzen.aim_assist_target_margin": "Aim Assist Zielbindung (%)",
+	"value.shaderzen.freecam_turn_sensitivity": "Freecam Mausempfindlichkeit",
+	"value.shaderzen.auto_gap_cooldown": "AutoGap Cooldown (Ticks)",
 	"menu.shaderzen.section.settings": "CHEAT-EINSTELLUNGEN"
 }

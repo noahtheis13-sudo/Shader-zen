@@ -52,6 +52,9 @@ public final class CheatConfig {
 	private static final int AUTO_CRAFT_RECIPE_HISTORY_LIMIT = 5;
 	public static final int AUTO_GAP_HEALTH_MIN = 1;
 	public static final int AUTO_GAP_HEALTH_MAX = 20;
+	public static final int AUTO_GAP_COOLDOWN_MIN = 20;
+	public static final int AUTO_GAP_COOLDOWN_MAX = 200;
+	public static final int AUTO_GAP_COOLDOWN_DEFAULT = 100;
 	private static final int[] AUTO_CLICK_CPS_LEVELS = {4, 8, 12, 16, 20};
 	private static final int[] FAKE_LAG_TICK_LEVELS = {5, 10, 20, 40};
 	public static final int ESP_RANGE_MIN = 1;
@@ -113,8 +116,11 @@ public final class CheatConfig {
 	private static final float[] AIM_ASSIST_STRENGTH_LEVELS = {0.02F, 0.04F, 0.07F, 0.12F, 0.18F};
 	private static final float[] AIM_ASSIST_FOV_LEVELS = {30.0F, 60.0F, 90.0F, 120.0F, 150.0F, 180.0F};
 	private static final float[] AIM_ASSIST_MAX_STEP_LEVELS = {1.0F, 2.0F, 4.0F, 6.0F, 8.0F};
+	private static final float[] AIM_ASSIST_TARGET_MARGIN_LEVELS = {0.0F, 0.04F, 0.08F, 0.12F, 0.20F};
 	private static final float[] FREECAM_SPRINT_LEVELS = {1.5F, 2.0F, 3.0F, 4.0F};
+	private static final float[] FREECAM_TURN_SENSITIVITY_LEVELS = {0.05F, 0.10F, 0.15F, 0.20F, 0.30F};
 	public static final int FREECAM_SPRINT_DEFAULT_INDEX = 1;
+	public static final int FREECAM_TURN_SENSITIVITY_DEFAULT_INDEX = 2;
 	public static final int FREECAM_SPEED_MIN = 1;
 	public static final int FREECAM_SPEED_MAX = 40;
 	public static final int FREECAM_SPEED_DEFAULT = 10;
@@ -217,11 +223,14 @@ public final class CheatConfig {
 	private int autoRespawnIntervalLevelIndex;
 	private int autoRespawnIntervalValue;
 	private int autoGapHealthValue;
+	private int autoGapCooldownValue;
 	private int aimAssistRangeLevelIndex;
 	private int aimAssistStrengthLevelIndex;
 	private int aimAssistFovLevelIndex;
 	private int aimAssistMaxStepLevelIndex;
+	private int aimAssistTargetMarginLevelIndex;
 	private int freecamSprintLevelIndex;
+	private int freecamTurnSensitivityLevelIndex;
 	private int freecamSpeedValue;
 	private int freecamDistanceValue;
 	private boolean freecamShowPlayer;
@@ -232,6 +241,7 @@ public final class CheatConfig {
 	private boolean hudShowTitleCount;
 	private boolean hudShowPanic;
 	private boolean hudSortAlphabetically;
+	private boolean hudSortDescending;
 	private boolean hudTextShadow;
 	private int hudMaxLines;
 	private int hudPadding;
@@ -242,6 +252,7 @@ public final class CheatConfig {
 	private boolean coordsHudShowDimension;
 	private boolean coordsHudShowBiome;
 	private boolean coordsHudShowTime;
+	private boolean coordsHudShowDay;
 	private boolean coordsHudShowChunk;
 	private boolean coordsHudShowBlockLight;
 	private boolean coordsHudShowSkyLight;
@@ -1283,6 +1294,20 @@ public final class CheatConfig {
 		return autoGapHealthValue;
 	}
 
+	public int autoGapCooldownTicks() {
+		return autoGapCooldownValue;
+	}
+
+	public int setAutoGapCooldownTicks(int ticks) {
+		int newValue = clampValue(ticks, AUTO_GAP_COOLDOWN_MIN, AUTO_GAP_COOLDOWN_MAX);
+		if (newValue == autoGapCooldownValue) {
+			return autoGapCooldownValue;
+		}
+		autoGapCooldownValue = newValue;
+		save();
+		return autoGapCooldownValue;
+	}
+
 	public float aimAssistRange() {
 		return AIM_ASSIST_RANGE_LEVELS[aimAssistRangeLevelIndex];
 	}
@@ -1323,6 +1348,16 @@ public final class CheatConfig {
 		return aimAssistMaxStepLevelIndex;
 	}
 
+	public float aimAssistTargetMargin() {
+		return AIM_ASSIST_TARGET_MARGIN_LEVELS[aimAssistTargetMarginLevelIndex];
+	}
+
+	public int cycleAimAssistTargetMargin() {
+		aimAssistTargetMarginLevelIndex = (aimAssistTargetMarginLevelIndex + 1) % AIM_ASSIST_TARGET_MARGIN_LEVELS.length;
+		save();
+		return aimAssistTargetMarginLevelIndex;
+	}
+
 	public float freecamSprintMultiplier() {
 		return FREECAM_SPRINT_LEVELS[freecamSprintLevelIndex];
 	}
@@ -1331,6 +1366,17 @@ public final class CheatConfig {
 		freecamSprintLevelIndex = (freecamSprintLevelIndex + 1) % FREECAM_SPRINT_LEVELS.length;
 		save();
 		return freecamSprintLevelIndex;
+	}
+
+	public float freecamTurnSensitivity() {
+		return FREECAM_TURN_SENSITIVITY_LEVELS[freecamTurnSensitivityLevelIndex];
+	}
+
+	public int cycleFreecamTurnSensitivity() {
+		freecamTurnSensitivityLevelIndex = (freecamTurnSensitivityLevelIndex + 1)
+				% FREECAM_TURN_SENSITIVITY_LEVELS.length;
+		save();
+		return freecamTurnSensitivityLevelIndex;
 	}
 
 	public int freecamSpeed() {
@@ -1373,12 +1419,14 @@ public final class CheatConfig {
 
 	public boolean resetFreecamSettings() {
 		if (freecamSprintLevelIndex == FREECAM_SPRINT_DEFAULT_INDEX
+				&& freecamTurnSensitivityLevelIndex == FREECAM_TURN_SENSITIVITY_DEFAULT_INDEX
 				&& freecamSpeedValue == FREECAM_SPEED_DEFAULT
 				&& freecamDistanceValue == FREECAM_DISTANCE_DEFAULT
 				&& freecamShowPlayer) {
 			return false;
 		}
 		freecamSprintLevelIndex = FREECAM_SPRINT_DEFAULT_INDEX;
+		freecamTurnSensitivityLevelIndex = FREECAM_TURN_SENSITIVITY_DEFAULT_INDEX;
 		freecamSpeedValue = FREECAM_SPEED_DEFAULT;
 		freecamDistanceValue = FREECAM_DISTANCE_DEFAULT;
 		freecamShowPlayer = true;
@@ -1472,6 +1520,15 @@ public final class CheatConfig {
 
 	public void toggleHudSortAlphabetically() {
 		hudSortAlphabetically = !hudSortAlphabetically;
+		save();
+	}
+
+	public boolean hudSortDescending() {
+		return hudSortDescending;
+	}
+
+	public void toggleHudSortDescending() {
+		hudSortDescending = !hudSortDescending;
 		save();
 	}
 
@@ -1589,6 +1646,15 @@ public final class CheatConfig {
 
 	public void toggleCoordsHudShowTime() {
 		coordsHudShowTime = !coordsHudShowTime;
+		save();
+	}
+
+	public boolean coordsHudShowDay() {
+		return coordsHudShowDay;
+	}
+
+	public void toggleCoordsHudShowDay() {
+		coordsHudShowDay = !coordsHudShowDay;
 		save();
 	}
 
@@ -2175,8 +2241,16 @@ public final class CheatConfig {
 		aimAssistFovLevelIndex = loadedIndex(json, "aimAssistFovLevelIndex", 2, AIM_ASSIST_FOV_LEVELS.length);
 		aimAssistMaxStepLevelIndex = loadedIndex(
 				json, "aimAssistMaxStepLevelIndex", 2, AIM_ASSIST_MAX_STEP_LEVELS.length);
+		aimAssistTargetMarginLevelIndex = loadedIndex(
+				json, "aimAssistTargetMarginLevelIndex", 2, AIM_ASSIST_TARGET_MARGIN_LEVELS.length);
 		freecamSprintLevelIndex = loadedIndex(
 				json, "freecamSprintLevelIndex", FREECAM_SPRINT_DEFAULT_INDEX, FREECAM_SPRINT_LEVELS.length);
+		freecamTurnSensitivityLevelIndex = loadedIndex(
+				json,
+				"freecamTurnSensitivityLevelIndex",
+				FREECAM_TURN_SENSITIVITY_DEFAULT_INDEX,
+				FREECAM_TURN_SENSITIVITY_LEVELS.length
+		);
 		freecamSpeedValue = loadedValue(
 				json,
 				"freecamSpeed",
@@ -2241,6 +2315,13 @@ public final class CheatConfig {
 				AUTO_GAP_HEALTH_MIN,
 				AUTO_GAP_HEALTH_MAX
 		);
+		autoGapCooldownValue = loadedValue(
+				json,
+				"autoGapCooldownTicks",
+				AUTO_GAP_COOLDOWN_DEFAULT,
+				AUTO_GAP_COOLDOWN_MIN,
+				AUTO_GAP_COOLDOWN_MAX
+		);
 		autoAttackCpsIndex = closestLevelIndex(AUTO_ATTACK_CPS_LEVELS, autoAttackCpsValue);
 		autoEatFoodLevelIndex = closestLevelIndex(AUTO_EAT_FOOD_LEVELS, autoEatFoodValue);
 		autoTotemHealthLevelIndex = closestLevelIndex(AUTO_TOTEM_HEALTH_LEVELS, autoTotemHealthValue);
@@ -2264,6 +2345,7 @@ public final class CheatConfig {
 		hudShowPanic = !json.has("hudShowPanic") || json.get("hudShowPanic").getAsBoolean();
 		hudSortAlphabetically = json.has("hudSortAlphabetically")
 				&& json.get("hudSortAlphabetically").getAsBoolean();
+		hudSortDescending = json.has("hudSortDescending") && json.get("hudSortDescending").getAsBoolean();
 		hudTextShadow = !json.has("hudTextShadow") || json.get("hudTextShadow").getAsBoolean();
 		hudMaxLines = loadedValue(json, "hudMaxLines", 0, HUD_MAX_LINES_MIN, HUD_MAX_LINES_MAX);
 		hudPadding = loadedValue(json, "hudPadding", HUD_PADDING_DEFAULT, HUD_PADDING_MIN, HUD_PADDING_MAX);
@@ -2291,6 +2373,7 @@ public final class CheatConfig {
 				|| json.get("coordsHudShowDimension").getAsBoolean();
 		coordsHudShowBiome = json.has("coordsHudShowBiome") && json.get("coordsHudShowBiome").getAsBoolean();
 		coordsHudShowTime = json.has("coordsHudShowTime") && json.get("coordsHudShowTime").getAsBoolean();
+		coordsHudShowDay = json.has("coordsHudShowDay") && json.get("coordsHudShowDay").getAsBoolean();
 		coordsHudShowChunk = json.has("coordsHudShowChunk") && json.get("coordsHudShowChunk").getAsBoolean();
 		coordsHudShowBlockLight = json.has("coordsHudShowBlockLight")
 				&& json.get("coordsHudShowBlockLight").getAsBoolean();
@@ -2440,11 +2523,14 @@ public final class CheatConfig {
 		json.addProperty("autoRespawnIntervalTicks", autoRespawnIntervalValue);
 		json.addProperty("autoRespawnIntervalLevelIndex", autoRespawnIntervalLevelIndex);
 		json.addProperty("autoGapHealth", autoGapHealthValue);
+		json.addProperty("autoGapCooldownTicks", autoGapCooldownValue);
 		json.addProperty("aimAssistRangeLevelIndex", aimAssistRangeLevelIndex);
 		json.addProperty("aimAssistStrengthLevelIndex", aimAssistStrengthLevelIndex);
 		json.addProperty("aimAssistFovLevelIndex", aimAssistFovLevelIndex);
 		json.addProperty("aimAssistMaxStepLevelIndex", aimAssistMaxStepLevelIndex);
+		json.addProperty("aimAssistTargetMarginLevelIndex", aimAssistTargetMarginLevelIndex);
 		json.addProperty("freecamSprintLevelIndex", freecamSprintLevelIndex);
+		json.addProperty("freecamTurnSensitivityLevelIndex", freecamTurnSensitivityLevelIndex);
 		json.addProperty("freecamSpeed", freecamSpeedValue);
 		json.addProperty("freecamDistance", freecamDistanceValue);
 		json.addProperty("freecamShowPlayer", freecamShowPlayer);
@@ -2455,6 +2541,7 @@ public final class CheatConfig {
 		json.addProperty("hudShowTitleCount", hudShowTitleCount);
 		json.addProperty("hudShowPanic", hudShowPanic);
 		json.addProperty("hudSortAlphabetically", hudSortAlphabetically);
+		json.addProperty("hudSortDescending", hudSortDescending);
 		json.addProperty("hudTextShadow", hudTextShadow);
 		json.addProperty("hudMaxLines", hudMaxLines);
 		json.addProperty("hudPadding", hudPadding);
@@ -2465,6 +2552,7 @@ public final class CheatConfig {
 		json.addProperty("coordsHudShowDimension", coordsHudShowDimension);
 		json.addProperty("coordsHudShowBiome", coordsHudShowBiome);
 		json.addProperty("coordsHudShowTime", coordsHudShowTime);
+		json.addProperty("coordsHudShowDay", coordsHudShowDay);
 		json.addProperty("coordsHudShowChunk", coordsHudShowChunk);
 		json.addProperty("coordsHudShowBlockLight", coordsHudShowBlockLight);
 		json.addProperty("coordsHudShowSkyLight", coordsHudShowSkyLight);
@@ -2649,11 +2737,14 @@ public final class CheatConfig {
 		autoRespawnIntervalLevelIndex = 3;
 		autoRespawnIntervalValue = AUTO_RESPAWN_INTERVAL_LEVELS[autoRespawnIntervalLevelIndex];
 		autoGapHealthValue = 8;
+		autoGapCooldownValue = AUTO_GAP_COOLDOWN_DEFAULT;
 		aimAssistRangeLevelIndex = 2;
 		aimAssistStrengthLevelIndex = 2;
 		aimAssistFovLevelIndex = 2;
 		aimAssistMaxStepLevelIndex = 2;
+		aimAssistTargetMarginLevelIndex = 2;
 		freecamSprintLevelIndex = FREECAM_SPRINT_DEFAULT_INDEX;
+		freecamTurnSensitivityLevelIndex = FREECAM_TURN_SENSITIVITY_DEFAULT_INDEX;
 		freecamSpeedValue = FREECAM_SPEED_DEFAULT;
 		freecamDistanceValue = FREECAM_DISTANCE_DEFAULT;
 		freecamShowPlayer = true;
@@ -2665,6 +2756,7 @@ public final class CheatConfig {
 		hudShowTitleCount = false;
 		hudShowPanic = true;
 		hudSortAlphabetically = false;
+		hudSortDescending = false;
 		hudTextShadow = true;
 		hudMaxLines = 0;
 		hudPadding = HUD_PADDING_DEFAULT;
@@ -2675,6 +2767,7 @@ public final class CheatConfig {
 		coordsHudShowDimension = true;
 		coordsHudShowBiome = false;
 		coordsHudShowTime = false;
+		coordsHudShowDay = false;
 		coordsHudShowChunk = false;
 		coordsHudShowBlockLight = false;
 		coordsHudShowSkyLight = false;

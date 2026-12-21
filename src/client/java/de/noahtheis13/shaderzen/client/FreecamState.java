@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class FreecamState {
-	private static final float TURN_SCALE = 0.15F;
+	private static final float DEFAULT_TURN_SCALE = 0.15F;
 	private static boolean enabled;
 	private static Vec3 previousPosition = Vec3.ZERO;
 	private static Vec3 position = Vec3.ZERO;
@@ -22,6 +22,7 @@ public final class FreecamState {
 	private static ClientLevel level;
 	private static CameraType previousCameraType;
 	private static boolean showPlayer = true;
+	private static float turnScale = DEFAULT_TURN_SCALE;
 
 	private FreecamState() {
 	}
@@ -39,6 +40,10 @@ public final class FreecamState {
 		return showPlayer;
 	}
 
+	static float turnScale() {
+		return turnScale;
+	}
+
 	public static Vec3 cameraPosition(float partialTicks) {
 		return previousPosition.lerp(position, unitInterval(partialTicks));
 	}
@@ -53,6 +58,7 @@ public final class FreecamState {
 
 	public static void configure(CheatConfig config) {
 		showPlayer = config.freecamShowPlayer();
+		turnScale = config.freecamTurnSensitivity();
 	}
 
 	public static void setEnabled(Minecraft minecraft, CheatConfig config, boolean newEnabled) {
@@ -115,8 +121,8 @@ public final class FreecamState {
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.gui == null || minecraft.gui.screen() == null) {
-			yaw = FreecamMath.wrapYaw(yaw + (float) (yawDelta * TURN_SCALE));
-			pitch = FreecamMath.clampPitch(pitch + (float) (pitchDelta * TURN_SCALE));
+			yaw = FreecamMath.wrapYaw(yaw + (float) (yawDelta * turnScale));
+			pitch = FreecamMath.clampPitch(pitch + (float) (pitchDelta * turnScale));
 		}
 		return true;
 	}
@@ -138,6 +144,7 @@ public final class FreecamState {
 		level = minecraft.level;
 		snapCamera(player);
 		showPlayer = config.freecamShowPlayer();
+		turnScale = config.freecamTurnSensitivity();
 		previousCameraType = minecraft.options.getCameraType();
 		minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		enabled = true;
@@ -155,6 +162,7 @@ public final class FreecamState {
 		yaw = 0.0F;
 		pitch = 0.0F;
 		showPlayer = true;
+		turnScale = DEFAULT_TURN_SCALE;
 	}
 
 	private static void snapCamera(LocalPlayer localPlayer) {

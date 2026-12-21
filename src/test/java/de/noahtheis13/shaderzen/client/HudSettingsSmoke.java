@@ -43,6 +43,12 @@ public final class HudSettingsSmoke {
 				&& sortedLines.get(2).text().getString().equals("alpha")
 				&& sortedLines.get(3).text().getString().equals("beta"),
 				"HUD sort is case-insensitive with deterministic tiebreaker");
+		CheatHud.sortFeatureLines(sortedLines, true, true);
+		require(sortedLines.get(0).text().getString().equals("Title"), "Descending HUD sort preserves title");
+		require(sortedLines.get(1).text().getString().equals("beta")
+				&& sortedLines.get(2).text().getString().equals("alpha")
+				&& sortedLines.get(3).text().getString().equals("Alpha"),
+				"Descending HUD sort reverses values and tiebreakers");
 		List<CheatHud.HudLine> untitledLines = new ArrayList<>();
 		untitledLines.add(new CheatHud.HudLine(Component.literal("beta"), 0));
 		untitledLines.add(new CheatHud.HudLine(Component.literal("Alpha"), 0));
@@ -57,11 +63,12 @@ public final class HudSettingsSmoke {
 			require(config.coordsHudShowDirection(), "Default coords HUD direction enabled");
 			require(config.coordsHudShowFps(), "Default coords HUD FPS enabled");
 			require(config.coordsHudShowDimension(), "Default coords HUD dimension enabled");
-			require(!config.coordsHudShowBiome() && !config.coordsHudShowTime() && !config.coordsHudShowChunk(),
-					"Default additional coords lines disabled");
+			require(!config.coordsHudShowBiome() && !config.coordsHudShowTime() && !config.coordsHudShowChunk()
+					&& !config.coordsHudShowDay(), "Default additional coords lines disabled");
 			require(!config.coordsHudShowBlockLight() && !config.coordsHudShowSkyLight(),
 					"Default coords light lines disabled");
 			require(!config.hudSortAlphabetically(), "Default HUD order is unsorted");
+			require(!config.hudSortDescending(), "Default HUD sort direction is ascending");
 			require(config.coordsHudLineSpacing() == 0, "Default coords line spacing");
 			require(config.hudShowTitle() && !config.hudShowTitleCount(), "Default HUD title without count");
 			require(config.hudShowPanic(), "Default HUD panic line enabled");
@@ -88,15 +95,18 @@ public final class HudSettingsSmoke {
 			require(!config.coordsHudShowDimension(), "Toggle coords HUD dimension off");
 			config.toggleCoordsHudShowBiome();
 			config.toggleCoordsHudShowTime();
+			config.toggleCoordsHudShowDay();
 			config.toggleCoordsHudShowChunk();
-			require(config.coordsHudShowBiome() && config.coordsHudShowTime() && config.coordsHudShowChunk(),
-					"Toggle additional coords lines on");
+			require(config.coordsHudShowBiome() && config.coordsHudShowTime() && config.coordsHudShowChunk()
+					&& config.coordsHudShowDay(), "Toggle additional coords lines on");
 			config.toggleCoordsHudShowBlockLight();
 			config.toggleCoordsHudShowSkyLight();
 			require(config.coordsHudShowBlockLight() && config.coordsHudShowSkyLight(),
 					"Toggle coords light lines on");
 			config.toggleHudSortAlphabetically();
 			require(config.hudSortAlphabetically(), "Toggle alphabetical HUD sorting");
+			config.toggleHudSortDescending();
+			require(config.hudSortDescending(), "Toggle descending HUD sorting");
 			config.toggleHudShowTitleCount();
 			require(config.hudShowTitleCount(), "Toggle HUD title count on");
 			config.toggleHudShowPanic();
@@ -149,11 +159,12 @@ public final class HudSettingsSmoke {
 			require(!reloaded.coordsHudShowDirection(), "Persist disabled coords HUD direction");
 			require(!reloaded.coordsHudShowFps(), "Persist disabled coords HUD FPS");
 			require(!reloaded.coordsHudShowDimension(), "Persist disabled coords HUD dimension");
-			require(reloaded.coordsHudShowBiome() && reloaded.coordsHudShowTime() && reloaded.coordsHudShowChunk(),
-					"Persist additional coords lines");
+			require(reloaded.coordsHudShowBiome() && reloaded.coordsHudShowTime() && reloaded.coordsHudShowChunk()
+					&& reloaded.coordsHudShowDay(), "Persist additional coords lines");
 			require(reloaded.coordsHudShowBlockLight() && reloaded.coordsHudShowSkyLight(),
 					"Persist coords light lines");
 			require(reloaded.hudSortAlphabetically(), "Persist alphabetical HUD sorting");
+			require(reloaded.hudSortDescending(), "Persist descending HUD sorting");
 			require(reloaded.coordsHudLineSpacing() == 4, "Persist coords line spacing");
 			require(reloaded.hudShowTitleCount(), "Persist HUD title count");
 			require(!reloaded.hudShowPanic(), "Persist disabled HUD panic line");
@@ -176,9 +187,10 @@ public final class HudSettingsSmoke {
 			require(exported.contains("\"coordsHudPadding\": 9"), "Export coords HUD padding");
 			require(exported.contains("\"hudMaxLines\": 7"), "Export HUD line limit");
 			for (String key : new String[] {
-				"coordsHudShowBiome", "coordsHudShowTime", "coordsHudShowChunk", "coordsHudLineSpacing",
-				"coordsHudShowBlockLight", "coordsHudShowSkyLight", "hudSortAlphabetically",
-				"hudShowTitleCount", "hudShowPanic", "hudPadding", "hudLineSpacing"
+				"coordsHudShowBiome", "coordsHudShowTime", "coordsHudShowDay", "coordsHudShowChunk",
+				"coordsHudLineSpacing", "coordsHudShowBlockLight", "coordsHudShowSkyLight",
+				"hudSortAlphabetically", "hudSortDescending", "hudShowTitleCount", "hudShowPanic",
+				"hudPadding", "hudLineSpacing"
 			}) {
 				require(exported.contains(key), "Export additional HUD key " + key);
 			}
@@ -187,11 +199,12 @@ public final class HudSettingsSmoke {
 			require(!imported.coordsHudShowDirection(), "Import coords HUD direction toggle");
 			require(!imported.coordsHudShowFps(), "Import coords HUD FPS toggle");
 			require(!imported.coordsHudShowDimension(), "Import coords HUD dimension toggle");
-			require(imported.coordsHudShowBiome() && imported.coordsHudShowTime() && imported.coordsHudShowChunk(),
-					"Import additional coords lines");
+			require(imported.coordsHudShowBiome() && imported.coordsHudShowTime() && imported.coordsHudShowChunk()
+					&& imported.coordsHudShowDay(), "Import additional coords lines");
 			require(imported.coordsHudShowBlockLight() && imported.coordsHudShowSkyLight(),
 					"Import coords light lines");
 			require(imported.hudSortAlphabetically(), "Import alphabetical HUD sorting");
+			require(imported.hudSortDescending(), "Import descending HUD sorting");
 			require(imported.coordsHudLineSpacing() == 4, "Import coords line spacing");
 			require(imported.hudShowTitleCount(), "Import HUD title count");
 			require(!imported.hudShowPanic(), "Import disabled HUD panic line");
@@ -246,11 +259,12 @@ public final class HudSettingsSmoke {
 	}
 
 	private static void requireAdditionalDefaults(CheatConfig config) {
-		require(!config.coordsHudShowBiome() && !config.coordsHudShowTime() && !config.coordsHudShowChunk(),
-				"Legacy config keeps additional coords lines disabled");
+		require(!config.coordsHudShowBiome() && !config.coordsHudShowTime() && !config.coordsHudShowChunk()
+				&& !config.coordsHudShowDay(), "Legacy config keeps additional coords lines disabled");
 		require(!config.coordsHudShowBlockLight() && !config.coordsHudShowSkyLight(),
 				"Legacy config keeps coords light lines disabled");
 		require(!config.hudSortAlphabetically(), "Legacy config keeps HUD order unsorted");
+		require(!config.hudSortDescending(), "Legacy config keeps ascending HUD sort direction");
 		require(config.coordsHudLineSpacing() == 0, "Legacy config keeps coords line spacing");
 		require(!config.hudShowTitleCount(), "Legacy config keeps HUD title without count");
 		require(config.hudShowPanic(), "Legacy config keeps HUD panic line");

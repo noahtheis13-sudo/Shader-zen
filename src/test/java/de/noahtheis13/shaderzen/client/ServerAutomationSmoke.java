@@ -2,6 +2,8 @@ package de.noahtheis13.shaderzen.client;
 
 import de.noahtheis13.shaderzen.client.inventory.InventoryUtils;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.sounds.SoundEvents;
@@ -10,7 +12,7 @@ public final class ServerAutomationSmoke {
 	private ServerAutomationSmoke() {
 	}
 
-	public static void main(String[] args) throws ReflectiveOperationException {
+	public static void main(String[] args) throws Exception {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		require(!ServerAutomation.hasFullAttackStrength(0.0F), "Reject fresh attack cooldown");
@@ -85,8 +87,49 @@ public final class ServerAutomationSmoke {
 		require(ServerAutomation.hasFoodInteractionConflict(true, false), "Block overlapping food swaps");
 		require(ServerAutomation.hasFoodInteractionConflict(false, true), "Block inventory action during item use");
 		require(ServerAutomation.hasFoodInteractionConflict(true, true), "Block combined food interaction conflict");
+		testAutoGapCooldownConfig();
 		persistentStateIncludesEveryAutomationField();
 		System.out.println("Server automation smoke test passed.");
+	}
+
+	private static void testAutoGapCooldownConfig() throws Exception {
+		Path directory = Files.createTempDirectory("shaderzen-gap-settings-test-");
+		try {
+			Path file = directory.resolve("shaderzen.json");
+			CheatConfig config = new CheatConfig(file, 4);
+			require(config.autoGapCooldownTicks() == 100, "Default AutoGap cooldown");
+			config.setAutoGapCooldownTicks(40);
+			require(config.autoGapCooldownTicks() == 40, "Set custom AutoGap cooldown");
+			long revision = config.revision();
+			config.setAutoGapCooldownTicks(40);
+			require(config.revision() == revision, "Unchanged AutoGap cooldown does not save");
+			require(config.setAutoGapCooldownTicks(0) == CheatConfig.AUTO_GAP_COOLDOWN_MIN,
+					"Clamp AutoGap cooldown setter minimum");
+			require(config.setAutoGapCooldownTicks(999) == CheatConfig.AUTO_GAP_COOLDOWN_MAX,
+					"Clamp AutoGap cooldown setter maximum");
+			config.setAutoGapCooldownTicks(40);
+			String exported = config.exportJson();
+			require(exported.contains("autoGapCooldownTicks"), "Export AutoGap cooldown");
+			CheatConfig reloaded = new CheatConfig(file, 4);
+			require(reloaded.autoGapCooldownTicks() == 40, "Persist AutoGap cooldown");
+			Files.writeString(file, "{}");
+			CheatConfig imported = new CheatConfig(file, 4);
+			require(imported.importJson(exported), "Import AutoGap cooldown");
+			require(imported.autoGapCooldownTicks() == 40, "Profile restores AutoGap cooldown");
+			Files.writeString(file, "{\"autoGapCooldownTicks\":0}");
+			require(new CheatConfig(file, 4).autoGapCooldownTicks() == CheatConfig.AUTO_GAP_COOLDOWN_MIN,
+					"Clamp persisted AutoGap cooldown minimum");
+			Files.writeString(file, "{\"autoGapCooldownTicks\":999}");
+			require(new CheatConfig(file, 4).autoGapCooldownTicks() == CheatConfig.AUTO_GAP_COOLDOWN_MAX,
+					"Clamp persisted AutoGap cooldown maximum");
+		} finally {
+			try (var paths = Files.list(directory)) {
+				for (Path path : paths.toList()) {
+					Files.deleteIfExists(path);
+				}
+			}
+			Files.deleteIfExists(directory);
+		}
 	}
 
 	private static void persistentStateIncludesEveryAutomationField() throws ReflectiveOperationException {

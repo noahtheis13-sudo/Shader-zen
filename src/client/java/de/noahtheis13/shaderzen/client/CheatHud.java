@@ -181,7 +181,7 @@ public final class CheatHud implements HudElement {
 			lines.set(0, new HudLine(titleText(config.hudShowTitleCount(), lines.size() - 1), 0xFF55FFFF));
 		}
 		if (config.hudSortAlphabetically()) {
-			sortFeatureLines(lines, config.hudShowTitle());
+			sortFeatureLines(lines, config.hudShowTitle(), config.hudSortDescending());
 		}
 		if (config.hudShowPanic()) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
@@ -232,6 +232,10 @@ public final class CheatHud implements HudElement {
 	}
 
 	static void sortFeatureLines(List<HudLine> lines, boolean hasTitle) {
+		sortFeatureLines(lines, hasTitle, false);
+	}
+
+	static void sortFeatureLines(List<HudLine> lines, boolean hasTitle, boolean descending) {
 		int start = hasTitle ? 1 : 0;
 		if (start > lines.size() || lines.size() - start < 2) {
 			return;
@@ -242,9 +246,10 @@ public final class CheatHud implements HudElement {
 					first.text().getString(),
 					second.text().getString()
 			);
-			return comparison != 0
-					? comparison
-					: first.text().getString().compareTo(second.text().getString());
+			if (comparison == 0) {
+				comparison = first.text().getString().compareTo(second.text().getString());
+			}
+			return descending ? -comparison : comparison;
 		});
 		for (int index = 0; index < sorted.size(); index++) {
 			lines.set(start + index, sorted.get(index));

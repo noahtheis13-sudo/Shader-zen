@@ -57,7 +57,10 @@ public final class FreecamMathSmoke {
 			Path file = directory.resolve("shaderzen.json");
 			CheatConfig config = new CheatConfig(file, 4);
 			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer()
-					&& config.freecamSprintMultiplier() == 2.0F, "Default Freecam settings");
+					&& config.freecamSprintMultiplier() == 2.0F && config.freecamTurnSensitivity() == 0.15F,
+					"Default Freecam settings");
+			FreecamState.configure(config);
+			require(FreecamState.turnScale() == 0.15F, "Apply default Freecam turn sensitivity");
 			long revision = config.revision();
 			require(!config.resetFreecamSettings(), "Default Freecam reset is a no-op");
 			require(config.revision() == revision, "No-op Freecam reset does not save");
@@ -66,25 +69,41 @@ public final class FreecamMathSmoke {
 			config.toggleFreecamShowPlayer();
 			require(config.cycleFreecamSprintMultiplier() == 2, "Cycle Freecam sprint multiplier");
 			require(config.freecamSprintMultiplier() == 3.0F, "Apply changed Freecam sprint multiplier");
+			require(config.cycleFreecamTurnSensitivity() == 3, "Cycle Freecam turn sensitivity");
+			FreecamState.configure(config);
+			require(config.freecamTurnSensitivity() == 0.20F && FreecamState.turnScale() == 0.20F,
+					"Apply changed Freecam turn sensitivity");
 			CheatConfig changedReload = new CheatConfig(file, 4);
 			require(changedReload.freecamSprintMultiplier() == 3.0F, "Persist Freecam sprint multiplier");
+			require(changedReload.freecamTurnSensitivity() == 0.20F, "Persist Freecam turn sensitivity");
 			require(changedReload.exportJson().contains("freecamSprintLevelIndex"), "Export Freecam sprint multiplier");
+			require(changedReload.exportJson().contains("freecamTurnSensitivityLevelIndex"),
+					"Export Freecam turn sensitivity");
 			require(!config.freecamShowPlayer(), "Disable Freecam player before reset");
 			long beforeReset = config.revision();
 			require(config.resetFreecamSettings(), "Reset changed Freecam settings");
 			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer()
-					&& config.freecamSprintMultiplier() == 2.0F, "Restore all Freecam defaults");
+					&& config.freecamSprintMultiplier() == 2.0F && config.freecamTurnSensitivity() == 0.15F,
+					"Restore all Freecam defaults");
+			FreecamState.configure(config);
+			require(FreecamState.turnScale() == 0.15F, "Reset active Freecam turn sensitivity");
 			require(config.revision() == beforeReset + 1, "Freecam reset saves exactly once");
 			CheatConfig reloaded = new CheatConfig(file, 4);
 			require(reloaded.freecamSpeed() == 10 && reloaded.freecamDistance() == 128
-					&& reloaded.freecamShowPlayer() && reloaded.freecamSprintMultiplier() == 2.0F,
-					"Persist reset Freecam settings");
+					&& reloaded.freecamShowPlayer() && reloaded.freecamSprintMultiplier() == 2.0F
+					&& reloaded.freecamTurnSensitivity() == 0.15F, "Persist reset Freecam settings");
 			Files.writeString(file, "{\"freecamSprintLevelIndex\":99}");
 			require(new CheatConfig(file, 4).freecamSprintMultiplier() == 4.0F,
 					"Clamp persisted Freecam sprint maximum");
 			Files.writeString(file, "{\"freecamSprintLevelIndex\":-1}");
 			require(new CheatConfig(file, 4).freecamSprintMultiplier() == 1.5F,
 					"Clamp persisted Freecam sprint minimum");
+			Files.writeString(file, "{\"freecamTurnSensitivityLevelIndex\":99}");
+			require(new CheatConfig(file, 4).freecamTurnSensitivity() == 0.30F,
+					"Clamp persisted Freecam turn sensitivity maximum");
+			Files.writeString(file, "{\"freecamTurnSensitivityLevelIndex\":-1}");
+			require(new CheatConfig(file, 4).freecamTurnSensitivity() == 0.05F,
+					"Clamp persisted Freecam turn sensitivity minimum");
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {

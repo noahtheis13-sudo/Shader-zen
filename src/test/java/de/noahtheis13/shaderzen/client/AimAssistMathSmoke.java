@@ -38,6 +38,12 @@ public final class AimAssistMathSmoke {
 		require(AimAssistMath.shouldKeepTarget(0.90, 0.95), "Keep similar previous target");
 		require(!AimAssistMath.shouldKeepTarget(0.80, 0.95), "Switch to clearly better target");
 		require(!AimAssistMath.shouldKeepTarget(Double.NaN, 0.95), "Reject invalid target alignment");
+		require(AimAssistMath.shouldKeepTarget(0.92, 0.95, 0.04), "Keep target within custom margin");
+		require(!AimAssistMath.shouldKeepTarget(0.92, 0.95, 0.02), "Switch target outside custom margin");
+		require(AimAssistMath.shouldKeepTarget(0.95, 0.95, 0.0), "Zero margin keeps equally aligned target");
+		require(!AimAssistMath.shouldKeepTarget(0.90, 0.95, 0.0), "Zero margin requires best alignment");
+		require(!AimAssistMath.shouldKeepTarget(0.90, 0.95, -0.01), "Reject negative target margin");
+		require(!AimAssistMath.shouldKeepTarget(0.90, 0.95, Double.NaN), "Reject non-finite target margin");
 		requireNear(AimAssistMath.stepTowards(Float.NaN, 10.0F, 1.0F, 12.0F), 0.0F,
 				"Reject non-finite current rotation");
 		requireNear(AimAssistMath.stepTowards(0.0F, Float.POSITIVE_INFINITY, 1.0F, 12.0F), 0.0F,
@@ -75,28 +81,36 @@ public final class AimAssistMathSmoke {
 		try {
 			Path file = directory.resolve("shaderzen.json");
 			CheatConfig config = new CheatConfig(file, 4);
-			require(config.aimAssistFov() == 90.0F && config.aimAssistMaxStep() == 4.0F,
-					"Default Aim Assist FOV and maximum step");
+			require(config.aimAssistFov() == 90.0F && config.aimAssistMaxStep() == 4.0F
+					&& config.aimAssistTargetMargin() == 0.08F,
+					"Default Aim Assist FOV, maximum step and target margin");
 			require(config.cycleAimAssistFov() == 3, "Cycle Aim Assist FOV");
 			require(config.cycleAimAssistMaxStep() == 3, "Cycle Aim Assist maximum step");
-			require(config.aimAssistFov() == 120.0F && config.aimAssistMaxStep() == 6.0F,
-					"Apply changed Aim Assist FOV and maximum step");
+			require(config.cycleAimAssistTargetMargin() == 3, "Cycle Aim Assist target margin");
+			require(config.aimAssistFov() == 120.0F && config.aimAssistMaxStep() == 6.0F
+					&& config.aimAssistTargetMargin() == 0.12F,
+					"Apply changed Aim Assist FOV, maximum step and target margin");
 			String exported = config.exportJson();
 			require(exported.contains("aimAssistFovLevelIndex"), "Export Aim Assist FOV");
 			require(exported.contains("aimAssistMaxStepLevelIndex"), "Export Aim Assist maximum step");
+			require(exported.contains("aimAssistTargetMarginLevelIndex"), "Export Aim Assist target margin");
 			CheatConfig reloaded = new CheatConfig(file, 4);
-			require(reloaded.aimAssistFov() == 120.0F && reloaded.aimAssistMaxStep() == 6.0F,
-					"Persist Aim Assist FOV and maximum step");
+			require(reloaded.aimAssistFov() == 120.0F && reloaded.aimAssistMaxStep() == 6.0F
+					&& reloaded.aimAssistTargetMargin() == 0.12F,
+					"Persist Aim Assist FOV, maximum step and target margin");
 			Files.writeString(file, "{}");
 			CheatConfig imported = new CheatConfig(file, 4);
 			require(imported.importJson(exported), "Import Aim Assist settings");
-			require(imported.aimAssistFov() == 120.0F && imported.aimAssistMaxStep() == 6.0F,
-					"Profile restores Aim Assist FOV and maximum step");
+			require(imported.aimAssistFov() == 120.0F && imported.aimAssistMaxStep() == 6.0F
+					&& imported.aimAssistTargetMargin() == 0.12F,
+					"Profile restores Aim Assist FOV, maximum step and target margin");
 			Files.writeString(file,
-					"{\"aimAssistFovLevelIndex\":99,\"aimAssistMaxStepLevelIndex\":-1}");
+					"{\"aimAssistFovLevelIndex\":99,\"aimAssistMaxStepLevelIndex\":-1,"
+							+ "\"aimAssistTargetMarginLevelIndex\":99}");
 			CheatConfig clamped = new CheatConfig(file, 4);
-			require(clamped.aimAssistFov() == 180.0F && clamped.aimAssistMaxStep() == 1.0F,
-					"Clamp persisted Aim Assist FOV and maximum step");
+			require(clamped.aimAssistFov() == 180.0F && clamped.aimAssistMaxStep() == 1.0F
+					&& clamped.aimAssistTargetMargin() == 0.20F,
+					"Clamp persisted Aim Assist FOV, maximum step and target margin");
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {

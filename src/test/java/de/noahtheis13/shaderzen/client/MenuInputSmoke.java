@@ -79,16 +79,18 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("fly") == 1, "Simple cheat detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("auto_crit") == 1, "AutoCrit detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("speed") == 2, "Speed detail includes its multiplier");
-		require(ShaderZenMenuScreen.detailRows("freecam") == 7,
-				"Freecam detail includes sprint, settings and camera reset");
+		require(ShaderZenMenuScreen.detailRows("freecam") == 8,
+				"Freecam detail includes sprint, mouse sensitivity, settings and camera reset");
 		require(ShaderZenMenuScreen.detailRows("fake_lag") == 2, "FakeLag detail includes its slider");
 		require(ShaderZenMenuScreen.detailRows("auto_click") == 2, "AutoClick detail includes its CPS slider");
 		require(ShaderZenMenuScreen.detailRows("auto_respawn") == 2,
 				"AutoRespawn detail includes its interval slider");
 		require(ShaderZenMenuScreen.detailRows("anti_afk") == 2, "AntiAFK detail includes its interval slider");
 		require(ShaderZenMenuScreen.detailRows("auto_attack") == 3, "Kill Aura detail includes range and CPS");
-		require(ShaderZenMenuScreen.detailRows("aim_assist") == 5,
-				"Aim Assist detail includes range, strength, FOV and maximum step");
+		require(ShaderZenMenuScreen.detailRows("aim_assist") == 6,
+				"Aim Assist detail includes range, strength, FOV, maximum step and target margin");
+		require(ShaderZenMenuScreen.detailRows("auto_gap") == 3,
+				"AutoGap detail includes health and cooldown sliders");
 		require(ShaderZenMenuScreen.detailRows("hitbox_size") == 3, "Hitbox detail includes height and width");
 		require(ShaderZenMenuScreen.detailRows("entity_esp") == 29,
 				"Entity ESP detail includes targets, extended rendering and override reset");

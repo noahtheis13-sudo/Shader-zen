@@ -27,7 +27,13 @@ public final class AimAssistState {
 			previousTargetId = null;
 			return;
 		}
-		LivingEntity target = findTarget(player, level, config.aimAssistRange(), config.aimAssistFov());
+		LivingEntity target = findTarget(
+				player,
+				level,
+				config.aimAssistRange(),
+				config.aimAssistFov(),
+				config.aimAssistTargetMargin()
+		);
 		if (target == null) {
 			previousTargetId = null;
 			return;
@@ -44,7 +50,13 @@ public final class AimAssistState {
 		}
 	}
 
-	private static LivingEntity findTarget(LocalPlayer player, ClientLevel level, float range, float fov) {
+	private static LivingEntity findTarget(
+			LocalPlayer player,
+			ClientLevel level,
+			float range,
+			float fov,
+			float targetMargin
+	) {
 		Vec3 look = player.getLookAngle();
 		Vec3 eyePosition = player.getEyePosition();
 		LivingEntity best = null;
@@ -82,7 +94,7 @@ public final class AimAssistState {
 			}
 		}
 		if (previous != null && previous != best
-				&& AimAssistMath.shouldKeepTarget(previousAlignment, bestAlignment)) {
+				&& AimAssistMath.shouldKeepTarget(previousAlignment, bestAlignment, targetMargin)) {
 			return previous;
 		}
 		return best;

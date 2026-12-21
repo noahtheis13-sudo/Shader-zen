@@ -735,13 +735,13 @@ public final class ShaderZenMenuScreen extends Screen {
 		return switch (feature) {
 			case "entity_esp" -> 29;
 			case "block_esp" -> 29;
-			case "freecam" -> 7;
+			case "freecam" -> 8;
 			case "auto_craft" -> 8;
 			case "xray" -> 4;
-			case "aim_assist" -> 5;
-			case "auto_attack", "hitbox_size" -> 3;
+			case "aim_assist" -> 6;
+			case "auto_attack", "hitbox_size", "auto_gap" -> 3;
 			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
-					"auto_eat", "auto_gap", "auto_totem", "auto_respawn", "anti_afk" -> 2;
+					"auto_eat", "auto_totem", "auto_respawn", "anti_afk" -> 2;
 			case "fly", "fullbright", "noclip", "no_fall", "auto_sprint", "auto_crit",
 					"auto_breach_swap", "auto_mace", "no_fog", "inv_move", "anti_hunger",
 					"auto_stun_slam" -> 1;
@@ -815,11 +815,19 @@ public final class ShaderZenMenuScreen extends Screen {
 						config.setAutoEatFoodLevel(value);
 						controller.settingsChanged(minecraft);
 					});
-			case "auto_gap" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_gap_health",
-					CheatConfig.AUTO_GAP_HEALTH_MIN, CheatConfig.AUTO_GAP_HEALTH_MAX, config.autoGapHealth(), value -> {
-						config.setAutoGapHealth(value);
-						controller.settingsChanged(minecraft);
-					});
+			case "auto_gap" -> {
+				addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_gap_health",
+						CheatConfig.AUTO_GAP_HEALTH_MIN, CheatConfig.AUTO_GAP_HEALTH_MAX, config.autoGapHealth(), value -> {
+							config.setAutoGapHealth(value);
+							controller.settingsChanged(minecraft);
+						});
+				addRangeAt(contentX, rowY(cardY, 2), contentWidth, "auto_gap_cooldown",
+						CheatConfig.AUTO_GAP_COOLDOWN_MIN, CheatConfig.AUTO_GAP_COOLDOWN_MAX,
+						config.autoGapCooldownTicks(), value -> {
+							config.setAutoGapCooldownTicks(value);
+							controller.settingsChanged(minecraft);
+						});
+			}
 			case "auto_totem" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_totem_health",
 					CheatConfig.AUTO_TOTEM_HEALTH_MIN, CheatConfig.AUTO_TOTEM_HEALTH_MAX,
 					(int) config.autoTotemHealth(), value -> {
@@ -859,6 +867,11 @@ public final class ShaderZenMenuScreen extends Screen {
 							config.cycleAimAssistMaxStep();
 							controller.settingsChanged(minecraft);
 						});
+				addValueAt(contentX, rowY(cardY, 5), contentWidth, "aim_assist_target_margin",
+						() -> format(config.aimAssistTargetMargin() * 100.0F, 0), () -> {
+							config.cycleAimAssistTargetMargin();
+							controller.settingsChanged(minecraft);
+						});
 			}
 			case "freecam" -> {
 				addRangeAt(contentX, rowY(cardY, 1), contentWidth, "freecam_speed",
@@ -883,7 +896,12 @@ public final class ShaderZenMenuScreen extends Screen {
 							config.cycleFreecamSprintMultiplier();
 							controller.settingsChanged(minecraft);
 						});
-				addContentButton(contentX, rowY(cardY, 6), contentWidth, "menu.shaderzen.freecam_settings_reset",
+				addValueAt(contentX, rowY(cardY, 6), contentWidth, "freecam_turn_sensitivity",
+						() -> format(config.freecamTurnSensitivity(), 2), () -> {
+							config.cycleFreecamTurnSensitivity();
+							controller.settingsChanged(minecraft);
+						});
+				addContentButton(contentX, rowY(cardY, 7), contentWidth, "menu.shaderzen.freecam_settings_reset",
 						UiButton.Style.GHOST, this::resetFreecamSettings);
 			}
 			case "entity_esp" -> buildEspDetailSettings(cardY, true);
@@ -1201,7 +1219,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 37, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 39, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -1294,7 +1312,14 @@ public final class ShaderZenMenuScreen extends Screen {
 				config.coordsHudShowSkyLight(), config::toggleCoordsHudShowSkyLight);
 		addBooleanValueAt(right, rowY(rightY, 36), columnWidth, "hud_sort_alphabetically",
 				config.hudSortAlphabetically(), config::toggleHudSortAlphabetically);
-		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(37)) + ROW_GAP;
+		addBooleanValueAt(right, rowY(rightY, 37), columnWidth, "coords_hud_day",
+				config.coordsHudShowDay(), config::toggleCoordsHudShowDay);
+		addValueAt(right, rowY(rightY, 38), columnWidth, "hud_sort_direction",
+				() -> Component.translatable(config.hudSortDescending()
+						? "menu.shaderzen.hud_sort_descending"
+						: "menu.shaderzen.hud_sort_ascending").getString(),
+				config::toggleHudSortDescending);
+		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(39)) + ROW_GAP;
 		buildProfileCard(profilesY);
 	}
 
@@ -1809,7 +1834,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int y = pageY();
 		int rightY = twoColumns ? y : y + cardHeight(1) + ROW_GAP;
 		addCard(left, y, columnWidth, 1, "menu.shaderzen.section.stun");
-		addCard(right, rightY, columnWidth, 5, "menu.shaderzen.section.aim");
+		addCard(right, rightY, columnWidth, 6, "menu.shaderzen.section.aim");
 		addToggle(left, y, 0, "auto_stun_slam", NativeCheatState.AUTO_STUN_SLAM_ENABLED, controller::toggleAutoStunSlam);
 		addToggle(right, rightY, 0, "aim_assist", NativeCheatState.AIM_ASSIST_ENABLED, controller::toggleAimAssist);
 		addValue(right, rightY, 1, "aim_assist_range", () -> format(config.aimAssistRange(), 0), () -> {
@@ -1828,6 +1853,11 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleAimAssistMaxStep();
 			controller.settingsChanged(minecraft);
 		});
+		addValue(right, rightY, 5, "aim_assist_target_margin",
+				() -> format(config.aimAssistTargetMargin() * 100.0F, 0), () -> {
+					config.cycleAimAssistTargetMargin();
+					controller.settingsChanged(minecraft);
+				});
 	}
 
 	private void buildEspPage() {

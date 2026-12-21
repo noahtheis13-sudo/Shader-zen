@@ -37,6 +37,11 @@ public final class CoordsHudSmoke {
 		require(CoordsHud.formatTime(23500).equals("05:30"), "Format minutes");
 		require(CoordsHud.formatTime(24000).equals("06:00"), "Wrap full day");
 		require(CoordsHud.formatTime(-1).equals("05:59"), "Wrap negative day time");
+		require(CoordsHud.formatDay(0) == 1, "Start at Minecraft day one");
+		require(CoordsHud.formatDay(23999) == 1, "Keep first day through its final tick");
+		require(CoordsHud.formatDay(24000) == 2, "Advance day at the daily boundary");
+		require(CoordsHud.formatDay(48000) == 3, "Count later Minecraft days");
+		require(CoordsHud.formatDay(-1) == 0, "Handle negative day time consistently");
 
 		require(CoordsHud.directionKey(Direction.NORTH).equals("menu.shaderzen.direction.north"), "Direction key north");
 		require(CoordsHud.directionKey(Direction.SOUTH).equals("menu.shaderzen.direction.south"), "Direction key south");
