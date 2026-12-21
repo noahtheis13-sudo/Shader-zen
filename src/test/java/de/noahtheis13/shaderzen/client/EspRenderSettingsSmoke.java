@@ -59,6 +59,10 @@ public final class EspRenderSettingsSmoke {
 			config.toggleEntityEspTextShadow();
 			config.setEntityEspTextBackgroundOpacity(35);
 			config.setBlockEspTextBackgroundOpacity(80);
+			config.setEntityEspTextOpacity(65);
+			config.setBlockEspTextOpacity(85);
+			config.setEntityEspTextBackgroundPadding(1);
+			config.setBlockEspTextBackgroundPadding(6);
 			config.setEntityEspCornerLength(4);
 			config.setBlockEspCornerLength(12);
 			require(config.cycleEntityEspCornerLength() == 6, "Cycle entity corner length");
@@ -90,6 +94,10 @@ public final class EspRenderSettingsSmoke {
 					"Persist independent text shadows");
 			require(loaded.entityEspTextBackgroundOpacity() == 35
 					&& loaded.blockEspTextBackgroundOpacity() == 80, "Persist text background opacity");
+			require(loaded.entityEspTextOpacity() == 65 && loaded.blockEspTextOpacity() == 85,
+					"Persist independent text opacity");
+			require(loaded.entityEspTextBackgroundPadding() == 1 && loaded.blockEspTextBackgroundPadding() == 6,
+					"Persist independent text background padding");
 			require(loaded.entityEspCornerLength() == 4 && loaded.blockEspCornerLength() == 12,
 					"Persist independent corner lengths");
 			require(loaded.cycleEntityEspOutlineThickness() == 4, "Increase outline thickness to maximum");
@@ -108,6 +116,8 @@ public final class EspRenderSettingsSmoke {
 				"entityEspOutlineOpacity", "blockEspOutlineOpacity",
 				"entityEspTextShadow", "blockEspTextShadow",
 				"entityEspTextBackgroundOpacity", "blockEspTextBackgroundOpacity",
+				"entityEspTextOpacity", "blockEspTextOpacity",
+				"entityEspTextBackgroundPadding", "blockEspTextBackgroundPadding",
 				"entityEspCornerLength", "blockEspCornerLength"
 			}) {
 				require(exported.contains(key), "Export render key " + key);
@@ -139,6 +149,10 @@ public final class EspRenderSettingsSmoke {
 					"Profile restores independent text shadows");
 			require(imported.entityEspTextBackgroundOpacity() == 35
 					&& imported.blockEspTextBackgroundOpacity() == 80, "Profile restores text background opacity");
+			require(imported.entityEspTextOpacity() == 65 && imported.blockEspTextOpacity() == 85,
+					"Profile restores independent text opacity");
+			require(imported.entityEspTextBackgroundPadding() == 1 && imported.blockEspTextBackgroundPadding() == 6,
+					"Profile restores independent text background padding");
 			require(imported.entityEspCornerLength() == 4 && imported.blockEspCornerLength() == 12,
 					"Profile restores independent corner lengths");
 
@@ -153,6 +167,10 @@ public final class EspRenderSettingsSmoke {
 			imported.setBlockEspOutlineOpacity(90);
 			imported.setEntityEspTextBackgroundOpacity(35);
 			imported.setBlockEspTextBackgroundOpacity(80);
+			imported.setEntityEspTextOpacity(65);
+			imported.setBlockEspTextOpacity(85);
+			imported.setEntityEspTextBackgroundPadding(1);
+			imported.setBlockEspTextBackgroundPadding(6);
 			imported.setEntityEspCornerLength(4);
 			imported.setBlockEspCornerLength(12);
 			require(imported.revision() == revision, "Unchanged render settings do not save");
@@ -172,6 +190,8 @@ public final class EspRenderSettingsSmoke {
 					+ "\"entityEspOutlineOpacity\":999,\"blockEspOutlineOpacity\":-5,"
 					+ "\"entityEspTextShadow\":false,\"blockEspTextShadow\":false,"
 					+ "\"entityEspTextBackgroundOpacity\":999,\"blockEspTextBackgroundOpacity\":-5,"
+					+ "\"entityEspTextOpacity\":999,\"blockEspTextOpacity\":-5,"
+					+ "\"entityEspTextBackgroundPadding\":999,\"blockEspTextBackgroundPadding\":-5,"
 					+ "\"entityEspCornerLength\":999,\"blockEspCornerLength\":0}");
 			CheatConfig clamped = new CheatConfig(file, 4);
 			require(clamped.entityEspOutlineThickness() == 4 && clamped.blockEspOutlineThickness() == 1,
@@ -188,6 +208,10 @@ public final class EspRenderSettingsSmoke {
 					"Load disabled ESP text shadows");
 			require(clamped.entityEspTextBackgroundOpacity() == 100
 					&& clamped.blockEspTextBackgroundOpacity() == 0, "Clamp persisted text background opacity");
+			require(clamped.entityEspTextOpacity() == 100 && clamped.blockEspTextOpacity() == 0,
+					"Clamp persisted text opacity");
+			require(clamped.entityEspTextBackgroundPadding() == 10 && clamped.blockEspTextBackgroundPadding() == 0,
+					"Clamp persisted text background padding");
 			require(clamped.entityEspCornerLength() == 32 && clamped.blockEspCornerLength() == 1,
 					"Clamp persisted corner lengths");
 			require(clamped.setEntityEspFillOpacity(-1) == 0, "Clamp entity fill opacity setter minimum");
@@ -200,6 +224,12 @@ public final class EspRenderSettingsSmoke {
 					"Clamp entity text background opacity setter minimum");
 			require(clamped.setBlockEspTextBackgroundOpacity(101) == 100,
 					"Clamp block text background opacity setter maximum");
+			require(clamped.setEntityEspTextOpacity(-1) == 0, "Clamp entity text opacity setter minimum");
+			require(clamped.setBlockEspTextOpacity(101) == 100, "Clamp block text opacity setter maximum");
+			require(clamped.setEntityEspTextBackgroundPadding(-1) == 0,
+					"Clamp entity text background padding setter minimum");
+			require(clamped.setBlockEspTextBackgroundPadding(99) == 10,
+					"Clamp block text background padding setter maximum");
 			require(clamped.setEntityEspCornerLength(0) == 1, "Clamp entity corner length setter minimum");
 			require(clamped.setBlockEspCornerLength(99) == 32, "Clamp block corner length setter maximum");
 
@@ -240,6 +270,10 @@ public final class EspRenderSettingsSmoke {
 		require(config.entityEspTextShadow() && config.blockEspTextShadow(), "Default ESP text shadows");
 		require(config.entityEspTextBackgroundOpacity() == 50 && config.blockEspTextBackgroundOpacity() == 50,
 				"Default ESP text background opacity");
+		require(config.entityEspTextOpacity() == 100 && config.blockEspTextOpacity() == 100,
+				"Default ESP text opacity");
+		require(config.entityEspTextBackgroundPadding() == 2 && config.blockEspTextBackgroundPadding() == 2,
+				"Default ESP text background padding");
 		require(config.entityEspCornerLength() == 8 && config.blockEspCornerLength() == 8,
 				"Default ESP corner lengths");
 	}

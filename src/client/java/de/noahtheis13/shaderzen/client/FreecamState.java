@@ -103,7 +103,7 @@ public final class FreecamState {
 		double vertical = impulse(options.keyJump.isDown(), options.keyShift.isDown());
 		double speed = config.freecamSpeed() / 20.0;
 		if (options.keySprint.isDown()) {
-			speed *= 2.0;
+			speed *= config.freecamSprintMultiplier();
 		}
 		position = FreecamMath.move(position, yaw, pitch, forward, left, vertical, speed);
 		position = FreecamMath.clampToRange(position, minecraft.player.getEyePosition(), config.freecamDistance());

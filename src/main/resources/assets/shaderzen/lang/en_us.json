@@ -536,5 +536,18 @@
 	"menu.shaderzen.xray_sort_no_changes": "XRay list is already sorted and deduplicated",
 	"value.shaderzen.hud_background": "HUD background",
 	"value.shaderzen.hud_background_opacity": "HUD opacity (%)",
+	"value.shaderzen.auto_respawn_interval": "AutoRespawn interval (ticks)",
+	"value.shaderzen.anti_afk_interval": "AntiAFK interval (ticks)",
+	"value.shaderzen.aim_assist_fov": "Aim Assist FOV (°)",
+	"value.shaderzen.aim_assist_max_step": "Aim Assist max. turn (°/tick)",
+	"value.shaderzen.freecam_sprint_multiplier": "Freecam sprint ×",
+	"value.shaderzen.coords_hud_block_light": "Show coords block light",
+	"value.shaderzen.coords_hud_sky_light": "Show coords sky light",
+	"value.shaderzen.hud_sort_alphabetically": "Sort cheat HUD alphabetically",
+	"value.shaderzen.esp_preset_import_append": "Append preset import instead of replacing",
+	"value.shaderzen.esp_text_opacity": "ESP text opacity (%)",
+	"value.shaderzen.esp_text_background_padding": "ESP text background padding (px)",
+	"hud.shaderzen.coords.block_light": "Block light: %s",
+	"hud.shaderzen.coords.sky_light": "Sky light: %s",
 	"menu.shaderzen.section.settings": "CHEAT SETTINGS"
 }

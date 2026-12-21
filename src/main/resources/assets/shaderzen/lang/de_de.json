@@ -536,5 +536,18 @@
 	"menu.shaderzen.xray_sort_no_changes": "XRay-Liste ist bereits sortiert und dedupliziert",
 	"value.shaderzen.hud_background": "HUD-Hintergrund",
 	"value.shaderzen.hud_background_opacity": "HUD-Deckkraft (%)",
+	"value.shaderzen.auto_respawn_interval": "AutoRespawn Intervall (Ticks)",
+	"value.shaderzen.anti_afk_interval": "AntiAFK Intervall (Ticks)",
+	"value.shaderzen.aim_assist_fov": "Aim Assist Sichtfeld (°)",
+	"value.shaderzen.aim_assist_max_step": "Aim Assist max. Drehung (°/Tick)",
+	"value.shaderzen.freecam_sprint_multiplier": "Freecam Sprint ×",
+	"value.shaderzen.coords_hud_block_light": "Coords-Blocklicht anzeigen",
+	"value.shaderzen.coords_hud_sky_light": "Coords-Himmelslicht anzeigen",
+	"value.shaderzen.hud_sort_alphabetically": "Cheat-HUD alphabetisch sortieren",
+	"value.shaderzen.esp_preset_import_append": "Preset-Import anhängen statt ersetzen",
+	"value.shaderzen.esp_text_opacity": "ESP-Textdeckkraft (%)",
+	"value.shaderzen.esp_text_background_padding": "ESP-Text-Hintergrund-Padding (px)",
+	"hud.shaderzen.coords.block_light": "Blocklicht: %s",
+	"hud.shaderzen.coords.sky_light": "Himmelslicht: %s",
 	"menu.shaderzen.section.settings": "CHEAT-EINSTELLUNGEN"
 }

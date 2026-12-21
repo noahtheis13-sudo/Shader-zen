@@ -1,12 +1,14 @@
 package de.noahtheis13.shaderzen.client;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.world.phys.Vec3;
 
 public final class AimAssistMathSmoke {
 	private AimAssistMathSmoke() {
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		AimAssistMath.Rotation rotation = AimAssistMath.rotationTo(
 				new Vec3(0.0, 0.0, 0.0), new Vec3(0.0, 2.0, 5.0));
 		requireNear(rotation.yaw(), 0.0F, "Rotation yaw");
@@ -64,7 +66,45 @@ public final class AimAssistMathSmoke {
 		require(!AimAssistMath.inFieldOfView(look, look, Double.NaN), "Reject non-finite FOV");
 		require(!AimAssistMath.inFieldOfView(look, look, -1.0), "Reject negative FOV");
 		require(!AimAssistMath.inFieldOfView(look, look, 181.0), "Reject excessive FOV");
+		testSettings();
 		System.out.println("Aim Assist math smoke test passed.");
+	}
+
+	private static void testSettings() throws Exception {
+		Path directory = Files.createTempDirectory("shaderzen-aim-settings-test-");
+		try {
+			Path file = directory.resolve("shaderzen.json");
+			CheatConfig config = new CheatConfig(file, 4);
+			require(config.aimAssistFov() == 90.0F && config.aimAssistMaxStep() == 4.0F,
+					"Default Aim Assist FOV and maximum step");
+			require(config.cycleAimAssistFov() == 3, "Cycle Aim Assist FOV");
+			require(config.cycleAimAssistMaxStep() == 3, "Cycle Aim Assist maximum step");
+			require(config.aimAssistFov() == 120.0F && config.aimAssistMaxStep() == 6.0F,
+					"Apply changed Aim Assist FOV and maximum step");
+			String exported = config.exportJson();
+			require(exported.contains("aimAssistFovLevelIndex"), "Export Aim Assist FOV");
+			require(exported.contains("aimAssistMaxStepLevelIndex"), "Export Aim Assist maximum step");
+			CheatConfig reloaded = new CheatConfig(file, 4);
+			require(reloaded.aimAssistFov() == 120.0F && reloaded.aimAssistMaxStep() == 6.0F,
+					"Persist Aim Assist FOV and maximum step");
+			Files.writeString(file, "{}");
+			CheatConfig imported = new CheatConfig(file, 4);
+			require(imported.importJson(exported), "Import Aim Assist settings");
+			require(imported.aimAssistFov() == 120.0F && imported.aimAssistMaxStep() == 6.0F,
+					"Profile restores Aim Assist FOV and maximum step");
+			Files.writeString(file,
+					"{\"aimAssistFovLevelIndex\":99,\"aimAssistMaxStepLevelIndex\":-1}");
+			CheatConfig clamped = new CheatConfig(file, 4);
+			require(clamped.aimAssistFov() == 180.0F && clamped.aimAssistMaxStep() == 1.0F,
+					"Clamp persisted Aim Assist FOV and maximum step");
+		} finally {
+			try (var paths = Files.list(directory)) {
+				for (Path path : paths.toList()) {
+					Files.deleteIfExists(path);
+				}
+			}
+			Files.deleteIfExists(directory);
+		}
 	}
 
 	private static Vec3 direction(double yawDegrees) {

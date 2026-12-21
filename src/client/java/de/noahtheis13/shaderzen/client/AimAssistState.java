@@ -10,7 +10,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 public final class AimAssistState {
-	private static final double FOV_DEGREES = 90.0;
 	private static final float TURN_SCALE = 0.15F;
 	private static UUID previousTargetId;
 
@@ -28,7 +27,7 @@ public final class AimAssistState {
 			previousTargetId = null;
 			return;
 		}
-		LivingEntity target = findTarget(player, level, config.aimAssistRange());
+		LivingEntity target = findTarget(player, level, config.aimAssistRange(), config.aimAssistFov());
 		if (target == null) {
 			previousTargetId = null;
 			return;
@@ -36,16 +35,16 @@ public final class AimAssistState {
 		previousTargetId = target.getUUID();
 		AimAssistMath.Rotation rotation = AimAssistMath.rotationTo(player.getEyePosition(), target.getEyePosition());
 		float yawStep = AimAssistMath.stepTowards(
-				player.getYRot(), rotation.yaw(), config.aimAssistStrength(), AimAssistMath.MAX_STEP_DEGREES);
+				player.getYRot(), rotation.yaw(), config.aimAssistStrength(), config.aimAssistMaxStep());
 		float pitchStep = AimAssistMath.stepTowards(
-				player.getXRot(), rotation.pitch(), config.aimAssistStrength(), AimAssistMath.MAX_STEP_DEGREES);
+				player.getXRot(), rotation.pitch(), config.aimAssistStrength(), config.aimAssistMaxStep());
 		if (yawStep != 0.0F || pitchStep != 0.0F) {
 			player.turn(yawStep / TURN_SCALE, pitchStep / TURN_SCALE);
 			player.setYHeadRot(player.getYRot());
 		}
 	}
 
-	private static LivingEntity findTarget(LocalPlayer player, ClientLevel level, float range) {
+	private static LivingEntity findTarget(LocalPlayer player, ClientLevel level, float range, float fov) {
 		Vec3 look = player.getLookAngle();
 		Vec3 eyePosition = player.getEyePosition();
 		LivingEntity best = null;
@@ -67,7 +66,7 @@ public final class AimAssistState {
 				continue;
 			}
 			Vec3 direction = target.getEyePosition().subtract(eyePosition);
-			if (!AimAssistMath.inFieldOfView(look, direction, FOV_DEGREES)
+			if (!AimAssistMath.inFieldOfView(look, direction, fov)
 					|| !player.hasLineOfSight(target)) {
 				continue;
 			}

@@ -56,23 +56,35 @@ public final class FreecamMathSmoke {
 		try {
 			Path file = directory.resolve("shaderzen.json");
 			CheatConfig config = new CheatConfig(file, 4);
-			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer(),
-					"Default Freecam settings");
+			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer()
+					&& config.freecamSprintMultiplier() == 2.0F, "Default Freecam settings");
 			long revision = config.revision();
 			require(!config.resetFreecamSettings(), "Default Freecam reset is a no-op");
 			require(config.revision() == revision, "No-op Freecam reset does not save");
 			config.setFreecamSpeed(22);
 			config.setFreecamDistance(256);
 			config.toggleFreecamShowPlayer();
+			require(config.cycleFreecamSprintMultiplier() == 2, "Cycle Freecam sprint multiplier");
+			require(config.freecamSprintMultiplier() == 3.0F, "Apply changed Freecam sprint multiplier");
+			CheatConfig changedReload = new CheatConfig(file, 4);
+			require(changedReload.freecamSprintMultiplier() == 3.0F, "Persist Freecam sprint multiplier");
+			require(changedReload.exportJson().contains("freecamSprintLevelIndex"), "Export Freecam sprint multiplier");
 			require(!config.freecamShowPlayer(), "Disable Freecam player before reset");
 			long beforeReset = config.revision();
 			require(config.resetFreecamSettings(), "Reset changed Freecam settings");
-			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer(),
-					"Restore all Freecam defaults");
+			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer()
+					&& config.freecamSprintMultiplier() == 2.0F, "Restore all Freecam defaults");
 			require(config.revision() == beforeReset + 1, "Freecam reset saves exactly once");
 			CheatConfig reloaded = new CheatConfig(file, 4);
 			require(reloaded.freecamSpeed() == 10 && reloaded.freecamDistance() == 128
-					&& reloaded.freecamShowPlayer(), "Persist reset Freecam settings");
+					&& reloaded.freecamShowPlayer() && reloaded.freecamSprintMultiplier() == 2.0F,
+					"Persist reset Freecam settings");
+			Files.writeString(file, "{\"freecamSprintLevelIndex\":99}");
+			require(new CheatConfig(file, 4).freecamSprintMultiplier() == 4.0F,
+					"Clamp persisted Freecam sprint maximum");
+			Files.writeString(file, "{\"freecamSprintLevelIndex\":-1}");
+			require(new CheatConfig(file, 4).freecamSprintMultiplier() == 1.5F,
+					"Clamp persisted Freecam sprint minimum");
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {

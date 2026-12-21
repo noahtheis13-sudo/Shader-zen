@@ -7,7 +7,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class EspTargetPresetStore {
 	private static final String EXTENSION = ".json";
@@ -122,11 +124,24 @@ public final class EspTargetPresetStore {
 	}
 
 	public EspTargetPreset importPreset(String json) throws IOException {
-		EspTargetPreset preset;
+		return importPreset(json, false);
+	}
+
+	public EspTargetPreset importPreset(String json, boolean append) throws IOException {
+		EspTargetPreset imported;
 		try {
-			preset = EspTargetPreset.fromJson(json);
+			imported = EspTargetPreset.fromJson(json);
 		} catch (RuntimeException exception) {
 			throw new IOException("Invalid ESP target preset import", exception);
+		}
+		EspTargetPreset preset = imported;
+		if (append && Files.exists(presetPath(imported.name()))) {
+			EspTargetPreset existing = loadPreset(imported.name());
+			Set<String> entityIds = new LinkedHashSet<>(existing.entityIds());
+			entityIds.addAll(imported.entityIds());
+			Set<String> blockIds = new LinkedHashSet<>(existing.blockIds());
+			blockIds.addAll(imported.blockIds());
+			preset = new EspTargetPreset(imported.name(), List.copyOf(entityIds), List.copyOf(blockIds));
 		}
 		savePreset(preset);
 		return preset;

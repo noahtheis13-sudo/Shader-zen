@@ -180,6 +180,9 @@ public final class CheatHud implements HudElement {
 		if (config.hudShowTitle()) {
 			lines.set(0, new HudLine(titleText(config.hudShowTitleCount(), lines.size() - 1), 0xFF55FFFF));
 		}
+		if (config.hudSortAlphabetically()) {
+			sortFeatureLines(lines, config.hudShowTitle());
+		}
 		if (config.hudShowPanic()) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
 		}
@@ -228,6 +231,26 @@ public final class CheatHud implements HudElement {
 		}
 	}
 
+	static void sortFeatureLines(List<HudLine> lines, boolean hasTitle) {
+		int start = hasTitle ? 1 : 0;
+		if (start > lines.size() || lines.size() - start < 2) {
+			return;
+		}
+		List<HudLine> sorted = new ArrayList<>(lines.subList(start, lines.size()));
+		sorted.sort((first, second) -> {
+			int comparison = String.CASE_INSENSITIVE_ORDER.compare(
+					first.text().getString(),
+					second.text().getString()
+			);
+			return comparison != 0
+					? comparison
+					: first.text().getString().compareTo(second.text().getString());
+		});
+		for (int index = 0; index < sorted.size(); index++) {
+			lines.set(start + index, sorted.get(index));
+		}
+	}
+
 	static Component titleText(boolean showCount, int featureCount) {
 		return showCount
 				? Component.translatable("hud.shaderzen.title_count", Math.max(0, featureCount))
@@ -250,6 +273,6 @@ public final class CheatHud implements HudElement {
 		return String.format(Locale.ROOT, "%.0f", value);
 	}
 
-	private record HudLine(Component text, int color) {
+	record HudLine(Component text, int color) {
 	}
 }

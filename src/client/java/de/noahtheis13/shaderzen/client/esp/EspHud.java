@@ -451,7 +451,9 @@ public final class EspHud implements HudElement {
 				entity ? config.entityEspFillOpacity() : config.blockEspFillOpacity(),
 				entity ? config.entityEspTextStyle() : config.blockEspTextStyle(),
 				entity ? config.entityEspTextShadow() : config.blockEspTextShadow(),
+				entity ? config.entityEspTextOpacity() : config.blockEspTextOpacity(),
 				entity ? config.entityEspTextBackgroundOpacity() : config.blockEspTextBackgroundOpacity(),
+				entity ? config.entityEspTextBackgroundPadding() : config.blockEspTextBackgroundPadding(),
 				entity ? config.entityEspCornerLength() : config.blockEspCornerLength()
 		);
 	}
@@ -519,12 +521,13 @@ public final class EspHud implements HudElement {
 				2,
 				Math.min(textY, minecraft.getWindow().getGuiScaledHeight() - minecraft.font.lineHeight - 2)
 		);
+		int textPadding = style.textBackgroundPadding();
 		if (hasTextBackground(style.textStyle(), style.textBackgroundOpacity())) {
 			graphics.fill(
-					textX - 2,
-					textY - 2,
-					textX + textWidth + 2,
-					textY + minecraft.font.lineHeight + 2,
+					textX - textPadding,
+					textY - textPadding,
+					textX + textWidth + textPadding,
+					textY + minecraft.font.lineHeight + textPadding,
 					textBackgroundColor(style.textBackgroundOpacity())
 			);
 		}
@@ -533,7 +536,7 @@ public final class EspHud implements HudElement {
 				text,
 				textX,
 				textY,
-				textColor(color, style.textStyle()),
+				colorWithOpacity(textColor(color, style.textStyle()), style.textOpacity()),
 				style.textShadow()
 		);
 	}
@@ -712,7 +715,9 @@ public final class EspHud implements HudElement {
 			int fillOpacity,
 			EspTextStyle textStyle,
 			boolean textShadow,
+			int textOpacity,
 			int textBackgroundOpacity,
+			int textBackgroundPadding,
 			int cornerLength
 	) {
 	}

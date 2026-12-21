@@ -1030,7 +1030,8 @@ public final class CheatController {
 		boolean deathScreen = minecraft.gui.screen() instanceof DeathScreen;
 		boolean hardcore = minecraft.level != null && minecraft.level.getLevelData().isHardcore();
 		if (clientActivity.shouldRespawn(
-				deathScreen && !hardcore && (flags & NativeCheatState.AUTO_RESPAWN_ENABLED) != 0
+				deathScreen && !hardcore && (flags & NativeCheatState.AUTO_RESPAWN_ENABLED) != 0,
+				config.autoRespawnIntervalTicks()
 		)) {
 			player.respawn();
 		}
@@ -1039,7 +1040,7 @@ public final class CheatController {
 				&& player.input != null
 				&& player.input.keyPresses != null
 				&& minecraft.getConnection() != null;
-		if (clientActivity.shouldSendAntiAfk(antiAfkReady)) {
+		if (clientActivity.shouldSendAntiAfk(antiAfkReady, config.antiAfkIntervalTicks())) {
 			minecraft.getConnection().send(new ServerboundPlayerInputPacket(player.input.keyPresses));
 		}
 	}

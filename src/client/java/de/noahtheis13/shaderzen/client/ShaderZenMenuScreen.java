@@ -101,6 +101,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private EditBox espPresetSearchEditor;
 	private String espPresetSearch = "";
 	private boolean espPresetRecentFirst;
+	private boolean espPresetImportAppend;
 	private boolean espTemplateRemove;
 	private String cheatSearchQuery = "";
 	private String cheatSearchPage = "all";
@@ -732,17 +733,18 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	static int detailRows(String feature) {
 		return switch (feature) {
-			case "entity_esp" -> 27;
-			case "block_esp" -> 27;
-			case "freecam" -> 6;
+			case "entity_esp" -> 29;
+			case "block_esp" -> 29;
+			case "freecam" -> 7;
 			case "auto_craft" -> 8;
 			case "xray" -> 4;
-			case "auto_attack", "aim_assist", "hitbox_size" -> 3;
+			case "aim_assist" -> 5;
+			case "auto_attack", "hitbox_size" -> 3;
 			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
-					"auto_eat", "auto_gap", "auto_totem" -> 2;
+					"auto_eat", "auto_gap", "auto_totem", "auto_respawn", "anti_afk" -> 2;
 			case "fly", "fullbright", "noclip", "no_fall", "auto_sprint", "auto_crit",
 					"auto_breach_swap", "auto_mace", "no_fog", "inv_move", "anti_hunger",
-					"auto_respawn", "anti_afk", "auto_stun_slam" -> 1;
+					"auto_stun_slam" -> 1;
 			default -> throw new IllegalArgumentException("Unknown cheat detail: " + feature);
 		};
 	}
@@ -782,6 +784,18 @@ public final class ShaderZenMenuScreen extends Screen {
 			case "auto_click" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_click_cps",
 					CheatConfig.AUTO_CLICK_CPS_MIN, CheatConfig.AUTO_CLICK_CPS_MAX, config.autoClickCps(), value -> {
 						config.setAutoClickCps(value);
+						controller.settingsChanged(minecraft);
+					});
+			case "auto_respawn" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "auto_respawn_interval",
+					CheatConfig.AUTO_RESPAWN_INTERVAL_MIN, CheatConfig.AUTO_RESPAWN_INTERVAL_MAX,
+					config.autoRespawnIntervalTicks(), value -> {
+						config.setAutoRespawnIntervalTicks(value);
+						controller.settingsChanged(minecraft);
+					});
+			case "anti_afk" -> addRangeAt(contentX, rowY(cardY, 1), contentWidth, "anti_afk_interval",
+					CheatConfig.ANTI_AFK_INTERVAL_MIN, CheatConfig.ANTI_AFK_INTERVAL_MAX,
+					config.antiAfkIntervalTicks(), value -> {
+						config.setAntiAfkIntervalTicks(value);
 						controller.settingsChanged(minecraft);
 					});
 			case "auto_attack" -> {
@@ -835,6 +849,16 @@ public final class ShaderZenMenuScreen extends Screen {
 							config.cycleAimAssistStrength();
 							controller.settingsChanged(minecraft);
 						});
+				addValueAt(contentX, rowY(cardY, 3), contentWidth, "aim_assist_fov",
+						() -> format(config.aimAssistFov(), 0), () -> {
+							config.cycleAimAssistFov();
+							controller.settingsChanged(minecraft);
+						});
+				addValueAt(contentX, rowY(cardY, 4), contentWidth, "aim_assist_max_step",
+						() -> format(config.aimAssistMaxStep(), 0), () -> {
+							config.cycleAimAssistMaxStep();
+							controller.settingsChanged(minecraft);
+						});
 			}
 			case "freecam" -> {
 				addRangeAt(contentX, rowY(cardY, 1), contentWidth, "freecam_speed",
@@ -854,7 +878,12 @@ public final class ShaderZenMenuScreen extends Screen {
 						});
 				addContentButton(contentX, rowY(cardY, 4), contentWidth, "menu.shaderzen.freecam_reset",
 						UiButton.Style.PRIMARY, () -> controller.resetFreecam(minecraft));
-				addContentButton(contentX, rowY(cardY, 5), contentWidth, "menu.shaderzen.freecam_settings_reset",
+				addValueAt(contentX, rowY(cardY, 5), contentWidth, "freecam_sprint_multiplier",
+						() -> format(config.freecamSprintMultiplier(), 1), () -> {
+							config.cycleFreecamSprintMultiplier();
+							controller.settingsChanged(minecraft);
+						});
+				addContentButton(contentX, rowY(cardY, 6), contentWidth, "menu.shaderzen.freecam_settings_reset",
 						UiButton.Style.GHOST, this::resetFreecamSettings);
 			}
 			case "entity_esp" -> buildEspDetailSettings(cardY, true);
@@ -927,7 +956,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		addEspPerformanceSettings(contentX, cardY, 9, entity, contentWidth);
 		addEspRenderSettings(contentX, cardY, 12, entity, contentWidth);
-		addContentButton(contentX, rowY(cardY, 26), contentWidth, "menu.shaderzen.esp_overrides_clear",
+		addContentButton(contentX, rowY(cardY, 28), contentWidth, "menu.shaderzen.esp_overrides_clear",
 				UiButton.Style.GHOST, () -> clearEspTargetOverrides(entity));
 	}
 
@@ -1172,7 +1201,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 34, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 37, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -1259,7 +1288,13 @@ public final class ShaderZenMenuScreen extends Screen {
 				config.hudShowTitleCount(), config::toggleHudShowTitleCount);
 		addBooleanValueAt(right, rowY(rightY, 33), columnWidth, "hud_show_panic",
 				config.hudShowPanic(), config::toggleHudShowPanic);
-		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(34)) + ROW_GAP;
+		addBooleanValueAt(right, rowY(rightY, 34), columnWidth, "coords_hud_block_light",
+				config.coordsHudShowBlockLight(), config::toggleCoordsHudShowBlockLight);
+		addBooleanValueAt(right, rowY(rightY, 35), columnWidth, "coords_hud_sky_light",
+				config.coordsHudShowSkyLight(), config::toggleCoordsHudShowSkyLight);
+		addBooleanValueAt(right, rowY(rightY, 36), columnWidth, "hud_sort_alphabetically",
+				config.hudSortAlphabetically(), config::toggleHudSortAlphabetically);
+		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(37)) + ROW_GAP;
 		buildProfileCard(profilesY);
 	}
 
@@ -1774,7 +1809,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		int y = pageY();
 		int rightY = twoColumns ? y : y + cardHeight(1) + ROW_GAP;
 		addCard(left, y, columnWidth, 1, "menu.shaderzen.section.stun");
-		addCard(right, rightY, columnWidth, 3, "menu.shaderzen.section.aim");
+		addCard(right, rightY, columnWidth, 5, "menu.shaderzen.section.aim");
 		addToggle(left, y, 0, "auto_stun_slam", NativeCheatState.AUTO_STUN_SLAM_ENABLED, controller::toggleAutoStunSlam);
 		addToggle(right, rightY, 0, "aim_assist", NativeCheatState.AIM_ASSIST_ENABLED, controller::toggleAimAssist);
 		addValue(right, rightY, 1, "aim_assist_range", () -> format(config.aimAssistRange(), 0), () -> {
@@ -1785,13 +1820,21 @@ public final class ShaderZenMenuScreen extends Screen {
 			config.cycleAimAssistStrength();
 			controller.settingsChanged(minecraft);
 		});
+		addValue(right, rightY, 3, "aim_assist_fov", () -> format(config.aimAssistFov(), 0), () -> {
+			config.cycleAimAssistFov();
+			controller.settingsChanged(minecraft);
+		});
+		addValue(right, rightY, 4, "aim_assist_max_step", () -> format(config.aimAssistMaxStep(), 0), () -> {
+			config.cycleAimAssistMaxStep();
+			controller.settingsChanged(minecraft);
+		});
 	}
 
 	private void buildEspPage() {
 		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(26) + ROW_GAP;
-		addCard(left, y, columnWidth, 26, "menu.shaderzen.section.entity_esp");
-		addCard(right, rightY, columnWidth, 26, "menu.shaderzen.section.block_esp");
+		int rightY = twoColumns ? y : y + cardHeight(28) + ROW_GAP;
+		addCard(left, y, columnWidth, 28, "menu.shaderzen.section.entity_esp");
+		addCard(right, rightY, columnWidth, 28, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addRangeAt(left, rowY(y, 1), columnWidth, "entity_esp_range",
@@ -1880,7 +1923,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addEspPerformanceSettings(right, rightY, 9, false, columnWidth);
 		addEspRenderSettings(left, y, 12, true, columnWidth);
 		addEspRenderSettings(right, rightY, 12, false, columnWidth);
-		int presetsY = Math.max(y + cardHeight(26), rightY + cardHeight(26)) + ROW_GAP;
+		int presetsY = Math.max(y + cardHeight(28), rightY + cardHeight(28)) + ROW_GAP;
 		int presetRows = buildEspPresetCard(presetsY);
 		buildEspTemplateCard(presetsY + cardHeight(presetRows) + ROW_GAP);
 	}
@@ -1888,7 +1931,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private int buildEspPresetCard(int y) {
 		List<String> allPresets = espTargetPresetStore.listPresets();
 		List<String> presets = espTargetPresetStore.filterPresets(espPresetSearch, espPresetRecentFirst);
-		int rows = 4 + Math.max(1, presets.size() * 3);
+		int rows = 5 + Math.max(1, presets.size() * 3);
 		addCard(contentX, y, contentWidth, rows, "menu.shaderzen.section.esp_presets");
 		int saveWidth = Math.max(64, Math.min(112, contentWidth / 4));
 		int editorWidth = Math.max(1, contentWidth - saveWidth - 6);
@@ -1968,6 +2011,8 @@ public final class ShaderZenMenuScreen extends Screen {
 				() -> {
 					espPresetRecentFirst = !espPresetRecentFirst;
 				});
+		addBooleanValueAt(contentX, rowY(y, 4), contentWidth, "esp_preset_import_append",
+				espPresetImportAppend, () -> espPresetImportAppend = !espPresetImportAppend);
 		if (presets.isEmpty()) {
 			String emptyKey = allPresets.isEmpty()
 					? "menu.shaderzen.no_esp_presets"
@@ -1975,7 +2020,7 @@ public final class ShaderZenMenuScreen extends Screen {
 			addContentWidget(new UiButton(
 					font,
 					contentX,
-					rowY(y, 4),
+					rowY(y, 5),
 					contentWidth,
 					ROW_HEIGHT,
 					Component.translatable(emptyKey),
@@ -1989,7 +2034,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		for (int index = 0; index < presets.size(); index++) {
 			String preset = presets.get(index);
-			int entryRow = 4 + index * 3;
+			int entryRow = 5 + index * 3;
 			int entryY = rowY(y, entryRow);
 			int loadWidth = Math.max(48, Math.min(72, contentWidth / 4));
 			int nameWidth = Math.max(1, contentWidth - loadWidth - ROW_GAP);
@@ -2128,7 +2173,10 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void importEspPreset() {
 		try {
-			EspTargetPreset preset = espTargetPresetStore.importPreset(minecraft.keyboardHandler.getClipboard());
+			EspTargetPreset preset = espTargetPresetStore.importPreset(
+					minecraft.keyboardHandler.getClipboard(),
+					espPresetImportAppend
+			);
 			listStatus = Component.translatable("menu.shaderzen.esp_preset_imported", preset.name());
 			listStatusColor = UiTheme.GREEN;
 		} catch (IOException | RuntimeException exception) {
@@ -2523,6 +2571,40 @@ public final class ShaderZenMenuScreen extends Screen {
 					}
 					controller.settingsChanged(minecraft);
 				});
+		addRangeAt(
+				x,
+				rowY(cardY, row + 14),
+				width,
+				"esp_text_opacity",
+				CheatConfig.ESP_TEXT_OPACITY_MIN,
+				CheatConfig.ESP_TEXT_OPACITY_MAX,
+				entity ? config.entityEspTextOpacity() : config.blockEspTextOpacity(),
+				value -> {
+					if (entity) {
+						config.setEntityEspTextOpacity(value);
+					} else {
+						config.setBlockEspTextOpacity(value);
+					}
+					controller.settingsChanged(minecraft);
+				}
+		);
+		addRangeAt(
+				x,
+				rowY(cardY, row + 15),
+				width,
+				"esp_text_background_padding",
+				CheatConfig.ESP_TEXT_BACKGROUND_PADDING_MIN,
+				CheatConfig.ESP_TEXT_BACKGROUND_PADDING_MAX,
+				entity ? config.entityEspTextBackgroundPadding() : config.blockEspTextBackgroundPadding(),
+				value -> {
+					if (entity) {
+						config.setEntityEspTextBackgroundPadding(value);
+					} else {
+						config.setBlockEspTextBackgroundPadding(value);
+					}
+					controller.settingsChanged(minecraft);
+				}
+		);
 	}
 
 	private String espScanIntervalText(boolean entity) {

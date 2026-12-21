@@ -143,6 +143,29 @@ public final class EspTargetPresetSmoke {
 		).toJson());
 		require(imported.name().equals("Imported"), "Import embedded preset name");
 		require(store.loadPreset("Imported").equals(imported), "Persist imported preset");
+		EspTargetPreset appended = store.importPreset(new EspTargetPreset(
+				"Imported",
+				List.of("zombie", "skeleton", "player"),
+				List.of("chest", "stone", "diamond_ore")
+		).toJson(), true);
+		require(appended.entityIds().equals(List.of("minecraft:skeleton", "minecraft:zombie", "minecraft:player")),
+				"Append merges entity IDs in existing-then-imported order");
+		require(appended.blockIds().equals(List.of("minecraft:stone", "minecraft:chest", "minecraft:diamond_ore")),
+				"Append merges block IDs and removes duplicates");
+		require(store.loadPreset("Imported").equals(appended), "Persist appended preset");
+		require(store.loadPresetBackup("Imported").equals(imported), "Append backs up replaced preset");
+		EspTargetPreset appendedNew = store.importPreset(new EspTargetPreset(
+				"AppendNew", List.of("player"), List.of("chest")
+		).toJson(), true);
+		require(store.loadPreset("AppendNew").equals(appendedNew), "Append imports a new preset");
+		require(!store.hasPresetBackup("AppendNew"), "Append to new preset creates no backup");
+		String beforeInvalidAppend = Files.readString(directory.resolve("Imported.json"));
+		expectThrows(IOException.class, () -> store.importPreset(
+				"{\"name\":\"Imported\",\"entityEspEntities\":[\"not a valid id\"],\"blockEspBlocks\":[]}",
+				true
+		), "Reject invalid appended preset import");
+		require(Files.readString(directory.resolve("Imported.json")).equals(beforeInvalidAppend),
+				"Invalid appended import preserves existing preset");
 		String beforeInvalidImport = Files.readString(directory.resolve("Renamed.json"));
 		expectThrows(IOException.class, () -> store.importPreset(
 				"{\"name\":\"Renamed\",\"entityEspEntities\":[\"not a valid id\"],\"blockEspBlocks\":[]}"),

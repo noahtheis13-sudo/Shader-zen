@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 
 public final class CoordsHud implements HudElement {
@@ -65,6 +66,18 @@ public final class CoordsHud implements HudElement {
 		if (config.coordsHudShowChunk()) {
 			ChunkPos chunk = ChunkPos.containing(minecraft.player.blockPosition());
 			lines.add(Component.translatable("hud.shaderzen.coords.chunk", chunk.x(), chunk.z()));
+		}
+		if (config.coordsHudShowBlockLight()) {
+			lines.add(Component.translatable(
+					"hud.shaderzen.coords.block_light",
+					minecraft.level.getBrightness(LightLayer.BLOCK, minecraft.player.blockPosition())
+			));
+		}
+		if (config.coordsHudShowSkyLight()) {
+			lines.add(Component.translatable(
+					"hud.shaderzen.coords.sky_light",
+					minecraft.level.getBrightness(LightLayer.SKY, minecraft.player.blockPosition())
+			));
 		}
 		if (config.coordsHudShowFps()) {
 			lines.add(Component.translatable("hud.shaderzen.coords.fps", Integer.toString(minecraft.getFps())));
