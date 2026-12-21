@@ -2,6 +2,7 @@ package de.noahtheis13.shaderzen.client;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 public final class HudSettingsSmoke {
 	private HudSettingsSmoke() {
@@ -21,6 +22,13 @@ public final class HudSettingsSmoke {
 		require(CheatHud.omittedLineCount(10, 1) == 10, "Single HUD line contains summary only");
 		require(CheatHud.limitedLineCount(10, 1) == 1, "Single HUD summary line");
 		require(CheatHud.limitedLineCount(0, 5) == 0, "Empty HUD remains empty");
+		TranslatableContents title = (TranslatableContents) CheatHud.titleText(true, 3).getContents();
+		require(title.getKey().equals("hud.shaderzen.title_count") && title.getArgs()[0].equals(3),
+				"HUD title includes active feature count");
+		TranslatableContents legacyTitle = (TranslatableContents) CheatHud.titleText(false, 3).getContents();
+		require(legacyTitle.getKey().equals("hud.shaderzen.title"), "Legacy HUD title remains unchanged");
+		TranslatableContents clampedTitle = (TranslatableContents) CheatHud.titleText(true, -2).getContents();
+		require(clampedTitle.getArgs()[0].equals(0), "Clamp negative HUD feature count");
 
 		Path directory = Files.createTempDirectory("shaderzen-hud-settings-test-");
 		try {
@@ -29,6 +37,13 @@ public final class HudSettingsSmoke {
 			require(config.coordsHudShowDirection(), "Default coords HUD direction enabled");
 			require(config.coordsHudShowFps(), "Default coords HUD FPS enabled");
 			require(config.coordsHudShowDimension(), "Default coords HUD dimension enabled");
+			require(!config.coordsHudShowBiome() && !config.coordsHudShowTime() && !config.coordsHudShowChunk(),
+					"Default additional coords lines disabled");
+			require(config.coordsHudLineSpacing() == 0, "Default coords line spacing");
+			require(config.hudShowTitle() && !config.hudShowTitleCount(), "Default HUD title without count");
+			require(config.hudShowPanic(), "Default HUD panic line enabled");
+			require(config.hudPadding() == HudLayout.PADDING, "Default HUD padding");
+			require(config.hudLineSpacing() == 0, "Default HUD line spacing");
 			require(config.hudBackgroundEnabled(), "Default HUD background enabled");
 			require(config.hudBackgroundOpacity() == 50, "Default HUD background opacity");
 			require(config.coordsHudBackgroundEnabled(), "Default coords HUD background enabled");
@@ -48,6 +63,15 @@ public final class HudSettingsSmoke {
 			require(!config.coordsHudShowFps(), "Toggle coords HUD FPS off");
 			config.toggleCoordsHudShowDimension();
 			require(!config.coordsHudShowDimension(), "Toggle coords HUD dimension off");
+			config.toggleCoordsHudShowBiome();
+			config.toggleCoordsHudShowTime();
+			config.toggleCoordsHudShowChunk();
+			require(config.coordsHudShowBiome() && config.coordsHudShowTime() && config.coordsHudShowChunk(),
+					"Toggle additional coords lines on");
+			config.toggleHudShowTitleCount();
+			require(config.hudShowTitleCount(), "Toggle HUD title count on");
+			config.toggleHudShowPanic();
+			require(!config.hudShowPanic(), "Toggle HUD panic line off");
 			require(config.setHudBackgroundOpacity(0) == 0, "Set minimum HUD opacity");
 			require(config.setHudBackgroundOpacity(100) == 100, "Set maximum HUD opacity");
 			require(config.setHudBackgroundOpacity(-10) == 0, "Clamp HUD opacity minimum");
@@ -67,17 +91,42 @@ public final class HudSettingsSmoke {
 			require(config.setHudMaxLines(-1) == 0, "Clamp HUD line limit minimum");
 			require(config.setHudMaxLines(99) == 64, "Clamp HUD line limit maximum");
 			require(config.setHudMaxLines(7) == 7, "Restore HUD line limit");
+			require(config.setCoordsHudLineSpacing(4) == 4, "Set coords line spacing");
+			require(config.setCoordsHudLineSpacing(-1) == 0, "Clamp coords line spacing minimum");
+			require(config.setCoordsHudLineSpacing(99) == 10, "Clamp coords line spacing maximum");
+			require(config.cycleCoordsHudLineSpacing() == 0, "Wrap coords line spacing");
+			require(config.setCoordsHudLineSpacing(4) == 4, "Restore coords line spacing");
+			require(config.setHudPadding(8) == 8, "Set HUD padding");
+			require(config.setHudPadding(-1) == 0, "Clamp HUD padding minimum");
+			require(config.setHudPadding(99) == 20, "Clamp HUD padding maximum");
+			require(config.setHudPadding(8) == 8, "Restore HUD padding");
+			require(config.cycleHudPadding() == 10, "Cycle HUD padding");
+			require(config.setHudPadding(8) == 8, "Restore custom HUD padding");
+			require(config.setHudLineSpacing(3) == 3, "Set HUD line spacing");
+			require(config.setHudLineSpacing(-1) == 0, "Clamp HUD line spacing minimum");
+			require(config.setHudLineSpacing(99) == 10, "Clamp HUD line spacing maximum");
+			require(config.setHudLineSpacing(3) == 3, "Restore HUD line spacing");
 			long revision = config.revision();
 			require(config.setHudBackgroundOpacity(50) == 50, "Unchanged HUD opacity value");
 			require(config.setCoordsHudBackgroundOpacity(75) == 75, "Unchanged coords HUD opacity value");
 			require(config.setCoordsHudPadding(9) == 9, "Unchanged coords HUD padding value");
 			require(config.setHudMaxLines(7) == 7, "Unchanged HUD line limit value");
+			require(config.setCoordsHudLineSpacing(4) == 4, "Unchanged coords line spacing value");
+			require(config.setHudPadding(8) == 8, "Unchanged HUD padding value");
+			require(config.setHudLineSpacing(3) == 3, "Unchanged HUD line spacing value");
 			require(config.revision() == revision, "Unchanged HUD settings do not save");
 
 			CheatConfig reloaded = new CheatConfig(file, 4);
 			require(!reloaded.coordsHudShowDirection(), "Persist disabled coords HUD direction");
 			require(!reloaded.coordsHudShowFps(), "Persist disabled coords HUD FPS");
 			require(!reloaded.coordsHudShowDimension(), "Persist disabled coords HUD dimension");
+			require(reloaded.coordsHudShowBiome() && reloaded.coordsHudShowTime() && reloaded.coordsHudShowChunk(),
+					"Persist additional coords lines");
+			require(reloaded.coordsHudLineSpacing() == 4, "Persist coords line spacing");
+			require(reloaded.hudShowTitleCount(), "Persist HUD title count");
+			require(!reloaded.hudShowPanic(), "Persist disabled HUD panic line");
+			require(reloaded.hudPadding() == 8, "Persist HUD padding");
+			require(reloaded.hudLineSpacing() == 3, "Persist HUD line spacing");
 			require(!reloaded.hudBackgroundEnabled(), "Persist disabled HUD background");
 			require(reloaded.hudBackgroundOpacity() == 50, "Persist HUD opacity");
 			require(!reloaded.coordsHudBackgroundEnabled(), "Persist disabled coords HUD background");
@@ -94,11 +143,24 @@ public final class HudSettingsSmoke {
 			require(exported.contains("\"coordsHudBackgroundOpacity\": 75"), "Export coords HUD opacity");
 			require(exported.contains("\"coordsHudPadding\": 9"), "Export coords HUD padding");
 			require(exported.contains("\"hudMaxLines\": 7"), "Export HUD line limit");
+			for (String key : new String[] {
+				"coordsHudShowBiome", "coordsHudShowTime", "coordsHudShowChunk", "coordsHudLineSpacing",
+				"hudShowTitleCount", "hudShowPanic", "hudPadding", "hudLineSpacing"
+			}) {
+				require(exported.contains(key), "Export additional HUD key " + key);
+			}
 			CheatConfig imported = new CheatConfig(file, 4);
 			require(imported.importJson(exported), "Import HUD settings profile");
 			require(!imported.coordsHudShowDirection(), "Import coords HUD direction toggle");
 			require(!imported.coordsHudShowFps(), "Import coords HUD FPS toggle");
 			require(!imported.coordsHudShowDimension(), "Import coords HUD dimension toggle");
+			require(imported.coordsHudShowBiome() && imported.coordsHudShowTime() && imported.coordsHudShowChunk(),
+					"Import additional coords lines");
+			require(imported.coordsHudLineSpacing() == 4, "Import coords line spacing");
+			require(imported.hudShowTitleCount(), "Import HUD title count");
+			require(!imported.hudShowPanic(), "Import disabled HUD panic line");
+			require(imported.hudPadding() == 8, "Import HUD padding");
+			require(imported.hudLineSpacing() == 3, "Import HUD line spacing");
 			require(!imported.hudBackgroundEnabled(), "Import HUD background toggle");
 			require(imported.hudBackgroundOpacity() == 50, "Import HUD opacity");
 			require(!imported.coordsHudBackgroundEnabled(), "Import coords HUD background toggle");
@@ -114,11 +176,16 @@ public final class HudSettingsSmoke {
 			require(clamped.coordsHudBackgroundOpacity() == 100, "Legacy coords HUD inherits shared opacity");
 			require(clamped.coordsHudPadding() == HudLayout.PADDING, "Legacy coords HUD keeps default padding");
 			require(clamped.hudMaxLines() == 0, "Legacy HUD keeps unlimited lines");
-			Files.writeString(file, "{\"coordsHudBackgroundOpacity\":999,\"coordsHudPadding\":-4,\"hudMaxLines\":999}");
+			requireAdditionalDefaults(clamped);
+			Files.writeString(file, "{\"coordsHudBackgroundOpacity\":999,\"coordsHudPadding\":-4,\"hudMaxLines\":999,"
+					+ "\"coordsHudLineSpacing\":99,\"hudPadding\":-2,\"hudLineSpacing\":99}");
 			CheatConfig clampedCoords = new CheatConfig(file, 4);
 			require(clampedCoords.coordsHudBackgroundOpacity() == 100, "Clamp persisted coords HUD opacity");
 			require(clampedCoords.coordsHudPadding() == 0, "Clamp persisted coords HUD padding");
 			require(clampedCoords.hudMaxLines() == 64, "Clamp persisted HUD line limit");
+			require(clampedCoords.coordsHudLineSpacing() == 10, "Clamp persisted coords line spacing");
+			require(clampedCoords.hudPadding() == 0, "Clamp persisted HUD padding");
+			require(clampedCoords.hudLineSpacing() == 10, "Clamp persisted HUD line spacing");
 			Files.writeString(file, "{}");
 			CheatConfig legacy = new CheatConfig(file, 4);
 			require(legacy.coordsHudShowDirection(), "Legacy config keeps coords HUD direction enabled");
@@ -130,6 +197,7 @@ public final class HudSettingsSmoke {
 			require(legacy.coordsHudBackgroundOpacity() == 50, "Legacy config keeps coords HUD opacity");
 			require(legacy.coordsHudPadding() == HudLayout.PADDING, "Legacy config keeps coords HUD padding");
 			require(legacy.hudMaxLines() == 0, "Legacy config keeps unlimited HUD lines");
+			requireAdditionalDefaults(legacy);
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {
@@ -139,6 +207,16 @@ public final class HudSettingsSmoke {
 			Files.deleteIfExists(directory);
 		}
 		System.out.println("HUD settings smoke test passed.");
+	}
+
+	private static void requireAdditionalDefaults(CheatConfig config) {
+		require(!config.coordsHudShowBiome() && !config.coordsHudShowTime() && !config.coordsHudShowChunk(),
+				"Legacy config keeps additional coords lines disabled");
+		require(config.coordsHudLineSpacing() == 0, "Legacy config keeps coords line spacing");
+		require(!config.hudShowTitleCount(), "Legacy config keeps HUD title without count");
+		require(config.hudShowPanic(), "Legacy config keeps HUD panic line");
+		require(config.hudPadding() == HudLayout.PADDING, "Legacy config keeps HUD padding");
+		require(config.hudLineSpacing() == 0, "Legacy config keeps HUD line spacing");
 	}
 
 	private static void expectInvalidOpacity(int opacity) {

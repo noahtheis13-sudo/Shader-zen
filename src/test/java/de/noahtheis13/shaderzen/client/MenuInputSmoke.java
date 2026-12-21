@@ -79,16 +79,16 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("fly") == 1, "Simple cheat detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("auto_crit") == 1, "AutoCrit detail has its toggle");
 		require(ShaderZenMenuScreen.detailRows("speed") == 2, "Speed detail includes its multiplier");
-		require(ShaderZenMenuScreen.detailRows("freecam") == 5,
-				"Freecam detail includes speed, distance, player visibility and camera reset");
+		require(ShaderZenMenuScreen.detailRows("freecam") == 6,
+				"Freecam detail includes settings and camera reset");
 		require(ShaderZenMenuScreen.detailRows("fake_lag") == 2, "FakeLag detail includes its slider");
 		require(ShaderZenMenuScreen.detailRows("auto_click") == 2, "AutoClick detail includes its CPS slider");
 		require(ShaderZenMenuScreen.detailRows("auto_attack") == 3, "Kill Aura detail includes range and CPS");
 		require(ShaderZenMenuScreen.detailRows("aim_assist") == 3, "Aim Assist detail includes range and strength");
 		require(ShaderZenMenuScreen.detailRows("hitbox_size") == 3, "Hitbox detail includes height and width");
-		require(ShaderZenMenuScreen.detailRows("entity_esp") == 25,
+		require(ShaderZenMenuScreen.detailRows("entity_esp") == 27,
 				"Entity ESP detail includes targets, extended rendering and override reset");
-		require(ShaderZenMenuScreen.detailRows("block_esp") == 25,
+		require(ShaderZenMenuScreen.detailRows("block_esp") == 27,
 				"Block ESP detail includes targets, extended rendering and override reset");
 		require(ShaderZenMenuScreen.detailRows("xray") == 4,
 				"XRay detail includes its block list and clipboard format");

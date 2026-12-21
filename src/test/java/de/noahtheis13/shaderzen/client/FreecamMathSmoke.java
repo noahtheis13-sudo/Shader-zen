@@ -1,12 +1,14 @@
 package de.noahtheis13.shaderzen.client;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.world.phys.Vec3;
 
 public final class FreecamMathSmoke {
 	private FreecamMathSmoke() {
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		requireVec(FreecamMath.move(Vec3.ZERO, 0.0F, 0.0F, 1.0, 0.0, 0.0, 2.0),
 				new Vec3(0.0, 0.0, 2.0), "Forward at zero yaw");
 		requireVec(FreecamMath.move(Vec3.ZERO, -90.0F, 0.0F, 1.0, 0.0, 0.0, 1.0),
@@ -45,7 +47,40 @@ public final class FreecamMathSmoke {
 				"Clamp interpolation maximum");
 		requireNear(FreecamMath.lerpAngle(Float.NaN, 20.0F, 0.5F), 20.0F,
 				"Recover non-finite interpolation start");
+		testSettingsReset();
 		System.out.println("Freecam math smoke test passed.");
+	}
+
+	private static void testSettingsReset() throws Exception {
+		Path directory = Files.createTempDirectory("shaderzen-freecam-settings-test-");
+		try {
+			Path file = directory.resolve("shaderzen.json");
+			CheatConfig config = new CheatConfig(file, 4);
+			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer(),
+					"Default Freecam settings");
+			long revision = config.revision();
+			require(!config.resetFreecamSettings(), "Default Freecam reset is a no-op");
+			require(config.revision() == revision, "No-op Freecam reset does not save");
+			config.setFreecamSpeed(22);
+			config.setFreecamDistance(256);
+			config.toggleFreecamShowPlayer();
+			require(!config.freecamShowPlayer(), "Disable Freecam player before reset");
+			long beforeReset = config.revision();
+			require(config.resetFreecamSettings(), "Reset changed Freecam settings");
+			require(config.freecamSpeed() == 10 && config.freecamDistance() == 128 && config.freecamShowPlayer(),
+					"Restore all Freecam defaults");
+			require(config.revision() == beforeReset + 1, "Freecam reset saves exactly once");
+			CheatConfig reloaded = new CheatConfig(file, 4);
+			require(reloaded.freecamSpeed() == 10 && reloaded.freecamDistance() == 128
+					&& reloaded.freecamShowPlayer(), "Persist reset Freecam settings");
+		} finally {
+			try (var paths = Files.list(directory)) {
+				for (Path path : paths.toList()) {
+					Files.deleteIfExists(path);
+				}
+			}
+			Files.deleteIfExists(directory);
+		}
 	}
 
 	private static void requireVec(Vec3 actual, Vec3 expected, String message) {

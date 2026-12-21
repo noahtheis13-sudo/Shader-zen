@@ -20,6 +20,10 @@ public final class EspTargetPresetStore {
 	}
 
 	public List<String> listPresets() {
+		return listPresets(false);
+	}
+
+	public List<String> listPresets(boolean recentFirst) {
 		if (Files.notExists(directory)) {
 			return List.of();
 		}
@@ -31,7 +35,13 @@ public final class EspTargetPresetStore {
 					names.add(fileName.substring(0, fileName.length() - EXTENSION.length()));
 				}
 			}
-			names.sort(Comparator.naturalOrder());
+			if (recentFirst) {
+				names.sort(Comparator.comparingLong((String name) -> lastModified(name))
+						.reversed()
+						.thenComparing(Comparator.naturalOrder()));
+			} else {
+				names.sort(Comparator.naturalOrder());
+			}
 			return List.copyOf(names);
 		} catch (IOException exception) {
 			return List.of();
@@ -39,8 +49,12 @@ public final class EspTargetPresetStore {
 	}
 
 	public List<String> filterPresets(String query) {
+		return filterPresets(query, false);
+	}
+
+	public List<String> filterPresets(String query, boolean recentFirst) {
 		String normalizedQuery = EspTargetFilter.normalize(query);
-		List<String> presets = listPresets();
+		List<String> presets = listPresets(recentFirst);
 		if (normalizedQuery.isEmpty()) {
 			return presets;
 		}
@@ -176,6 +190,14 @@ public final class EspTargetPresetStore {
 			return deleted;
 		} catch (IOException exception) {
 			return false;
+		}
+	}
+
+	private long lastModified(String name) {
+		try {
+			return Files.getLastModifiedTime(presetPath(name)).toMillis();
+		} catch (IOException exception) {
+			return 0L;
 		}
 	}
 

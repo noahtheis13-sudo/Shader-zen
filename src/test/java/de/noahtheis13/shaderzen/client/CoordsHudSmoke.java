@@ -30,6 +30,14 @@ public final class CoordsHudSmoke {
 			Locale.setDefault(previous);
 		}
 
+		require(CoordsHud.formatTime(0).equals("06:00"), "Format Minecraft morning");
+		require(CoordsHud.formatTime(6000).equals("12:00"), "Format Minecraft noon");
+		require(CoordsHud.formatTime(12000).equals("18:00"), "Format Minecraft evening");
+		require(CoordsHud.formatTime(18000).equals("00:00"), "Format Minecraft midnight");
+		require(CoordsHud.formatTime(23500).equals("05:30"), "Format minutes");
+		require(CoordsHud.formatTime(24000).equals("06:00"), "Wrap full day");
+		require(CoordsHud.formatTime(-1).equals("05:59"), "Wrap negative day time");
+
 		require(CoordsHud.directionKey(Direction.NORTH).equals("menu.shaderzen.direction.north"), "Direction key north");
 		require(CoordsHud.directionKey(Direction.SOUTH).equals("menu.shaderzen.direction.south"), "Direction key south");
 		require(CoordsHud.directionKey(Direction.WEST).equals("menu.shaderzen.direction.west"), "Direction key west");

@@ -52,6 +52,10 @@ public final class EspRenderSettingsSmoke {
 			require(config.cycleBlockEspDistanceDecimals() == 2, "Cycle block distance decimals");
 			config.setEntityEspFillOpacity(40);
 			config.setBlockEspFillOpacity(80);
+			config.setEntityEspTracerOpacity(35);
+			config.setBlockEspTracerOpacity(75);
+			config.setEntityEspOutlineOpacity(60);
+			config.setBlockEspOutlineOpacity(90);
 			config.toggleEntityEspTextShadow();
 			config.setEntityEspTextBackgroundOpacity(35);
 			config.setBlockEspTextBackgroundOpacity(80);
@@ -78,6 +82,10 @@ public final class EspRenderSettingsSmoke {
 					"Persist distance decimals");
 			require(loaded.entityEspFillOpacity() == 40 && loaded.blockEspFillOpacity() == 80,
 					"Persist fill opacity");
+			require(loaded.entityEspTracerOpacity() == 35 && loaded.blockEspTracerOpacity() == 75,
+					"Persist independent tracer opacity");
+			require(loaded.entityEspOutlineOpacity() == 60 && loaded.blockEspOutlineOpacity() == 90,
+					"Persist independent outline opacity");
 			require(!loaded.entityEspTextShadow() && loaded.blockEspTextShadow(),
 					"Persist independent text shadows");
 			require(loaded.entityEspTextBackgroundOpacity() == 35
@@ -96,6 +104,8 @@ public final class EspRenderSettingsSmoke {
 				"entityEspOutlineThickness", "blockEspOutlineThickness",
 				"entityEspDistanceDecimals", "blockEspDistanceDecimals",
 				"entityEspFillOpacity", "blockEspFillOpacity",
+				"entityEspTracerOpacity", "blockEspTracerOpacity",
+				"entityEspOutlineOpacity", "blockEspOutlineOpacity",
 				"entityEspTextShadow", "blockEspTextShadow",
 				"entityEspTextBackgroundOpacity", "blockEspTextBackgroundOpacity",
 				"entityEspCornerLength", "blockEspCornerLength"
@@ -121,6 +131,10 @@ public final class EspRenderSettingsSmoke {
 					"Profile restores distance decimals");
 			require(imported.entityEspFillOpacity() == 40 && imported.blockEspFillOpacity() == 80,
 					"Profile restores fill opacity");
+			require(imported.entityEspTracerOpacity() == 35 && imported.blockEspTracerOpacity() == 75,
+					"Profile restores independent tracer opacity");
+			require(imported.entityEspOutlineOpacity() == 60 && imported.blockEspOutlineOpacity() == 90,
+					"Profile restores independent outline opacity");
 			require(!imported.entityEspTextShadow() && imported.blockEspTextShadow(),
 					"Profile restores independent text shadows");
 			require(imported.entityEspTextBackgroundOpacity() == 35
@@ -133,6 +147,10 @@ public final class EspRenderSettingsSmoke {
 			imported.setBlockEspTextStyle(EspTextStyle.PLAIN);
 			imported.setEntityEspFillOpacity(40);
 			imported.setBlockEspFillOpacity(80);
+			imported.setEntityEspTracerOpacity(35);
+			imported.setBlockEspTracerOpacity(75);
+			imported.setEntityEspOutlineOpacity(60);
+			imported.setBlockEspOutlineOpacity(90);
 			imported.setEntityEspTextBackgroundOpacity(35);
 			imported.setBlockEspTextBackgroundOpacity(80);
 			imported.setEntityEspCornerLength(4);
@@ -150,6 +168,8 @@ public final class EspRenderSettingsSmoke {
 			Files.writeString(file, "{\"entityEspOutlineThickness\":99,\"blockEspOutlineThickness\":0,"
 					+ "\"entityEspDistanceDecimals\":99,\"blockEspDistanceDecimals\":-1,"
 					+ "\"entityEspFillOpacity\":999,\"blockEspFillOpacity\":-5,"
+					+ "\"entityEspTracerOpacity\":999,\"blockEspTracerOpacity\":-5,"
+					+ "\"entityEspOutlineOpacity\":999,\"blockEspOutlineOpacity\":-5,"
 					+ "\"entityEspTextShadow\":false,\"blockEspTextShadow\":false,"
 					+ "\"entityEspTextBackgroundOpacity\":999,\"blockEspTextBackgroundOpacity\":-5,"
 					+ "\"entityEspCornerLength\":999,\"blockEspCornerLength\":0}");
@@ -160,6 +180,10 @@ public final class EspRenderSettingsSmoke {
 					"Clamp persisted distance decimals");
 			require(clamped.entityEspFillOpacity() == 100 && clamped.blockEspFillOpacity() == 0,
 					"Clamp persisted fill opacity");
+			require(clamped.entityEspTracerOpacity() == 100 && clamped.blockEspTracerOpacity() == 0,
+					"Clamp persisted tracer opacity");
+			require(clamped.entityEspOutlineOpacity() == 100 && clamped.blockEspOutlineOpacity() == 0,
+					"Clamp persisted outline opacity");
 			require(!clamped.entityEspTextShadow() && !clamped.blockEspTextShadow(),
 					"Load disabled ESP text shadows");
 			require(clamped.entityEspTextBackgroundOpacity() == 100
@@ -168,6 +192,10 @@ public final class EspRenderSettingsSmoke {
 					"Clamp persisted corner lengths");
 			require(clamped.setEntityEspFillOpacity(-1) == 0, "Clamp entity fill opacity setter minimum");
 			require(clamped.setBlockEspFillOpacity(101) == 100, "Clamp block fill opacity setter maximum");
+			require(clamped.setEntityEspTracerOpacity(-1) == 0, "Clamp entity tracer opacity setter minimum");
+			require(clamped.setBlockEspTracerOpacity(101) == 100, "Clamp block tracer opacity setter maximum");
+			require(clamped.setEntityEspOutlineOpacity(-1) == 0, "Clamp entity outline opacity setter minimum");
+			require(clamped.setBlockEspOutlineOpacity(101) == 100, "Clamp block outline opacity setter maximum");
 			require(clamped.setEntityEspTextBackgroundOpacity(-1) == 0,
 					"Clamp entity text background opacity setter minimum");
 			require(clamped.setBlockEspTextBackgroundOpacity(101) == 100,
@@ -199,8 +227,12 @@ public final class EspRenderSettingsSmoke {
 		require(config.entityEspTextStyle() == EspTextStyle.TARGET
 				&& config.blockEspTextStyle() == EspTextStyle.TARGET, "Default target text style");
 		require(!config.entityEspTracers() && !config.blockEspTracers(), "Default tracers disabled");
+		require(config.entityEspTracerOpacity() == 100 && config.blockEspTracerOpacity() == 100,
+				"Default tracer opacity");
 		require(config.entityEspOutlineThickness() == 2 && config.blockEspOutlineThickness() == 2,
 				"Default outline thickness");
+		require(config.entityEspOutlineOpacity() == 100 && config.blockEspOutlineOpacity() == 100,
+				"Default outline opacity");
 		require(config.entityEspDistanceDecimals() == 1 && config.blockEspDistanceDecimals() == 1,
 				"Default distance decimals");
 		require(config.entityEspFillOpacity() == 19 && config.blockEspFillOpacity() == 19,

@@ -35,6 +35,14 @@ public final class HudLayout {
 		return corners[(corner.ordinal() + 1) % corners.length];
 	}
 
+	public static int contentHeight(int lineCount, int lineHeight, int lineSpacing) {
+		int safeLines = Math.max(0, lineCount);
+		if (safeLines == 0) {
+			return 0;
+		}
+		return safeLines * Math.max(0, lineHeight) + (safeLines - 1) * Math.max(0, lineSpacing);
+	}
+
 	public static int backgroundColor(int opacity) {
 		if (opacity < CheatConfig.HUD_BACKGROUND_OPACITY_MIN
 				|| opacity > CheatConfig.HUD_BACKGROUND_OPACITY_MAX) {

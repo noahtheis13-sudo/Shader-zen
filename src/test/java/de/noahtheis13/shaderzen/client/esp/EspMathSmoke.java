@@ -191,6 +191,12 @@ public final class EspMathSmoke {
 		require(EspHud.fillColor(0xFF123ABC, 0) == 0x00123ABC, "Zero fill opacity is transparent");
 		require(EspHud.fillColor(0xFF123ABC, 50) == 0x80123ABC, "Custom fill opacity converts to alpha");
 		require(EspHud.fillColor(0xFF123ABC, 100) == 0xFF123ABC, "Full fill opacity is opaque");
+		require(EspHud.colorWithOpacity(0xFF123ABC, 100) == 0xFF123ABC,
+				"Full effect opacity preserves legacy color");
+		require(EspHud.colorWithOpacity(0xFF123ABC, 50) == 0x80123ABC,
+				"Effect opacity converts to alpha");
+		require(EspHud.colorWithOpacity(0xFF123ABC, 0) == 0x00123ABC,
+				"Zero effect opacity is transparent");
 		expectInvalidFillOpacity(-1);
 		expectInvalidFillOpacity(101);
 		require(EspHud.cornerLength(1) == 1 && EspHud.cornerLength(2) == 1

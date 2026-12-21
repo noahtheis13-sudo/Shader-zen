@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 public final class CoordsHud implements HudElement {
@@ -48,12 +49,33 @@ public final class CoordsHud implements HudElement {
 					minecraft.level.dimension().identifier().toString()
 			));
 		}
+		if (config.coordsHudShowBiome()) {
+			String biome = minecraft.level.getBiome(minecraft.player.blockPosition())
+					.unwrapKey()
+					.map(key -> key.identifier().toString())
+					.orElse("unknown");
+			lines.add(Component.translatable("hud.shaderzen.coords.biome", biome));
+		}
+		if (config.coordsHudShowTime()) {
+			lines.add(Component.translatable(
+					"hud.shaderzen.coords.time",
+					formatTime(minecraft.level.getDefaultClockTime())
+			));
+		}
+		if (config.coordsHudShowChunk()) {
+			ChunkPos chunk = ChunkPos.containing(minecraft.player.blockPosition());
+			lines.add(Component.translatable("hud.shaderzen.coords.chunk", chunk.x(), chunk.z()));
+		}
 		if (config.coordsHudShowFps()) {
 			lines.add(Component.translatable("hud.shaderzen.coords.fps", Integer.toString(minecraft.getFps())));
 		}
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line)).max().orElse(0);
-		int height = lines.size() * minecraft.font.lineHeight;
+		int height = HudLayout.contentHeight(
+				lines.size(),
+				minecraft.font.lineHeight,
+				config.coordsHudLineSpacing()
+		);
 		int padding = config.coordsHudPadding();
 		int boxWidth = width + 2 * padding;
 		int boxHeight = height + 2 * padding;
@@ -86,8 +108,15 @@ public final class CoordsHud implements HudElement {
 					config.coordsHudColor(),
 					config.coordsHudTextShadow()
 			);
-			y += minecraft.font.lineHeight;
+			y += minecraft.font.lineHeight + config.coordsHudLineSpacing();
 		}
+	}
+
+	static String formatTime(long dayTime) {
+		long ticks = Math.floorMod(dayTime, 24000L);
+		long hours = (ticks / 1000L + 6L) % 24L;
+		long minutes = ticks % 1000L * 60L / 1000L;
+		return String.format(Locale.ROOT, "%02d:%02d", hours, minutes);
 	}
 
 	static String formatCoordinate(double value) {

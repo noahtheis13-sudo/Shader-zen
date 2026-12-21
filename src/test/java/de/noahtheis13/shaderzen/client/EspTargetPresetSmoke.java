@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.Comparator;
 import java.util.List;
 
@@ -98,6 +99,15 @@ public final class EspTargetPresetSmoke {
 				"Preset filter ignores case and trims query");
 		require(store.filterPresets("alpha").equals(List.of("Alpha")), "Preset filter matches substring");
 		require(store.filterPresets("missing").isEmpty(), "Preset filter can return no matches");
+		Files.setLastModifiedTime(directory.resolve("Alpha.json"), FileTime.fromMillis(2000));
+		Files.setLastModifiedTime(directory.resolve("standard.json"), FileTime.fromMillis(3000));
+		Files.setLastModifiedTime(directory.resolve("zweites profil.json"), FileTime.fromMillis(2000));
+		require(store.listPresets(true).equals(List.of("standard", "Alpha", "zweites profil")),
+				"Sort presets by recent modification with name tiebreaker");
+		require(store.filterPresets("a", true).equals(List.of("standard", "Alpha")),
+				"Preset search preserves recent sorting");
+		require(store.filterPresets("alpha", true).equals(List.of("Alpha")),
+				"Recent preset filter still matches substring");
 		require(store.loadPreset("standard").equals(standard), "Load preset roundtrip");
 
 		EspTargetPreset overwritten = new EspTargetPreset(
@@ -109,6 +119,7 @@ public final class EspTargetPresetSmoke {
 		require(store.loadPresetBackup("standard").equals(standard), "Backup preserves previous preset");
 		require(store.listPresets().equals(List.of("Alpha", "standard", "zweites profil")),
 				"Preset backups are excluded from preset lists");
+		require(store.listPresets(true).size() == 3, "Preset backups are excluded from recent sorting");
 		store.renamePreset("standard", "Renamed");
 		require(Files.notExists(directory.resolve("standard.json")), "Rename removes old file");
 		require(Files.notExists(directory.resolve("standard.json.bak")), "Rename removes old backup");

@@ -59,6 +59,12 @@ public final class CheatConfig {
 	public static final int ESP_OUTLINE_THICKNESS_MIN = 1;
 	public static final int ESP_OUTLINE_THICKNESS_MAX = 4;
 	public static final int ESP_OUTLINE_THICKNESS_DEFAULT = 2;
+	public static final int ESP_OUTLINE_OPACITY_MIN = 0;
+	public static final int ESP_OUTLINE_OPACITY_MAX = 100;
+	public static final int ESP_OUTLINE_OPACITY_DEFAULT = 100;
+	public static final int ESP_TRACER_OPACITY_MIN = 0;
+	public static final int ESP_TRACER_OPACITY_MAX = 100;
+	public static final int ESP_TRACER_OPACITY_DEFAULT = 100;
 	public static final int ESP_DISTANCE_DECIMALS_MIN = 0;
 	public static final int ESP_DISTANCE_DECIMALS_MAX = 3;
 	public static final int ESP_DISTANCE_DECIMALS_DEFAULT = 1;
@@ -95,8 +101,10 @@ public final class CheatConfig {
 	private static final float[] AIM_ASSIST_STRENGTH_LEVELS = {0.02F, 0.04F, 0.07F, 0.12F, 0.18F};
 	public static final int FREECAM_SPEED_MIN = 1;
 	public static final int FREECAM_SPEED_MAX = 40;
+	public static final int FREECAM_SPEED_DEFAULT = 10;
 	public static final int FREECAM_DISTANCE_MIN = 16;
 	public static final int FREECAM_DISTANCE_MAX = 512;
+	public static final int FREECAM_DISTANCE_DEFAULT = 128;
 	public static final int HUD_BACKGROUND_OPACITY_MIN = 0;
 	public static final int HUD_BACKGROUND_OPACITY_MAX = 100;
 	public static final int HUD_BACKGROUND_OPACITY_DEFAULT = 50;
@@ -105,8 +113,16 @@ public final class CheatConfig {
 	public static final int COORDS_HUD_PADDING_MIN = 0;
 	public static final int COORDS_HUD_PADDING_MAX = 20;
 	public static final int COORDS_HUD_PADDING_DEFAULT = HudLayout.PADDING;
+	public static final int HUD_LINE_SPACING_MIN = 0;
+	public static final int HUD_LINE_SPACING_MAX = 10;
+	public static final int HUD_LINE_SPACING_DEFAULT = 0;
+	public static final int HUD_PADDING_MIN = 0;
+	public static final int HUD_PADDING_MAX = 20;
+	public static final int HUD_PADDING_DEFAULT = HudLayout.PADDING;
 	private static final int[] HUD_MAX_LINE_LEVELS = {0, 5, 10, 15, 20, 30, 40, 64};
+	private static final int[] HUD_PADDING_LEVELS = {0, 3, 6, 10, 16, 20};
 	private static final int[] COORDS_HUD_PADDING_LEVELS = {0, 3, 6, 10, 16, 20};
+	private static final int[] HUD_LINE_SPACING_LEVELS = {0, 1, 2, 3, 4, 6, 8, 10};
 
 	private final Path path;
 	private final int speedLevelCount;
@@ -135,8 +151,12 @@ public final class CheatConfig {
 	private EspOutlineMode blockEspOutlineMode;
 	private int entityEspOutlineThickness;
 	private int blockEspOutlineThickness;
+	private int entityEspOutlineOpacity;
+	private int blockEspOutlineOpacity;
 	private boolean entityEspTracers;
 	private boolean blockEspTracers;
+	private int entityEspTracerOpacity;
+	private int blockEspTracerOpacity;
 	private int entityEspDistanceDecimals;
 	private int blockEspDistanceDecimals;
 	private boolean entityEspFill;
@@ -182,17 +202,25 @@ public final class CheatConfig {
 	private List<String> autoCraftRecipeHistory;
 	private boolean hudEnabled;
 	private boolean hudShowTitle;
+	private boolean hudShowTitleCount;
+	private boolean hudShowPanic;
 	private boolean hudTextShadow;
 	private int hudMaxLines;
+	private int hudPadding;
+	private int hudLineSpacing;
 	private boolean coordsHudEnabled;
 	private boolean coordsHudShowDirection;
 	private boolean coordsHudShowFps;
 	private boolean coordsHudShowDimension;
+	private boolean coordsHudShowBiome;
+	private boolean coordsHudShowTime;
+	private boolean coordsHudShowChunk;
 	private int coordsHudDecimalPlaces;
 	private boolean coordsHudTextShadow;
 	private boolean coordsHudBackgroundEnabled;
 	private int coordsHudBackgroundOpacity;
 	private int coordsHudPadding;
+	private int coordsHudLineSpacing;
 	private boolean hudBackgroundEnabled;
 	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
@@ -757,6 +785,34 @@ public final class CheatConfig {
 		save();
 	}
 
+	public int entityEspTracerOpacity() {
+		return entityEspTracerOpacity;
+	}
+
+	public int setEntityEspTracerOpacity(int opacity) {
+		int newValue = clampValue(opacity, ESP_TRACER_OPACITY_MIN, ESP_TRACER_OPACITY_MAX);
+		if (newValue == entityEspTracerOpacity) {
+			return entityEspTracerOpacity;
+		}
+		entityEspTracerOpacity = newValue;
+		save();
+		return entityEspTracerOpacity;
+	}
+
+	public int blockEspTracerOpacity() {
+		return blockEspTracerOpacity;
+	}
+
+	public int setBlockEspTracerOpacity(int opacity) {
+		int newValue = clampValue(opacity, ESP_TRACER_OPACITY_MIN, ESP_TRACER_OPACITY_MAX);
+		if (newValue == blockEspTracerOpacity) {
+			return blockEspTracerOpacity;
+		}
+		blockEspTracerOpacity = newValue;
+		save();
+		return blockEspTracerOpacity;
+	}
+
 	public int entityEspOutlineThickness() {
 		return entityEspOutlineThickness;
 	}
@@ -779,6 +835,34 @@ public final class CheatConfig {
 				: blockEspOutlineThickness + 1;
 		save();
 		return blockEspOutlineThickness;
+	}
+
+	public int entityEspOutlineOpacity() {
+		return entityEspOutlineOpacity;
+	}
+
+	public int setEntityEspOutlineOpacity(int opacity) {
+		int newValue = clampValue(opacity, ESP_OUTLINE_OPACITY_MIN, ESP_OUTLINE_OPACITY_MAX);
+		if (newValue == entityEspOutlineOpacity) {
+			return entityEspOutlineOpacity;
+		}
+		entityEspOutlineOpacity = newValue;
+		save();
+		return entityEspOutlineOpacity;
+	}
+
+	public int blockEspOutlineOpacity() {
+		return blockEspOutlineOpacity;
+	}
+
+	public int setBlockEspOutlineOpacity(int opacity) {
+		int newValue = clampValue(opacity, ESP_OUTLINE_OPACITY_MIN, ESP_OUTLINE_OPACITY_MAX);
+		if (newValue == blockEspOutlineOpacity) {
+			return blockEspOutlineOpacity;
+		}
+		blockEspOutlineOpacity = newValue;
+		save();
+		return blockEspOutlineOpacity;
 	}
 
 	public int entityEspDistanceDecimals() {
@@ -1119,6 +1203,19 @@ public final class CheatConfig {
 		return freecamShowPlayer;
 	}
 
+	public boolean resetFreecamSettings() {
+		if (freecamSpeedValue == FREECAM_SPEED_DEFAULT
+				&& freecamDistanceValue == FREECAM_DISTANCE_DEFAULT
+				&& freecamShowPlayer) {
+			return false;
+		}
+		freecamSpeedValue = FREECAM_SPEED_DEFAULT;
+		freecamDistanceValue = FREECAM_DISTANCE_DEFAULT;
+		freecamShowPlayer = true;
+		save();
+		return true;
+	}
+
 	public String autoCraftRecipe() {
 		return autoCraftRecipe;
 	}
@@ -1181,6 +1278,24 @@ public final class CheatConfig {
 		save();
 	}
 
+	public boolean hudShowTitleCount() {
+		return hudShowTitleCount;
+	}
+
+	public void toggleHudShowTitleCount() {
+		hudShowTitleCount = !hudShowTitleCount;
+		save();
+	}
+
+	public boolean hudShowPanic() {
+		return hudShowPanic;
+	}
+
+	public void toggleHudShowPanic() {
+		hudShowPanic = !hudShowPanic;
+		save();
+	}
+
 	public boolean hudTextShadow() {
 		return hudTextShadow;
 	}
@@ -1206,6 +1321,42 @@ public final class CheatConfig {
 
 	public int cycleHudMaxLines() {
 		return setHudMaxLines(nextLevel(hudMaxLines, HUD_MAX_LINE_LEVELS));
+	}
+
+	public int hudPadding() {
+		return hudPadding;
+	}
+
+	public int setHudPadding(int padding) {
+		int newValue = clampValue(padding, HUD_PADDING_MIN, HUD_PADDING_MAX);
+		if (newValue == hudPadding) {
+			return hudPadding;
+		}
+		hudPadding = newValue;
+		save();
+		return hudPadding;
+	}
+
+	public int cycleHudPadding() {
+		return setHudPadding(nextLevel(hudPadding, HUD_PADDING_LEVELS));
+	}
+
+	public int hudLineSpacing() {
+		return hudLineSpacing;
+	}
+
+	public int setHudLineSpacing(int spacing) {
+		int newValue = clampValue(spacing, HUD_LINE_SPACING_MIN, HUD_LINE_SPACING_MAX);
+		if (newValue == hudLineSpacing) {
+			return hudLineSpacing;
+		}
+		hudLineSpacing = newValue;
+		save();
+		return hudLineSpacing;
+	}
+
+	public int cycleHudLineSpacing() {
+		return setHudLineSpacing(nextLevel(hudLineSpacing, HUD_LINE_SPACING_LEVELS));
 	}
 
 	public boolean coordsHudEnabled() {
@@ -1241,6 +1392,33 @@ public final class CheatConfig {
 
 	public void toggleCoordsHudShowDimension() {
 		coordsHudShowDimension = !coordsHudShowDimension;
+		save();
+	}
+
+	public boolean coordsHudShowBiome() {
+		return coordsHudShowBiome;
+	}
+
+	public void toggleCoordsHudShowBiome() {
+		coordsHudShowBiome = !coordsHudShowBiome;
+		save();
+	}
+
+	public boolean coordsHudShowTime() {
+		return coordsHudShowTime;
+	}
+
+	public void toggleCoordsHudShowTime() {
+		coordsHudShowTime = !coordsHudShowTime;
+		save();
+	}
+
+	public boolean coordsHudShowChunk() {
+		return coordsHudShowChunk;
+	}
+
+	public void toggleCoordsHudShowChunk() {
+		coordsHudShowChunk = !coordsHudShowChunk;
 		save();
 	}
 
@@ -1302,6 +1480,24 @@ public final class CheatConfig {
 
 	public int cycleCoordsHudPadding() {
 		return setCoordsHudPadding(nextLevel(coordsHudPadding, COORDS_HUD_PADDING_LEVELS));
+	}
+
+	public int coordsHudLineSpacing() {
+		return coordsHudLineSpacing;
+	}
+
+	public int setCoordsHudLineSpacing(int spacing) {
+		int newValue = clampValue(spacing, HUD_LINE_SPACING_MIN, HUD_LINE_SPACING_MAX);
+		if (newValue == coordsHudLineSpacing) {
+			return coordsHudLineSpacing;
+		}
+		coordsHudLineSpacing = newValue;
+		save();
+		return coordsHudLineSpacing;
+	}
+
+	public int cycleCoordsHudLineSpacing() {
+		return setCoordsHudLineSpacing(nextLevel(coordsHudLineSpacing, HUD_LINE_SPACING_LEVELS));
 	}
 
 	public boolean hudBackgroundEnabled() {
@@ -1634,12 +1830,40 @@ public final class CheatConfig {
 		blockEspFill = json.has("blockEspFill") && json.get("blockEspFill").getAsBoolean();
 		entityEspTracers = json.has("entityEspTracers") && json.get("entityEspTracers").getAsBoolean();
 		blockEspTracers = json.has("blockEspTracers") && json.get("blockEspTracers").getAsBoolean();
+		entityEspTracerOpacity = loadedValue(
+				json,
+				"entityEspTracerOpacity",
+				ESP_TRACER_OPACITY_DEFAULT,
+				ESP_TRACER_OPACITY_MIN,
+				ESP_TRACER_OPACITY_MAX
+		);
+		blockEspTracerOpacity = loadedValue(
+				json,
+				"blockEspTracerOpacity",
+				ESP_TRACER_OPACITY_DEFAULT,
+				ESP_TRACER_OPACITY_MIN,
+				ESP_TRACER_OPACITY_MAX
+		);
 		entityEspOutlineThickness = loadedValue(
 				json, "entityEspOutlineThickness", ESP_OUTLINE_THICKNESS_DEFAULT,
 				ESP_OUTLINE_THICKNESS_MIN, ESP_OUTLINE_THICKNESS_MAX);
 		blockEspOutlineThickness = loadedValue(
 				json, "blockEspOutlineThickness", ESP_OUTLINE_THICKNESS_DEFAULT,
 				ESP_OUTLINE_THICKNESS_MIN, ESP_OUTLINE_THICKNESS_MAX);
+		entityEspOutlineOpacity = loadedValue(
+				json,
+				"entityEspOutlineOpacity",
+				ESP_OUTLINE_OPACITY_DEFAULT,
+				ESP_OUTLINE_OPACITY_MIN,
+				ESP_OUTLINE_OPACITY_MAX
+		);
+		blockEspOutlineOpacity = loadedValue(
+				json,
+				"blockEspOutlineOpacity",
+				ESP_OUTLINE_OPACITY_DEFAULT,
+				ESP_OUTLINE_OPACITY_MIN,
+				ESP_OUTLINE_OPACITY_MAX
+		);
 		entityEspDistanceDecimals = loadedValue(
 				json, "entityEspDistanceDecimals", ESP_DISTANCE_DECIMALS_DEFAULT,
 				ESP_DISTANCE_DECIMALS_MIN, ESP_DISTANCE_DECIMALS_MAX);
@@ -1720,8 +1944,20 @@ public final class CheatConfig {
 		autoCraftIntervalLevelIndex = loadedIndex(json, "autoCraftIntervalLevelIndex", 2, AUTO_CRAFT_INTERVAL_LEVELS.length);
 		aimAssistRangeLevelIndex = loadedIndex(json, "aimAssistRangeLevelIndex", 2, AIM_ASSIST_RANGE_LEVELS.length);
 		aimAssistStrengthLevelIndex = loadedIndex(json, "aimAssistStrengthLevelIndex", 2, AIM_ASSIST_STRENGTH_LEVELS.length);
-		freecamSpeedValue = loadedValue(json, "freecamSpeed", 10, FREECAM_SPEED_MIN, FREECAM_SPEED_MAX);
-		freecamDistanceValue = loadedValue(json, "freecamDistance", 128, FREECAM_DISTANCE_MIN, FREECAM_DISTANCE_MAX);
+		freecamSpeedValue = loadedValue(
+				json,
+				"freecamSpeed",
+				FREECAM_SPEED_DEFAULT,
+				FREECAM_SPEED_MIN,
+				FREECAM_SPEED_MAX
+		);
+		freecamDistanceValue = loadedValue(
+				json,
+				"freecamDistance",
+				FREECAM_DISTANCE_DEFAULT,
+				FREECAM_DISTANCE_MIN,
+				FREECAM_DISTANCE_MAX
+		);
 		freecamShowPlayer = !json.has("freecamShowPlayer") || json.get("freecamShowPlayer").getAsBoolean();
 		autoAttackCpsValue = loadedValue(
 				json,
@@ -1777,8 +2013,18 @@ public final class CheatConfig {
 		rememberAutoCraftRecipe(autoCraftRecipe);
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 		hudShowTitle = !json.has("hudShowTitle") || json.get("hudShowTitle").getAsBoolean();
+		hudShowTitleCount = json.has("hudShowTitleCount") && json.get("hudShowTitleCount").getAsBoolean();
+		hudShowPanic = !json.has("hudShowPanic") || json.get("hudShowPanic").getAsBoolean();
 		hudTextShadow = !json.has("hudTextShadow") || json.get("hudTextShadow").getAsBoolean();
 		hudMaxLines = loadedValue(json, "hudMaxLines", 0, HUD_MAX_LINES_MIN, HUD_MAX_LINES_MAX);
+		hudPadding = loadedValue(json, "hudPadding", HUD_PADDING_DEFAULT, HUD_PADDING_MIN, HUD_PADDING_MAX);
+		hudLineSpacing = loadedValue(
+				json,
+				"hudLineSpacing",
+				HUD_LINE_SPACING_DEFAULT,
+				HUD_LINE_SPACING_MIN,
+				HUD_LINE_SPACING_MAX
+		);
 		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
 				|| json.get("hudBackgroundEnabled").getAsBoolean();
 		hudBackgroundOpacity = loadedValue(
@@ -1794,6 +2040,9 @@ public final class CheatConfig {
 		coordsHudShowFps = !json.has("coordsHudShowFps") || json.get("coordsHudShowFps").getAsBoolean();
 		coordsHudShowDimension = !json.has("coordsHudShowDimension")
 				|| json.get("coordsHudShowDimension").getAsBoolean();
+		coordsHudShowBiome = json.has("coordsHudShowBiome") && json.get("coordsHudShowBiome").getAsBoolean();
+		coordsHudShowTime = json.has("coordsHudShowTime") && json.get("coordsHudShowTime").getAsBoolean();
+		coordsHudShowChunk = json.has("coordsHudShowChunk") && json.get("coordsHudShowChunk").getAsBoolean();
 		coordsHudDecimalPlaces = loadedValue(json, "coordsHudDecimalPlaces", 1, 0, 3);
 		coordsHudTextShadow = !json.has("coordsHudTextShadow")
 				|| json.get("coordsHudTextShadow").getAsBoolean();
@@ -1813,6 +2062,13 @@ public final class CheatConfig {
 				COORDS_HUD_PADDING_DEFAULT,
 				COORDS_HUD_PADDING_MIN,
 				COORDS_HUD_PADDING_MAX
+		);
+		coordsHudLineSpacing = loadedValue(
+				json,
+				"coordsHudLineSpacing",
+				HUD_LINE_SPACING_DEFAULT,
+				HUD_LINE_SPACING_MIN,
+				HUD_LINE_SPACING_MAX
 		);
 		hudPositionIndex = loadedIndex(json, "hudPosition", 0, HudLayout.Corner.values().length);
 		coordsHudPositionIndex = loadedIndex(json, "coordsHudPosition", 1, HudLayout.Corner.values().length);
@@ -1883,8 +2139,12 @@ public final class CheatConfig {
 		json.addProperty("blockEspFill", blockEspFill);
 		json.addProperty("entityEspTracers", entityEspTracers);
 		json.addProperty("blockEspTracers", blockEspTracers);
+		json.addProperty("entityEspTracerOpacity", entityEspTracerOpacity);
+		json.addProperty("blockEspTracerOpacity", blockEspTracerOpacity);
 		json.addProperty("entityEspOutlineThickness", entityEspOutlineThickness);
 		json.addProperty("blockEspOutlineThickness", blockEspOutlineThickness);
+		json.addProperty("entityEspOutlineOpacity", entityEspOutlineOpacity);
+		json.addProperty("blockEspOutlineOpacity", blockEspOutlineOpacity);
 		json.addProperty("entityEspDistanceDecimals", entityEspDistanceDecimals);
 		json.addProperty("blockEspDistanceDecimals", blockEspDistanceDecimals);
 		json.addProperty("entityEspFillOpacity", entityEspFillOpacity);
@@ -1928,17 +2188,25 @@ public final class CheatConfig {
 		writeIdentifiers(json, "autoCraftRecipeHistory", autoCraftRecipeHistory);
 		json.addProperty("hudEnabled", hudEnabled);
 		json.addProperty("hudShowTitle", hudShowTitle);
+		json.addProperty("hudShowTitleCount", hudShowTitleCount);
+		json.addProperty("hudShowPanic", hudShowPanic);
 		json.addProperty("hudTextShadow", hudTextShadow);
 		json.addProperty("hudMaxLines", hudMaxLines);
+		json.addProperty("hudPadding", hudPadding);
+		json.addProperty("hudLineSpacing", hudLineSpacing);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		json.addProperty("coordsHudShowDirection", coordsHudShowDirection);
 		json.addProperty("coordsHudShowFps", coordsHudShowFps);
 		json.addProperty("coordsHudShowDimension", coordsHudShowDimension);
+		json.addProperty("coordsHudShowBiome", coordsHudShowBiome);
+		json.addProperty("coordsHudShowTime", coordsHudShowTime);
+		json.addProperty("coordsHudShowChunk", coordsHudShowChunk);
 		json.addProperty("coordsHudDecimalPlaces", coordsHudDecimalPlaces);
 		json.addProperty("coordsHudTextShadow", coordsHudTextShadow);
 		json.addProperty("coordsHudBackgroundEnabled", coordsHudBackgroundEnabled);
 		json.addProperty("coordsHudBackgroundOpacity", coordsHudBackgroundOpacity);
 		json.addProperty("coordsHudPadding", coordsHudPadding);
+		json.addProperty("coordsHudLineSpacing", coordsHudLineSpacing);
 		json.addProperty("hudBackgroundEnabled", hudBackgroundEnabled);
 		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
@@ -2066,8 +2334,12 @@ public final class CheatConfig {
 		blockEspFill = false;
 		entityEspTracers = false;
 		blockEspTracers = false;
+		entityEspTracerOpacity = ESP_TRACER_OPACITY_DEFAULT;
+		blockEspTracerOpacity = ESP_TRACER_OPACITY_DEFAULT;
 		entityEspOutlineThickness = ESP_OUTLINE_THICKNESS_DEFAULT;
 		blockEspOutlineThickness = ESP_OUTLINE_THICKNESS_DEFAULT;
+		entityEspOutlineOpacity = ESP_OUTLINE_OPACITY_DEFAULT;
+		blockEspOutlineOpacity = ESP_OUTLINE_OPACITY_DEFAULT;
 		entityEspDistanceDecimals = ESP_DISTANCE_DECIMALS_DEFAULT;
 		blockEspDistanceDecimals = ESP_DISTANCE_DECIMALS_DEFAULT;
 		entityEspFillOpacity = ESP_FILL_OPACITY_DEFAULT;
@@ -2104,20 +2376,27 @@ public final class CheatConfig {
 		autoGapHealthValue = 8;
 		aimAssistRangeLevelIndex = 2;
 		aimAssistStrengthLevelIndex = 2;
-		freecamSpeedValue = 10;
-		freecamDistanceValue = 128;
+		freecamSpeedValue = FREECAM_SPEED_DEFAULT;
+		freecamDistanceValue = FREECAM_DISTANCE_DEFAULT;
 		freecamShowPlayer = true;
 		autoCraftRecipe = AUTO_CRAFT_RECIPE_DEFAULT;
 		autoCraftRecipeHistory = new ArrayList<>();
 		autoCraftRecipeHistory.add(AUTO_CRAFT_RECIPE_DEFAULT);
 		hudEnabled = true;
 		hudShowTitle = true;
+		hudShowTitleCount = false;
+		hudShowPanic = true;
 		hudTextShadow = true;
 		hudMaxLines = 0;
+		hudPadding = HUD_PADDING_DEFAULT;
+		hudLineSpacing = HUD_LINE_SPACING_DEFAULT;
 		coordsHudEnabled = false;
 		coordsHudShowDirection = true;
 		coordsHudShowFps = true;
 		coordsHudShowDimension = true;
+		coordsHudShowBiome = false;
+		coordsHudShowTime = false;
+		coordsHudShowChunk = false;
 		coordsHudDecimalPlaces = 1;
 		coordsHudTextShadow = true;
 		hudBackgroundEnabled = true;
@@ -2125,6 +2404,7 @@ public final class CheatConfig {
 		coordsHudBackgroundEnabled = hudBackgroundEnabled;
 		coordsHudBackgroundOpacity = hudBackgroundOpacity;
 		coordsHudPadding = COORDS_HUD_PADDING_DEFAULT;
+		coordsHudLineSpacing = HUD_LINE_SPACING_DEFAULT;
 		hudPositionIndex = 0;
 		coordsHudPositionIndex = 1;
 		coordsHudColorIndex = 0;

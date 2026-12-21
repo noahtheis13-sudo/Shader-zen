@@ -20,6 +20,12 @@ public final class HudLayoutSmoke {
 		require(HudLayout.next(HudLayout.Corner.BOTTOM_RIGHT) == HudLayout.Corner.TOP_LEFT, "Cycle wraps around");
 		require(HudLayout.translationKey(HudLayout.Corner.BOTTOM_LEFT).equals("menu.shaderzen.position.bottom_left"),
 				"Translation key format");
+		require(HudLayout.contentHeight(3, 9, 0) == 27, "Legacy HUD content height");
+		require(HudLayout.contentHeight(3, 9, 2) == 31, "HUD content height includes line spacing");
+		require(HudLayout.contentHeight(1, 9, 10) == 9, "Single HUD line has no spacing");
+		require(HudLayout.contentHeight(0, 9, 10) == 0, "Empty HUD has no height");
+		require(HudLayout.contentHeight(-1, 9, 10) == 0, "Clamp negative HUD line count");
+		require(HudLayout.contentHeight(2, 9, -1) == 18, "Clamp negative HUD line spacing");
 		System.out.println("HUD layout smoke test passed.");
 	}
 

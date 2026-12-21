@@ -35,7 +35,7 @@ public final class CheatHud implements HudElement {
 
 		List<HudLine> lines = new ArrayList<>();
 		if (config.hudShowTitle()) {
-			lines.add(new HudLine(Component.translatable("hud.shaderzen.title"), 0xFF55FFFF));
+			lines.add(new HudLine(titleText(false, 0), 0xFF55FFFF));
 		}
 		if ((flags & NativeCheatState.FLY_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.fly"), 0xFF55FF55));
@@ -177,7 +177,12 @@ public final class CheatHud implements HudElement {
 					String.format(Locale.ROOT, "%.0f", config.aimAssistStrength() * 100.0F)
 			), 0xFF55FFFF));
 		}
-		lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
+		if (config.hudShowTitle()) {
+			lines.set(0, new HudLine(titleText(config.hudShowTitleCount(), lines.size() - 1), 0xFF55FFFF));
+		}
+		if (config.hudShowPanic()) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
+		}
 		int omittedLines = omittedLineCount(lines.size(), config.hudMaxLines());
 		if (omittedLines > 0) {
 			int retainedLines = Math.max(0, config.hudMaxLines() - 1);
@@ -186,9 +191,10 @@ public final class CheatHud implements HudElement {
 		}
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);
-		int height = lines.size() * minecraft.font.lineHeight;
-		int boxWidth = width + 2 * HudLayout.PADDING;
-		int boxHeight = height + 2 * HudLayout.PADDING;
+		int height = HudLayout.contentHeight(lines.size(), minecraft.font.lineHeight, config.hudLineSpacing());
+		int padding = config.hudPadding();
+		int boxWidth = width + 2 * padding;
+		int boxHeight = height + 2 * padding;
 		int boxX = HudLayout.boxX(
 				config.hudPosition(),
 				minecraft.getWindow().getGuiScaledWidth(),
@@ -208,18 +214,24 @@ public final class CheatHud implements HudElement {
 					HudLayout.backgroundColor(config.hudBackgroundOpacity())
 			);
 		}
-		int y = boxY + HudLayout.PADDING;
+		int y = boxY + padding;
 		for (HudLine line : lines) {
 			graphics.text(
 					minecraft.font,
 					line.text(),
-					boxX + HudLayout.PADDING,
+					boxX + padding,
 					y,
 					line.color(),
 					config.hudTextShadow()
 			);
-			y += minecraft.font.lineHeight;
+			y += minecraft.font.lineHeight + config.hudLineSpacing();
 		}
+	}
+
+	static Component titleText(boolean showCount, int featureCount) {
+		return showCount
+				? Component.translatable("hud.shaderzen.title_count", Math.max(0, featureCount))
+				: Component.translatable("hud.shaderzen.title");
 	}
 
 	static int omittedLineCount(int totalLines, int maxLines) {
