@@ -89,9 +89,22 @@ public final class ProfileStore {
 
 	public void restoreProfileBackup(String name, int speedLevelCount) throws IOException {
 		String normalized = normalizeName(name);
-		String json = Files.readString(backupPath(normalized));
-		requireValidProfile(json, speedLevelCount);
+		String json = exportProfileBackup(normalized, speedLevelCount);
 		saveProfile(normalized, json);
+	}
+
+	public String exportProfileBackup(String name, int speedLevelCount) throws IOException {
+		String json = Files.readString(backupPath(name));
+		requireValidProfile(json, speedLevelCount);
+		return json;
+	}
+
+	public boolean deleteProfileBackup(String name) {
+		try {
+			return Files.deleteIfExists(backupPath(name));
+		} catch (IOException exception) {
+			return false;
+		}
 	}
 
 	public void duplicateProfile(String sourceName, String newName) throws IOException {

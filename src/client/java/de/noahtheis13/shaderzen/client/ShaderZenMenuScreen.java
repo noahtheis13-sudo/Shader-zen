@@ -696,13 +696,24 @@ public final class ShaderZenMenuScreen extends Screen {
 			throw new IllegalStateException("Unknown cheat detail: " + selectedFeature);
 		}
 		int y = pageY();
+		int backWidth = Math.max(1, Math.min(140, contentWidth / 2));
 		addContentButton(
 				contentX,
 				y,
-				Math.min(140, contentWidth),
+				backWidth,
 				"menu.shaderzen.back",
 				UiButton.Style.GHOST,
 				this::closeFeature
+		);
+		addContentButton(
+				contentX + backWidth + ROW_GAP,
+				y,
+				Math.max(1, contentWidth - backWidth - ROW_GAP),
+				config.isFavoriteFeature(selectedFeature)
+						? "menu.shaderzen.favorite_remove"
+						: "menu.shaderzen.favorite_add",
+				UiButton.Style.GHOST,
+				this::toggleSelectedFavorite
 		);
 		int cardY = y + ROW_HEIGHT + ROW_GAP;
 		addCard(contentX, cardY, contentWidth, detailRows(selectedFeature), "menu.shaderzen.section.settings");
@@ -720,10 +731,10 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	static int detailRows(String feature) {
 		return switch (feature) {
-			case "entity_esp" -> 18;
-			case "block_esp" -> 18;
+			case "entity_esp" -> 22;
+			case "block_esp" -> 22;
 			case "freecam" -> 5;
-			case "auto_craft" -> 7;
+			case "auto_craft" -> 8;
 			case "xray", "auto_attack", "aim_assist", "hitbox_size" -> 3;
 			case "speed", "reach", "fast_break", "high_jump", "step", "fake_lag", "auto_click",
 					"auto_eat", "auto_gap", "auto_totem" -> 2;
@@ -912,7 +923,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		addEspPerformanceSettings(contentX, cardY, 9, entity, contentWidth);
 		addEspRenderSettings(contentX, cardY, 12, entity, contentWidth);
-		addContentButton(contentX, rowY(cardY, 17), contentWidth, "menu.shaderzen.esp_overrides_clear",
+		addContentButton(contentX, rowY(cardY, 21), contentWidth, "menu.shaderzen.esp_overrides_clear",
 				UiButton.Style.GHOST, () -> clearEspTargetOverrides(entity));
 	}
 
@@ -946,6 +957,8 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.GHOST, this::resetRecipe);
 		addContentButton(contentX, rowY(cardY, 6), contentWidth, "menu.shaderzen.recipe_history",
 				UiButton.Style.GHOST, this::cycleRecipeHistory);
+		addContentButton(contentX, rowY(cardY, 7), contentWidth, "menu.shaderzen.recipe_history_clear",
+				UiButton.Style.GHOST, this::clearRecipeHistory);
 	}
 
 	private void registerFeatureCatalog() {
@@ -1047,7 +1060,8 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void cycleCheatSearchCategory() {
 		cheatSearchPage = switch (cheatSearchPage) {
-			case "all" -> "features";
+			case "all" -> "favorites";
+			case "favorites" -> "features";
 			case "features" -> "esp";
 			case "esp" -> "blocks";
 			case "blocks" -> "extras";
@@ -1058,13 +1072,15 @@ public final class ShaderZenMenuScreen extends Screen {
 		rebuildWidgets();
 	}
 
+	private String cheatSearchCategoryKey() {
+		return switch (cheatSearchPage) {
+			case "all" -> "menu.shaderzen.search_category_all";
+			case "favorites" -> "menu.shaderzen.search_category_favorites";
+			default -> "menu.shaderzen.tab." + cheatSearchPage;
+		};
+	}
+
 	private void buildCheatSearchResults(int y) {
-		addTranslatableValueAt(contentX, y, contentWidth, "search_category",
-				() -> Component.translatable(cheatSearchPage.equals("all")
-						? "menu.shaderzen.search_category_all"
-						: "menu.shaderzen.tab." + cheatSearchPage),
-				this::cycleCheatSearchCategory);
-		int resultsY = y + ROW_HEIGHT + ROW_GAP;
 		List<CheatSearch.Entry> entries = featureCatalog.stream()
 				.map(control -> new CheatSearch.Entry(
 						control.feature(),
@@ -1072,8 +1088,15 @@ public final class ShaderZenMenuScreen extends Screen {
 						Component.translatable("feature.shaderzen." + control.feature()).getString()
 				))
 				.toList();
-		List<CheatSearch.Entry> matches = CheatSearch.filter(
-				CheatSearch.filterByPage(entries, cheatSearchPage), cheatSearchQuery);
+		List<CheatSearch.Entry> filtered = cheatSearchPage.equals("favorites")
+				? CheatSearch.filterByFavorites(entries, config.favoriteFeatures())
+				: CheatSearch.filterByPage(entries, cheatSearchPage);
+		List<CheatSearch.Entry> matches = CheatSearch.filter(filtered, cheatSearchQuery);
+		addTranslatableValueAt(contentX, y, contentWidth, "search_category",
+				() -> Component.translatable(cheatSearchCategoryKey())
+						.append(Component.literal(" • " + matches.size())),
+				this::cycleCheatSearchCategory);
+		int resultsY = y + ROW_HEIGHT + ROW_GAP;
 		if (matches.isEmpty()) {
 			addCard(contentX, resultsY, contentWidth, 1, "menu.shaderzen.search_results");
 			addContentButton(contentX, rowY(resultsY, 0), contentWidth, "menu.shaderzen.search_empty",
@@ -1093,7 +1116,8 @@ public final class ShaderZenMenuScreen extends Screen {
 					rowY,
 					settingsWidth,
 					ROW_HEIGHT,
-					Component.translatable("feature.shaderzen." + match.feature()),
+					Component.literal(config.isFavoriteFeature(match.feature()) ? "★ " : "")
+							.append(Component.translatable("feature.shaderzen." + match.feature())),
 					Component.translatable("menu.shaderzen.tab." + match.page()),
 					UiButton.Style.VALUE,
 					false,
@@ -1123,7 +1147,7 @@ public final class ShaderZenMenuScreen extends Screen {
 	private void buildFeatureCards(int y) {
 		int rightY = twoColumns ? y : y + cardHeight(8) + ROW_GAP;
 		addCard(left, y, columnWidth, 8, "menu.shaderzen.section.basic");
-		addCard(right, rightY, columnWidth, 18, "menu.shaderzen.section.advanced");
+		addCard(right, rightY, columnWidth, 22, "menu.shaderzen.section.advanced");
 		addToggle(left, y, 0, "fly", NativeCheatState.FLY_ENABLED, controller::toggleFly);
 		addToggle(left, y, 1, "speed", NativeCheatState.SPEED_ENABLED, controller::toggleSpeed);
 		addToggle(left, y, 2, "fullbright", NativeCheatState.FULLBRIGHT_ENABLED, controller::toggleFullbright);
@@ -1167,14 +1191,22 @@ public final class ShaderZenMenuScreen extends Screen {
 		addBooleanValueAt(right, rowY(rightY, 16), columnWidth, "coords_hud_dimension",
 				config.coordsHudShowDimension(), config::toggleCoordsHudShowDimension);
 		addCoordsHudColorPalette(right, rightY, 17, columnWidth);
-		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(18)) + ROW_GAP;
+		addValueAt(right, rowY(rightY, 18), columnWidth, "coords_hud_decimals",
+				() -> Integer.toString(config.coordsHudDecimalPlaces()), config::cycleCoordsHudDecimalPlaces);
+		addBooleanValueAt(right, rowY(rightY, 19), columnWidth, "coords_hud_text_shadow",
+				config.coordsHudTextShadow(), config::toggleCoordsHudTextShadow);
+		addBooleanValueAt(right, rowY(rightY, 20), columnWidth, "hud_text_shadow",
+				config.hudTextShadow(), config::toggleHudTextShadow);
+		addBooleanValueAt(right, rowY(rightY, 21), columnWidth, "hud_show_title",
+				config.hudShowTitle(), config::toggleHudShowTitle);
+		int profilesY = Math.max(y + cardHeight(8), rightY + cardHeight(22)) + ROW_GAP;
 		buildProfileCard(profilesY);
 	}
 
 	private void buildProfileCard(int y) {
 		List<String> allProfiles = profileStore.listProfiles();
 		List<String> profiles = profileStore.filterProfiles(profileSearch, profileRecentFirst);
-		int rows = 4 + Math.max(1, profiles.size() * 3);
+		int rows = 5 + Math.max(1, profiles.size() * 4);
 		addCard(contentX, y, contentWidth, rows, "menu.shaderzen.section.profiles");
 		int buttonWidth = Math.max(64, Math.min(96, contentWidth / 4));
 		int editorWidth = Math.max(1, contentWidth - buttonWidth - 6);
@@ -1255,6 +1287,11 @@ public final class ShaderZenMenuScreen extends Screen {
 					profileRecentFirst = !profileRecentFirst;
 					rebuildWidgets();
 				});
+		addContentButton(contentX, rowY(y, 4), transferWidth, "menu.shaderzen.config_export",
+				UiButton.Style.GHOST, this::exportActiveConfig);
+		addContentButton(contentX + transferWidth + ROW_GAP, rowY(y, 4),
+				Math.max(1, contentWidth - transferWidth - ROW_GAP), "menu.shaderzen.config_import",
+				UiButton.Style.PRIMARY, this::importActiveConfig);
 		if (profiles.isEmpty()) {
 			String emptyKey = allProfiles.isEmpty()
 					? "menu.shaderzen.no_profiles"
@@ -1262,7 +1299,7 @@ public final class ShaderZenMenuScreen extends Screen {
 			addContentWidget(new UiButton(
 					font,
 					contentX,
-					rowY(y, 4),
+					rowY(y, 5),
 					contentWidth,
 					ROW_HEIGHT,
 					Component.translatable(emptyKey),
@@ -1276,7 +1313,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		}
 		for (int index = 0; index < profiles.size(); index++) {
 			String profile = profiles.get(index);
-			int entryRow = 4 + index * 3;
+			int entryRow = 5 + index * 4;
 			int entryY = rowY(y, entryRow);
 			int deleteWidth = Math.max(48, Math.min(72, contentWidth / 5));
 			int loadWidth = deleteWidth;
@@ -1340,6 +1377,34 @@ public final class ShaderZenMenuScreen extends Screen {
 			);
 			restoreButton.active = profileStore.hasBackup(profile);
 			addContentWidget(restoreButton);
+			UiButton exportBackupButton = new UiButton(
+					font,
+					contentX,
+					rowY(y, entryRow + 3),
+					actionWidth,
+					ROW_HEIGHT,
+					Component.translatable("menu.shaderzen.profile_backup_export"),
+					null,
+					UiButton.Style.GHOST,
+					false,
+					() -> exportProfileBackup(profile)
+			);
+			exportBackupButton.active = profileStore.hasBackup(profile);
+			addContentWidget(exportBackupButton);
+			UiButton deleteBackupButton = new UiButton(
+					font,
+					contentX + actionWidth + ROW_GAP,
+					rowY(y, entryRow + 3),
+					Math.max(1, contentWidth - actionWidth - ROW_GAP),
+					ROW_HEIGHT,
+					Component.translatable("menu.shaderzen.profile_backup_delete"),
+					null,
+					UiButton.Style.DANGER,
+					false,
+					() -> deleteProfileBackup(profile)
+			);
+			deleteBackupButton.active = profileStore.hasBackup(profile);
+			addContentWidget(deleteBackupButton);
 		}
 	}
 
@@ -1471,6 +1536,24 @@ public final class ShaderZenMenuScreen extends Screen {
 		rebuildWidgets();
 	}
 
+	private void exportActiveConfig() {
+		minecraft.keyboardHandler.setClipboard(config.exportJson());
+		listStatus = Component.translatable("menu.shaderzen.config_exported");
+		listStatusColor = UiTheme.GREEN;
+	}
+
+	private void importActiveConfig() {
+		if (!config.importJson(minecraft.keyboardHandler.getClipboard())) {
+			listStatus = Component.translatable("menu.shaderzen.config_import_failed");
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		controller.settingsChanged(minecraft);
+		listStatus = Component.translatable("menu.shaderzen.config_imported");
+		listStatusColor = UiTheme.GREEN;
+		rebuildWidgets();
+	}
+
 	private String normalizedProfileName() {
 		EditBox editor = profileNameEditor;
 		return ProfileStore.normalizeName(editor == null ? "" : editor.getValue());
@@ -1486,6 +1569,35 @@ public final class ShaderZenMenuScreen extends Screen {
 			listStatusColor = UiTheme.RED;
 			return;
 		}
+		rebuildWidgets();
+	}
+
+	private void exportProfileBackup(String name) {
+		try {
+			String json = profileStore.exportProfileBackup(name, NativeCheatState.SPEED_LEVEL_COUNT);
+			minecraft.keyboardHandler.setClipboard(json);
+			listStatus = Component.translatable("menu.shaderzen.profile_backup_exported", name);
+			listStatusColor = UiTheme.GREEN;
+		} catch (IOException | RuntimeException exception) {
+			listStatus = Component.translatable("menu.shaderzen.profile_backup_export_failed", name);
+			listStatusColor = UiTheme.RED;
+		}
+	}
+
+	private void deleteProfileBackup(String name) {
+		boolean deleted;
+		try {
+			deleted = profileStore.deleteProfileBackup(name);
+		} catch (RuntimeException exception) {
+			deleted = false;
+		}
+		if (!deleted) {
+			listStatus = Component.translatable("menu.shaderzen.profile_backup_delete_failed", name);
+			listStatusColor = UiTheme.RED;
+			return;
+		}
+		listStatus = Component.translatable("menu.shaderzen.profile_backup_deleted", name);
+		listStatusColor = UiTheme.GREEN;
 		rebuildWidgets();
 	}
 
@@ -1544,7 +1656,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addToggle(right, rightY, 5, "auto_respawn", NativeCheatState.AUTO_RESPAWN_ENABLED, controller::toggleAutoRespawn);
 		addToggle(right, rightY, 6, "anti_afk", NativeCheatState.ANTI_AFK_ENABLED, controller::toggleAntiAfk);
 		int recipeY = rightY + cardHeight(7) + ROW_GAP;
-		addCard(contentX, recipeY, contentWidth, 5, "menu.shaderzen.section.recipe");
+		addCard(contentX, recipeY, contentWidth, 6, "menu.shaderzen.section.recipe");
 		int recipeWidth = Math.max(1, contentWidth - 24);
 		recipeEditor = createRecipeEditor(contentX + 12, rowY(recipeY, 0), recipeWidth);
 		addContentButton(
@@ -1588,6 +1700,14 @@ public final class ShaderZenMenuScreen extends Screen {
 				UiButton.Style.GHOST,
 				this::cycleRecipeHistory
 		);
+		addContentButton(
+				contentX + 12,
+				rowY(recipeY, 5),
+				recipeWidth,
+				"menu.shaderzen.recipe_history_clear",
+				UiButton.Style.GHOST,
+				this::clearRecipeHistory
+		);
 	}
 
 	private void buildCombatPage() {
@@ -1609,9 +1729,9 @@ public final class ShaderZenMenuScreen extends Screen {
 
 	private void buildEspPage() {
 		int y = pageY();
-		int rightY = twoColumns ? y : y + cardHeight(17) + ROW_GAP;
-		addCard(left, y, columnWidth, 17, "menu.shaderzen.section.entity_esp");
-		addCard(right, rightY, columnWidth, 17, "menu.shaderzen.section.block_esp");
+		int rightY = twoColumns ? y : y + cardHeight(21) + ROW_GAP;
+		addCard(left, y, columnWidth, 21, "menu.shaderzen.section.entity_esp");
+		addCard(right, rightY, columnWidth, 21, "menu.shaderzen.section.block_esp");
 		addToggle(left, y, 0, "entity_esp", NativeCheatState.ENTITY_ESP_ENABLED, controller::toggleEntityEsp);
 		addToggle(right, rightY, 0, "block_esp", NativeCheatState.BLOCK_ESP_ENABLED, controller::toggleBlockEsp);
 		addRangeAt(left, rowY(y, 1), columnWidth, "entity_esp_range",
@@ -1700,7 +1820,7 @@ public final class ShaderZenMenuScreen extends Screen {
 		addEspPerformanceSettings(right, rightY, 9, false, columnWidth);
 		addEspRenderSettings(left, y, 12, true, columnWidth);
 		addEspRenderSettings(right, rightY, 12, false, columnWidth);
-		int presetsY = Math.max(y + cardHeight(17), rightY + cardHeight(17)) + ROW_GAP;
+		int presetsY = Math.max(y + cardHeight(21), rightY + cardHeight(21)) + ROW_GAP;
 		int presetRows = buildEspPresetCard(presetsY);
 		buildEspTemplateCard(presetsY + cardHeight(presetRows) + ROW_GAP);
 	}
@@ -2149,6 +2269,54 @@ public final class ShaderZenMenuScreen extends Screen {
 					}
 					controller.settingsChanged(minecraft);
 				});
+		addBooleanValueAt(x, rowY(cardY, row + 5), width, "esp_tracers",
+				entity ? config.entityEspTracers() : config.blockEspTracers(), () -> {
+					if (entity) {
+						config.toggleEntityEspTracers();
+					} else {
+						config.toggleBlockEspTracers();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addValueAt(x, rowY(cardY, row + 6), width, "esp_outline_thickness",
+				() -> Integer.toString(entity
+						? config.entityEspOutlineThickness()
+						: config.blockEspOutlineThickness()), () -> {
+					if (entity) {
+						config.cycleEntityEspOutlineThickness();
+					} else {
+						config.cycleBlockEspOutlineThickness();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addValueAt(x, rowY(cardY, row + 7), width, "esp_distance_decimals",
+				() -> Integer.toString(entity
+						? config.entityEspDistanceDecimals()
+						: config.blockEspDistanceDecimals()), () -> {
+					if (entity) {
+						config.cycleEntityEspDistanceDecimals();
+					} else {
+						config.cycleBlockEspDistanceDecimals();
+					}
+					controller.settingsChanged(minecraft);
+				});
+		addRangeAt(
+				x,
+				rowY(cardY, row + 8),
+				width,
+				"esp_fill_opacity",
+				CheatConfig.ESP_FILL_OPACITY_MIN,
+				CheatConfig.ESP_FILL_OPACITY_MAX,
+				entity ? config.entityEspFillOpacity() : config.blockEspFillOpacity(),
+				value -> {
+					if (entity) {
+						config.setEntityEspFillOpacity(value);
+					} else {
+						config.setBlockEspFillOpacity(value);
+					}
+					controller.settingsChanged(minecraft);
+				}
+		);
 	}
 
 	private String espScanIntervalText(boolean entity) {
@@ -3227,6 +3395,15 @@ public final class ShaderZenMenuScreen extends Screen {
 		listStatusColor = UiTheme.GREEN;
 	}
 
+	private void clearRecipeHistory() {
+		recipeHistoryIndex = 0;
+		int removed = config.clearAutoCraftRecipeHistory();
+		listStatus = Component.translatable(removed == 0
+				? "menu.shaderzen.recipe_history_clear_empty"
+				: "menu.shaderzen.recipe_history_cleared", removed);
+		listStatusColor = removed == 0 ? UiTheme.MUTED : UiTheme.GREEN;
+	}
+
 	private void resetRecipe() {
 		recipeHistoryIndex = 0;
 		boolean changed = config.resetAutoCraftRecipe();
@@ -3574,6 +3751,14 @@ public final class ShaderZenMenuScreen extends Screen {
 		if (scrollOffset != 0) {
 			rebuildWidgets();
 		}
+	}
+
+	private void toggleSelectedFavorite() {
+		if (selectedFeature == null) {
+			return;
+		}
+		config.toggleFavoriteFeature(selectedFeature);
+		rebuildWidgets();
 	}
 
 	private static String format(float value, int decimals) {

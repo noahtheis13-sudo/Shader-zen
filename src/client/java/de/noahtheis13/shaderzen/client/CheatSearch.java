@@ -2,9 +2,12 @@ package de.noahtheis13.shaderzen.client;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public final class CheatSearch {
 	private CheatSearch() {
@@ -42,6 +45,23 @@ public final class CheatSearch {
 		}
 		return entries.stream()
 				.filter(entry -> entry != null && normalize(entry.page()).equals(normalizedPage))
+				.toList();
+	}
+
+	public static List<Entry> filterByFavorites(List<Entry> entries, Collection<String> favorites) {
+		if (entries == null) {
+			return List.of();
+		}
+		Set<String> normalizedFavorites = new HashSet<>();
+		if (favorites != null) {
+			for (String favorite : favorites) {
+				if (favorite != null) {
+					normalizedFavorites.add(normalize(favorite));
+				}
+			}
+		}
+		return entries.stream()
+				.filter(entry -> entry != null && normalizedFavorites.contains(normalize(entry.feature())))
 				.toList();
 	}
 

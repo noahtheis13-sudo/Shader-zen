@@ -2,6 +2,7 @@ package de.noahtheis13.shaderzen.client.esp;
 
 import de.noahtheis13.shaderzen.client.EspTargetPriority;
 import de.noahtheis13.shaderzen.client.EspTextStyle;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
@@ -38,6 +39,21 @@ public final class EspMathSmoke {
 		require(EspMath.chunkRadius(24, 12) == 2, "Cover partial chunks at shorter ranges");
 		require(EspMath.chunkRadius(-1, 12) == 0, "Reject negative block scan range");
 		require(EspMath.chunkRadius(1000, 0) == 0, "Reject invalid render distance");
+		List<Long> diagonal = new ArrayList<>();
+		EspMath.traceLine(0, 0, 2, 1, diagonal::add);
+		require(diagonal.equals(List.of(pixel(0, 0), pixel(1, 1), pixel(2, 1))),
+				"Trace diagonal line including both endpoints");
+		List<Long> horizontal = new ArrayList<>();
+		EspMath.traceLine(2, 2, 5, 2, horizontal::add);
+		require(horizontal.equals(List.of(pixel(2, 2), pixel(3, 2), pixel(4, 2), pixel(5, 2))),
+				"Trace horizontal line without gaps");
+		List<Long> reverse = new ArrayList<>();
+		EspMath.traceLine(3, 3, 0, 0, reverse::add);
+		require(reverse.size() == 4 && reverse.getFirst().equals(pixel(3, 3))
+				&& reverse.getLast().equals(pixel(0, 0)), "Trace reverse line endpoints");
+		List<Long> single = new ArrayList<>();
+		EspMath.traceLine(4, 4, 4, 4, single::add);
+		require(single.equals(List.of(pixel(4, 4))), "Trace single-pixel line once");
 		require(EspMath.distanceToBoxSq(new Vec3(5.0, 5.0, 5.0), 0.0, 0.0, 0.0, 4.0, 4.0, 4.0) == 3.0,
 				"Measure lower-bound distance to a section box");
 		require(EspMath.distanceToBoxSq(new Vec3(2.0, 2.0, 2.0), 0.0, 0.0, 0.0, 4.0, 4.0, 4.0) == 0.0,
@@ -141,6 +157,22 @@ public final class EspMathSmoke {
 		require(distanceText.getKey().equals("esp.shaderzen.distance")
 				&& distanceText.getArgs().length == 1
 				&& distanceText.getArgs()[0].equals("5.0"), "Distance-only text omits the name");
+		TranslatableContents preciseDistance = (TranslatableContents) EspHud.targetText(
+				targetName,
+				25.0,
+				false,
+				true,
+				3
+		).getContents();
+		require(preciseDistance.getArgs()[0].equals("5.000"), "Custom distance precision");
+		TranslatableContents wholeDistance = (TranslatableContents) EspHud.targetText(
+				targetName,
+				25.0,
+				false,
+				true,
+				0
+		).getContents();
+		require(wholeDistance.getArgs()[0].equals("5"), "Whole-block distance precision");
 		require(EspHud.textColor(0xFF123ABC, EspTextStyle.WHITE) == 0xFFFFFFFF,
 				"White text style overrides target color");
 		require(EspHud.textColor(0xFF123ABC, EspTextStyle.TARGET) == 0xFF123ABC
@@ -150,6 +182,11 @@ public final class EspMathSmoke {
 				&& EspHud.hasTextBackground(EspTextStyle.WHITE)
 				&& !EspHud.hasTextBackground(EspTextStyle.PLAIN), "Text background follows text style");
 		require(EspHud.fillColor(0xFF123ABC) == 0x30123ABC, "Fill preserves RGB and applies translucent alpha");
+		require(EspHud.fillColor(0xFF123ABC, 0) == 0x00123ABC, "Zero fill opacity is transparent");
+		require(EspHud.fillColor(0xFF123ABC, 50) == 0x80123ABC, "Custom fill opacity converts to alpha");
+		require(EspHud.fillColor(0xFF123ABC, 100) == 0xFF123ABC, "Full fill opacity is opaque");
+		expectInvalidFillOpacity(-1);
+		expectInvalidFillOpacity(101);
 		require(EspHud.cornerLength(1) == 1 && EspHud.cornerLength(2) == 1
 				&& EspHud.cornerLength(16) == 8 && EspHud.cornerLength(100) == 8,
 				"Corner length adapts to box size and caps at eight pixels");
@@ -201,6 +238,20 @@ public final class EspMathSmoke {
 				&& box.top() == top
 				&& box.right() == right
 				&& box.bottom() == bottom, message);
+	}
+
+	private static long pixel(int x, int y) {
+		return (long) x << 32 | y & 0xFFFFFFFFL;
+	}
+
+	private static void expectInvalidFillOpacity(int opacity) {
+		boolean rejected = false;
+		try {
+			EspHud.fillColor(0xFF123ABC, opacity);
+		} catch (IllegalArgumentException exception) {
+			rejected = true;
+		}
+		require(rejected, "Reject invalid fill opacity " + opacity);
 	}
 
 	private static void require(boolean condition, String message) {

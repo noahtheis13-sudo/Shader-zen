@@ -86,13 +86,13 @@ public final class MenuInputSmoke {
 		require(ShaderZenMenuScreen.detailRows("auto_attack") == 3, "Kill Aura detail includes range and CPS");
 		require(ShaderZenMenuScreen.detailRows("aim_assist") == 3, "Aim Assist detail includes range and strength");
 		require(ShaderZenMenuScreen.detailRows("hitbox_size") == 3, "Hitbox detail includes height and width");
-		require(ShaderZenMenuScreen.detailRows("entity_esp") == 18,
-				"Entity ESP detail includes targets, rendering and override reset");
-		require(ShaderZenMenuScreen.detailRows("block_esp") == 18,
-				"Block ESP detail includes targets, rendering and override reset");
+		require(ShaderZenMenuScreen.detailRows("entity_esp") == 22,
+				"Entity ESP detail includes targets, extended rendering and override reset");
+		require(ShaderZenMenuScreen.detailRows("block_esp") == 22,
+				"Block ESP detail includes targets, extended rendering and override reset");
 		require(ShaderZenMenuScreen.detailRows("xray") == 3, "XRay detail includes its block list");
-		require(ShaderZenMenuScreen.detailRows("auto_craft") == 7,
-				"AutoCraft detail includes interval, recipe, transfer, reset and history");
+		require(ShaderZenMenuScreen.detailRows("auto_craft") == 8,
+				"AutoCraft detail includes interval, recipe, transfer, reset, history and history clear");
 		require(ShaderZenMenuScreen.parseRgb("#12aBcF") == 0x12ABCf, "Parse custom ESP color");
 		require(ShaderZenMenuScreen.parseRgb("FFFFFF") == 0xFFFFFF, "Parse color without hash");
 		require(ShaderZenMenuScreen.parseRgb("000000") == 0, "Parse black ESP color");

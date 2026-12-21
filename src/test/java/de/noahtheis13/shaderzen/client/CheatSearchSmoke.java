@@ -51,6 +51,14 @@ public final class CheatSearchSmoke {
 		List<CheatSearch.Entry> withNull = Arrays.asList(entries.get(0), null, entries.get(3));
 		require(names(CheatSearch.filterByPage(withNull, "all")).equals(List.of("auto_eat", "entity_esp")),
 				"Null entries are ignored");
+		require(names(CheatSearch.filterByFavorites(entries, List.of("freecam", "xray")))
+						.equals(List.of("freecam", "xray")),
+				"Favorite filter preserves catalog order");
+		require(names(CheatSearch.filterByFavorites(withNull, Arrays.asList("auto eat", null, "ENTITY_ESP")))
+						.equals(List.of("auto_eat", "entity_esp")),
+				"Favorite filter normalizes IDs and ignores null values");
+		require(CheatSearch.filterByFavorites(entries, null).isEmpty(), "Null favorites are empty");
+		require(CheatSearch.filterByFavorites(null, List.of("fly")).isEmpty(), "Null favorite catalog is safe");
 		require(CheatSearch.normalize("  Anti_Hunger  ").equals("anti hunger"), "Normalize feature IDs");
 		require(CheatSearch.normalize("Für").equals("fur"), "Ignore accents");
 		System.out.println("Cheat search smoke test passed.");

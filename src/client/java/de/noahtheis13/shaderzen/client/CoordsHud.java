@@ -32,9 +32,9 @@ public final class CoordsHud implements HudElement {
 		List<Component> lines = new ArrayList<>();
 		lines.add(Component.translatable(
 				"hud.shaderzen.coords.position",
-				formatCoordinate(position.x),
-				formatCoordinate(position.y),
-				formatCoordinate(position.z)
+				formatCoordinate(position.x, config.coordsHudDecimalPlaces()),
+				formatCoordinate(position.y, config.coordsHudDecimalPlaces()),
+				formatCoordinate(position.z, config.coordsHudDecimalPlaces())
 		));
 		if (config.coordsHudShowDirection()) {
 			lines.add(Component.translatable(
@@ -77,13 +77,25 @@ public final class CoordsHud implements HudElement {
 		}
 		int y = boxY + HudLayout.PADDING;
 		for (Component line : lines) {
-			graphics.text(minecraft.font, line, boxX + HudLayout.PADDING, y, config.coordsHudColor(), true);
+			graphics.text(
+					minecraft.font,
+					line,
+					boxX + HudLayout.PADDING,
+					y,
+					config.coordsHudColor(),
+					config.coordsHudTextShadow()
+			);
 			y += minecraft.font.lineHeight;
 		}
 	}
 
 	static String formatCoordinate(double value) {
-		return String.format(Locale.ROOT, "%.1f", value);
+		return formatCoordinate(value, 1);
+	}
+
+	static String formatCoordinate(double value, int decimalPlaces) {
+		int safeDecimalPlaces = Math.max(0, Math.min(3, decimalPlaces));
+		return String.format(Locale.ROOT, "%." + safeDecimalPlaces + "f", value);
 	}
 
 	static String directionKey(Direction direction) {

@@ -1,5 +1,6 @@
 package de.noahtheis13.shaderzen.client.esp;
 
+import java.util.function.LongConsumer;
 import net.minecraft.world.phys.Vec3;
 
 public final class EspMath {
@@ -101,6 +102,37 @@ public final class EspMath {
 
 	private static double clamp(double value, double minimum, double maximum) {
 		return Math.max(minimum, Math.min(value, maximum));
+	}
+
+	public static void traceLine(
+			int startX,
+			int startY,
+			int endX,
+			int endY,
+			LongConsumer pixelConsumer
+	) {
+		int x = startX;
+		int y = startY;
+		int deltaX = Math.abs(endX - x);
+		int stepX = x < endX ? 1 : -1;
+		int deltaY = -Math.abs(endY - y);
+		int stepY = y < endY ? 1 : -1;
+		int error = deltaX + deltaY;
+		while (true) {
+			pixelConsumer.accept((long) x << 32 | y & 0xFFFFFFFFL);
+			if (x == endX && y == endY) {
+				return;
+			}
+			int doubledError = 2 * error;
+			if (doubledError >= deltaY) {
+				error += deltaY;
+				x += stepX;
+			}
+			if (doubledError <= deltaX) {
+				error += deltaX;
+				y += stepY;
+			}
+		}
 	}
 
 	public record ScreenPoint(int x, int y) {

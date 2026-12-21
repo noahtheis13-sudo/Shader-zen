@@ -34,7 +34,9 @@ public final class CheatHud implements HudElement {
 		}
 
 		List<HudLine> lines = new ArrayList<>();
-		lines.add(new HudLine(Component.translatable("hud.shaderzen.title"), 0xFF55FFFF));
+		if (config.hudShowTitle()) {
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.title"), 0xFF55FFFF));
+		}
 		if ((flags & NativeCheatState.FLY_ENABLED) != 0) {
 			lines.add(new HudLine(Component.translatable("hud.shaderzen.fly"), 0xFF55FF55));
 		}
@@ -202,7 +204,14 @@ public final class CheatHud implements HudElement {
 		}
 		int y = boxY + HudLayout.PADDING;
 		for (HudLine line : lines) {
-			graphics.text(minecraft.font, line.text(), boxX + HudLayout.PADDING, y, line.color(), true);
+			graphics.text(
+					minecraft.font,
+					line.text(),
+					boxX + HudLayout.PADDING,
+					y,
+					line.color(),
+					config.hudTextShadow()
+			);
 			y += minecraft.font.lineHeight;
 		}
 	}

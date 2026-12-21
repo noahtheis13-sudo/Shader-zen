@@ -46,6 +46,8 @@ public final class ProfileStoreSmoke {
 			require(Files.readString(directory.resolve("standard.json.bak")).equals("{\"a\":1}"),
 					"Overwrite preserves previous profile as backup");
 			require(store.hasBackup("standard"), "Existing backup is reported");
+			require(store.exportProfileBackup("standard", 4).equals("{\"a\":1}"),
+					"Export validates and returns raw backup JSON");
 			require(!store.hasBackup("Alpha"), "Missing backup is reported");
 			require(store.listProfiles().equals(List.of("Alpha", "standard", "zweites profil")),
 					"Backup files are excluded from profile lists");
@@ -98,14 +100,24 @@ public final class ProfileStoreSmoke {
 			require(store.deleteProfile("RenamedBackup"), "Delete profile with backup");
 			require(Files.notExists(directory.resolve("RenamedBackup.json.bak")), "Delete removes backup");
 
+			store.saveProfile("BackupDelete", "{\"a\":1}");
+			store.saveProfile("BackupDelete", "{\"a\":2}");
+			require(store.deleteProfileBackup("BackupDelete"), "Delete existing backup");
+			require(!store.hasBackup("BackupDelete"), "Deleted backup is no longer reported");
+			require(store.loadProfile("BackupDelete").equals("{\"a\":2}"),
+					"Backup deletion preserves current profile");
+			require(!store.deleteProfileBackup("BackupDelete"), "Repeated backup deletion returns false");
+
 			store.saveProfile("InvalidBackup", "{\"a\":1}");
 			Files.writeString(directory.resolve("InvalidBackup.json.bak"), "{");
 			expectInvalidRestore(store, "InvalidBackup", 4);
+			expectInvalidBackupExport(store, "InvalidBackup", 4);
 			require(store.loadProfile("InvalidBackup").equals("{\"a\":1}"),
 					"Invalid backup preserves current profile");
 			require(Files.readString(directory.resolve("InvalidBackup.json.bak")).equals("{"),
 					"Invalid backup remains untouched");
 			expectInvalidRestore(store, "MissingBackup", 4);
+			expectInvalidBackupExport(store, "MissingBackup", 4);
 			require(Files.notExists(directory.resolve("MissingBackup.json")),
 					"Missing backup creates no profile");
 
@@ -174,6 +186,16 @@ public final class ProfileStoreSmoke {
 			return;
 		}
 		throw new AssertionError("Restore should reject missing or invalid profile backup");
+	}
+
+	private static void expectInvalidBackupExport(ProfileStore store, String name, int speedLevelCount)
+			throws Exception {
+		try {
+			store.exportProfileBackup(name, speedLevelCount);
+		} catch (IOException exception) {
+			return;
+		}
+		throw new AssertionError("Backup export should reject missing or invalid profile backup");
 	}
 
 	private static void expectInvalidExport(ProfileStore store, String name, int speedLevelCount) throws Exception {

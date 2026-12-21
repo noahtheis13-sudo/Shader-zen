@@ -12,6 +12,11 @@ public final class CoordsHudSmoke {
 		require(CoordsHud.formatCoordinate(-45.67).equals("-45.7"), "Format negative coordinate");
 		require(CoordsHud.formatCoordinate(0.04).equals("0.0"), "Round down coordinate");
 		require(CoordsHud.formatCoordinate(123.456).equals("123.5"), "Round coordinate");
+		require(CoordsHud.formatCoordinate(123.456, 0).equals("123"), "Format without decimals");
+		require(CoordsHud.formatCoordinate(123.456, 2).equals("123.46"), "Format two decimals");
+		require(CoordsHud.formatCoordinate(123.456, 3).equals("123.456"), "Format three decimals");
+		require(CoordsHud.formatCoordinate(1.5, -4).equals("2"), "Clamp decimal places minimum");
+		require(CoordsHud.formatCoordinate(1.5, 99).equals("1.500"), "Clamp decimal places maximum");
 		require(CoordsHud.formatCoordinate(-0.05).equals("-0.1") || CoordsHud.formatCoordinate(-0.05).equals("-0.0"),
 				"Format negative zero boundary");
 
@@ -19,6 +24,8 @@ public final class CoordsHudSmoke {
 		try {
 			Locale.setDefault(Locale.GERMANY);
 			require(CoordsHud.formatCoordinate(1.5).equals("1.5"), "Coordinate format ignores default locale");
+			require(CoordsHud.formatCoordinate(1.25, 2).equals("1.25"),
+					"Custom precision ignores default locale");
 		} finally {
 			Locale.setDefault(previous);
 		}

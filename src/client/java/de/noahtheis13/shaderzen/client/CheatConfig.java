@@ -18,13 +18,16 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 
 public final class CheatConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final Pattern FEATURE_ID_PATTERN = Pattern.compile("[a-z0-9_]{1,64}");
 	private static final float[] REACH_LEVELS = {1.25F, 1.5F, 1.75F, 2.0F};
 	private static final float[] FAST_BREAK_LEVELS = {2.0F, 3.0F, 5.0F};
 	private static final float[] HIGH_JUMP_LEVELS = {1.25F, 1.5F, 2.0F};
@@ -53,6 +56,15 @@ public final class CheatConfig {
 	public static final int ESP_SCAN_INTERVAL_MAX = 100;
 	public static final int ESP_MAX_TARGETS_MIN = 1;
 	public static final int ESP_MAX_TARGETS_MAX = 512;
+	public static final int ESP_OUTLINE_THICKNESS_MIN = 1;
+	public static final int ESP_OUTLINE_THICKNESS_MAX = 4;
+	public static final int ESP_OUTLINE_THICKNESS_DEFAULT = 2;
+	public static final int ESP_DISTANCE_DECIMALS_MIN = 0;
+	public static final int ESP_DISTANCE_DECIMALS_MAX = 3;
+	public static final int ESP_DISTANCE_DECIMALS_DEFAULT = 1;
+	public static final int ESP_FILL_OPACITY_MIN = 0;
+	public static final int ESP_FILL_OPACITY_MAX = 100;
+	public static final int ESP_FILL_OPACITY_DEFAULT = 19;
 	private static final int ENTITY_ESP_SCAN_INTERVAL_DEFAULT = 0;
 	private static final int BLOCK_ESP_SCAN_INTERVAL_DEFAULT = 10;
 	private static final int ENTITY_ESP_MAX_TARGETS_DEFAULT = 0;
@@ -107,8 +119,16 @@ public final class CheatConfig {
 	private boolean blockEspShowDistance;
 	private EspOutlineMode entityEspOutlineMode;
 	private EspOutlineMode blockEspOutlineMode;
+	private int entityEspOutlineThickness;
+	private int blockEspOutlineThickness;
+	private boolean entityEspTracers;
+	private boolean blockEspTracers;
+	private int entityEspDistanceDecimals;
+	private int blockEspDistanceDecimals;
 	private boolean entityEspFill;
 	private boolean blockEspFill;
+	private int entityEspFillOpacity;
+	private int blockEspFillOpacity;
 	private EspTextStyle entityEspTextStyle;
 	private EspTextStyle blockEspTextStyle;
 	private int entityEspScanInterval;
@@ -141,16 +161,21 @@ public final class CheatConfig {
 	private String autoCraftRecipe;
 	private List<String> autoCraftRecipeHistory;
 	private boolean hudEnabled;
+	private boolean hudShowTitle;
+	private boolean hudTextShadow;
 	private boolean coordsHudEnabled;
 	private boolean coordsHudShowDirection;
 	private boolean coordsHudShowFps;
 	private boolean coordsHudShowDimension;
+	private int coordsHudDecimalPlaces;
+	private boolean coordsHudTextShadow;
 	private boolean hudBackgroundEnabled;
 	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
 	private int coordsHudPositionIndex;
 	private int coordsHudColorIndex;
 	private String lastMenuPage;
+	private List<String> favoriteFeatures;
 	private List<String> xrayBlockIds;
 	private List<String> entityEspEntityIds;
 	private List<String> blockEspBlockIds;
@@ -599,6 +624,96 @@ public final class CheatConfig {
 		save();
 	}
 
+	public boolean entityEspTracers() {
+		return entityEspTracers;
+	}
+
+	public void toggleEntityEspTracers() {
+		entityEspTracers = !entityEspTracers;
+		save();
+	}
+
+	public boolean blockEspTracers() {
+		return blockEspTracers;
+	}
+
+	public void toggleBlockEspTracers() {
+		blockEspTracers = !blockEspTracers;
+		save();
+	}
+
+	public int entityEspOutlineThickness() {
+		return entityEspOutlineThickness;
+	}
+
+	public int cycleEntityEspOutlineThickness() {
+		entityEspOutlineThickness = entityEspOutlineThickness >= ESP_OUTLINE_THICKNESS_MAX
+				? ESP_OUTLINE_THICKNESS_MIN
+				: entityEspOutlineThickness + 1;
+		save();
+		return entityEspOutlineThickness;
+	}
+
+	public int blockEspOutlineThickness() {
+		return blockEspOutlineThickness;
+	}
+
+	public int cycleBlockEspOutlineThickness() {
+		blockEspOutlineThickness = blockEspOutlineThickness >= ESP_OUTLINE_THICKNESS_MAX
+				? ESP_OUTLINE_THICKNESS_MIN
+				: blockEspOutlineThickness + 1;
+		save();
+		return blockEspOutlineThickness;
+	}
+
+	public int entityEspDistanceDecimals() {
+		return entityEspDistanceDecimals;
+	}
+
+	public int cycleEntityEspDistanceDecimals() {
+		entityEspDistanceDecimals = (entityEspDistanceDecimals + 1) % (ESP_DISTANCE_DECIMALS_MAX + 1);
+		save();
+		return entityEspDistanceDecimals;
+	}
+
+	public int blockEspDistanceDecimals() {
+		return blockEspDistanceDecimals;
+	}
+
+	public int cycleBlockEspDistanceDecimals() {
+		blockEspDistanceDecimals = (blockEspDistanceDecimals + 1) % (ESP_DISTANCE_DECIMALS_MAX + 1);
+		save();
+		return blockEspDistanceDecimals;
+	}
+
+	public int entityEspFillOpacity() {
+		return entityEspFillOpacity;
+	}
+
+	public int setEntityEspFillOpacity(int opacity) {
+		int newValue = clampValue(opacity, ESP_FILL_OPACITY_MIN, ESP_FILL_OPACITY_MAX);
+		if (newValue == entityEspFillOpacity) {
+			return entityEspFillOpacity;
+		}
+		entityEspFillOpacity = newValue;
+		save();
+		return entityEspFillOpacity;
+	}
+
+	public int blockEspFillOpacity() {
+		return blockEspFillOpacity;
+	}
+
+	public int setBlockEspFillOpacity(int opacity) {
+		int newValue = clampValue(opacity, ESP_FILL_OPACITY_MIN, ESP_FILL_OPACITY_MAX);
+		if (newValue == blockEspFillOpacity) {
+			return blockEspFillOpacity;
+		}
+		blockEspFillOpacity = newValue;
+		save();
+		return blockEspFillOpacity;
+	}
+
 	public int entityEspColor() {
 		return entityEspCustomColor < 0 ? ESP_COLORS[entityEspColorIndex] : 0xFF000000 | entityEspCustomColor;
 	}
@@ -665,6 +780,38 @@ public final class CheatConfig {
 		}
 		lastMenuPage = page;
 		save();
+	}
+
+	public List<String> favoriteFeatures() {
+		return List.copyOf(favoriteFeatures);
+	}
+
+	public boolean isFavoriteFeature(String feature) {
+		try {
+			return favoriteFeatures.contains(normalizeFeatureId(feature));
+		} catch (IllegalArgumentException exception) {
+			return false;
+		}
+	}
+
+	public boolean toggleFavoriteFeature(String feature) {
+		String normalized = normalizeFeatureId(feature);
+		boolean favorite = !favoriteFeatures.contains(normalized);
+		if (favorite) {
+			favoriteFeatures.add(normalized);
+		} else {
+			favoriteFeatures.remove(normalized);
+		}
+		save();
+		return favorite;
+	}
+
+	public static String normalizeFeatureId(String raw) {
+		String feature = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
+		if (!FEATURE_ID_PATTERN.matcher(feature).matches()) {
+			throw new IllegalArgumentException("Invalid feature ID");
+		}
+		return feature;
 	}
 
 	public float autoAttackRange() {
@@ -882,6 +1029,17 @@ public final class CheatConfig {
 		return true;
 	}
 
+	public int clearAutoCraftRecipeHistory() {
+		int removed = Math.max(0, autoCraftRecipeHistory.size() - 1);
+		if (removed == 0) {
+			return 0;
+		}
+		autoCraftRecipeHistory.clear();
+		autoCraftRecipeHistory.add(autoCraftRecipe);
+		save();
+		return removed;
+	}
+
 	private void rememberAutoCraftRecipe(String recipe) {
 		autoCraftRecipeHistory.remove(recipe);
 		autoCraftRecipeHistory.addFirst(recipe);
@@ -896,6 +1054,24 @@ public final class CheatConfig {
 
 	public void toggleHud() {
 		hudEnabled = !hudEnabled;
+		save();
+	}
+
+	public boolean hudShowTitle() {
+		return hudShowTitle;
+	}
+
+	public void toggleHudShowTitle() {
+		hudShowTitle = !hudShowTitle;
+		save();
+	}
+
+	public boolean hudTextShadow() {
+		return hudTextShadow;
+	}
+
+	public void toggleHudTextShadow() {
+		hudTextShadow = !hudTextShadow;
 		save();
 	}
 
@@ -932,6 +1108,25 @@ public final class CheatConfig {
 
 	public void toggleCoordsHudShowDimension() {
 		coordsHudShowDimension = !coordsHudShowDimension;
+		save();
+	}
+
+	public int coordsHudDecimalPlaces() {
+		return coordsHudDecimalPlaces;
+	}
+
+	public int cycleCoordsHudDecimalPlaces() {
+		coordsHudDecimalPlaces = (coordsHudDecimalPlaces + 1) % 4;
+		save();
+		return coordsHudDecimalPlaces;
+	}
+
+	public boolean coordsHudTextShadow() {
+		return coordsHudTextShadow;
+	}
+
+	public void toggleCoordsHudTextShadow() {
+		coordsHudTextShadow = !coordsHudTextShadow;
 		save();
 	}
 
@@ -1254,6 +1449,26 @@ public final class CheatConfig {
 		}
 		entityEspFill = json.has("entityEspFill") && json.get("entityEspFill").getAsBoolean();
 		blockEspFill = json.has("blockEspFill") && json.get("blockEspFill").getAsBoolean();
+		entityEspTracers = json.has("entityEspTracers") && json.get("entityEspTracers").getAsBoolean();
+		blockEspTracers = json.has("blockEspTracers") && json.get("blockEspTracers").getAsBoolean();
+		entityEspOutlineThickness = loadedValue(
+				json, "entityEspOutlineThickness", ESP_OUTLINE_THICKNESS_DEFAULT,
+				ESP_OUTLINE_THICKNESS_MIN, ESP_OUTLINE_THICKNESS_MAX);
+		blockEspOutlineThickness = loadedValue(
+				json, "blockEspOutlineThickness", ESP_OUTLINE_THICKNESS_DEFAULT,
+				ESP_OUTLINE_THICKNESS_MIN, ESP_OUTLINE_THICKNESS_MAX);
+		entityEspDistanceDecimals = loadedValue(
+				json, "entityEspDistanceDecimals", ESP_DISTANCE_DECIMALS_DEFAULT,
+				ESP_DISTANCE_DECIMALS_MIN, ESP_DISTANCE_DECIMALS_MAX);
+		blockEspDistanceDecimals = loadedValue(
+				json, "blockEspDistanceDecimals", ESP_DISTANCE_DECIMALS_DEFAULT,
+				ESP_DISTANCE_DECIMALS_MIN, ESP_DISTANCE_DECIMALS_MAX);
+		entityEspFillOpacity = loadedValue(
+				json, "entityEspFillOpacity", ESP_FILL_OPACITY_DEFAULT,
+				ESP_FILL_OPACITY_MIN, ESP_FILL_OPACITY_MAX);
+		blockEspFillOpacity = loadedValue(
+				json, "blockEspFillOpacity", ESP_FILL_OPACITY_DEFAULT,
+				ESP_FILL_OPACITY_MIN, ESP_FILL_OPACITY_MAX);
 		if (json.has("entityEspTextStyle")) {
 			entityEspTextStyle = EspTextStyle.fromString(json.get("entityEspTextStyle").getAsString());
 		}
@@ -1348,12 +1563,17 @@ public final class CheatConfig {
 		}
 		rememberAutoCraftRecipe(autoCraftRecipe);
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
+		hudShowTitle = !json.has("hudShowTitle") || json.get("hudShowTitle").getAsBoolean();
+		hudTextShadow = !json.has("hudTextShadow") || json.get("hudTextShadow").getAsBoolean();
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
 		coordsHudShowDirection = !json.has("coordsHudShowDirection")
 				|| json.get("coordsHudShowDirection").getAsBoolean();
 		coordsHudShowFps = !json.has("coordsHudShowFps") || json.get("coordsHudShowFps").getAsBoolean();
 		coordsHudShowDimension = !json.has("coordsHudShowDimension")
 				|| json.get("coordsHudShowDimension").getAsBoolean();
+		coordsHudDecimalPlaces = loadedValue(json, "coordsHudDecimalPlaces", 1, 0, 3);
+		coordsHudTextShadow = !json.has("coordsHudTextShadow")
+				|| json.get("coordsHudTextShadow").getAsBoolean();
 		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
 				|| json.get("hudBackgroundEnabled").getAsBoolean();
 		hudBackgroundOpacity = loadedValue(
@@ -1366,6 +1586,15 @@ public final class CheatConfig {
 		hudPositionIndex = loadedIndex(json, "hudPosition", 0, HudLayout.Corner.values().length);
 		coordsHudPositionIndex = loadedIndex(json, "coordsHudPosition", 1, HudLayout.Corner.values().length);
 		coordsHudColorIndex = loadedIndex(json, "coordsHudColorIndex", 0, ESP_COLORS.length);
+		if (json.has("favoriteFeatures")) {
+			favoriteFeatures = new ArrayList<>();
+			for (String feature : readIdentifiers(json, "favoriteFeatures")) {
+				String normalized = normalizeFeatureId(feature);
+				if (!favoriteFeatures.contains(normalized)) {
+					favoriteFeatures.add(normalized);
+				}
+			}
+		}
 		if (json.has("lastMenuPage")) {
 			String loadedPage = json.get("lastMenuPage").getAsString();
 			if (loadedPage != null && !loadedPage.isBlank() && loadedPage.length() <= 32) {
@@ -1420,6 +1649,14 @@ public final class CheatConfig {
 		json.addProperty("blockEspOutlineMode", blockEspOutlineMode.name());
 		json.addProperty("entityEspFill", entityEspFill);
 		json.addProperty("blockEspFill", blockEspFill);
+		json.addProperty("entityEspTracers", entityEspTracers);
+		json.addProperty("blockEspTracers", blockEspTracers);
+		json.addProperty("entityEspOutlineThickness", entityEspOutlineThickness);
+		json.addProperty("blockEspOutlineThickness", blockEspOutlineThickness);
+		json.addProperty("entityEspDistanceDecimals", entityEspDistanceDecimals);
+		json.addProperty("blockEspDistanceDecimals", blockEspDistanceDecimals);
+		json.addProperty("entityEspFillOpacity", entityEspFillOpacity);
+		json.addProperty("blockEspFillOpacity", blockEspFillOpacity);
 		json.addProperty("entityEspTextStyle", entityEspTextStyle.name());
 		json.addProperty("blockEspTextStyle", blockEspTextStyle.name());
 		json.addProperty("entityEspScanInterval", entityEspScanInterval);
@@ -1452,16 +1689,21 @@ public final class CheatConfig {
 		json.addProperty("autoCraftRecipe", autoCraftRecipe);
 		writeIdentifiers(json, "autoCraftRecipeHistory", autoCraftRecipeHistory);
 		json.addProperty("hudEnabled", hudEnabled);
+		json.addProperty("hudShowTitle", hudShowTitle);
+		json.addProperty("hudTextShadow", hudTextShadow);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		json.addProperty("coordsHudShowDirection", coordsHudShowDirection);
 		json.addProperty("coordsHudShowFps", coordsHudShowFps);
 		json.addProperty("coordsHudShowDimension", coordsHudShowDimension);
+		json.addProperty("coordsHudDecimalPlaces", coordsHudDecimalPlaces);
+		json.addProperty("coordsHudTextShadow", coordsHudTextShadow);
 		json.addProperty("hudBackgroundEnabled", hudBackgroundEnabled);
 		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
 		json.addProperty("coordsHudPosition", coordsHudPositionIndex);
 		json.addProperty("coordsHudColorIndex", coordsHudColorIndex);
 		json.addProperty("lastMenuPage", lastMenuPage);
+		writeIdentifiers(json, "favoriteFeatures", favoriteFeatures);
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
 		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
@@ -1579,6 +1821,14 @@ public final class CheatConfig {
 		blockEspOutlineMode = EspOutlineMode.FULL;
 		entityEspFill = false;
 		blockEspFill = false;
+		entityEspTracers = false;
+		blockEspTracers = false;
+		entityEspOutlineThickness = ESP_OUTLINE_THICKNESS_DEFAULT;
+		blockEspOutlineThickness = ESP_OUTLINE_THICKNESS_DEFAULT;
+		entityEspDistanceDecimals = ESP_DISTANCE_DECIMALS_DEFAULT;
+		blockEspDistanceDecimals = ESP_DISTANCE_DECIMALS_DEFAULT;
+		entityEspFillOpacity = ESP_FILL_OPACITY_DEFAULT;
+		blockEspFillOpacity = ESP_FILL_OPACITY_DEFAULT;
 		entityEspTextStyle = EspTextStyle.TARGET;
 		blockEspTextStyle = EspTextStyle.TARGET;
 		entityEspScanInterval = ENTITY_ESP_SCAN_INTERVAL_DEFAULT;
@@ -1612,16 +1862,21 @@ public final class CheatConfig {
 		autoCraftRecipeHistory = new ArrayList<>();
 		autoCraftRecipeHistory.add(AUTO_CRAFT_RECIPE_DEFAULT);
 		hudEnabled = true;
+		hudShowTitle = true;
+		hudTextShadow = true;
 		coordsHudEnabled = false;
 		coordsHudShowDirection = true;
 		coordsHudShowFps = true;
 		coordsHudShowDimension = true;
+		coordsHudDecimalPlaces = 1;
+		coordsHudTextShadow = true;
 		hudBackgroundEnabled = true;
 		hudBackgroundOpacity = HUD_BACKGROUND_OPACITY_DEFAULT;
 		hudPositionIndex = 0;
 		coordsHudPositionIndex = 1;
 		coordsHudColorIndex = 0;
 		lastMenuPage = "features";
+		favoriteFeatures = new ArrayList<>();
 		xrayBlockIds = defaultXrayBlockIds();
 		entityEspEntityIds = List.of();
 		blockEspBlockIds = List.of();

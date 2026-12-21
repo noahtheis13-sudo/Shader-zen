@@ -44,6 +44,14 @@ public final class EspRenderSettingsSmoke {
 			config.setBlockEspOutlineMode(EspOutlineMode.OFF);
 			config.setEntityEspTextStyle(EspTextStyle.WHITE);
 			config.setBlockEspTextStyle(EspTextStyle.PLAIN);
+			config.toggleEntityEspTracers();
+			config.toggleBlockEspTracers();
+			require(config.cycleEntityEspOutlineThickness() == 3, "Cycle entity outline thickness");
+			require(config.cycleBlockEspOutlineThickness() == 3, "Cycle block outline thickness");
+			require(config.cycleEntityEspDistanceDecimals() == 2, "Cycle entity distance decimals");
+			require(config.cycleBlockEspDistanceDecimals() == 2, "Cycle block distance decimals");
+			config.setEntityEspFillOpacity(40);
+			config.setBlockEspFillOpacity(80);
 
 			CheatConfig loaded = new CheatConfig(file, 4);
 			require(!loaded.entityEspShowNames() && !loaded.blockEspShowNames(), "Persist disabled names");
@@ -54,11 +62,25 @@ public final class EspRenderSettingsSmoke {
 			require(loaded.blockEspOutlineMode() == EspOutlineMode.OFF, "Persist block outline");
 			require(loaded.entityEspTextStyle() == EspTextStyle.WHITE, "Persist entity text style");
 			require(loaded.blockEspTextStyle() == EspTextStyle.PLAIN, "Persist block text style");
+			require(loaded.entityEspTracers() && loaded.blockEspTracers(), "Persist enabled tracers");
+			require(loaded.entityEspOutlineThickness() == 3 && loaded.blockEspOutlineThickness() == 3,
+					"Persist outline thickness");
+			require(loaded.entityEspDistanceDecimals() == 2 && loaded.blockEspDistanceDecimals() == 2,
+					"Persist distance decimals");
+			require(loaded.entityEspFillOpacity() == 40 && loaded.blockEspFillOpacity() == 80,
+					"Persist fill opacity");
+			require(loaded.cycleEntityEspOutlineThickness() == 4, "Increase outline thickness to maximum");
+			require(loaded.cycleEntityEspOutlineThickness() == 1, "Wrap outline thickness to minimum");
+			require(loaded.cycleEntityEspOutlineThickness() == 2, "Cycle outline thickness independently");
+			require(loaded.cycleEntityEspOutlineThickness() == 3, "Restore entity outline thickness");
 			String exported = loaded.exportJson();
 			for (String key : new String[] {
 				"entityEspShowNames", "blockEspShowNames", "entityEspShowDistance", "blockEspShowDistance",
 				"entityEspOutlineMode", "blockEspOutlineMode", "entityEspFill", "blockEspFill",
-				"entityEspTextStyle", "blockEspTextStyle"
+				"entityEspTextStyle", "blockEspTextStyle", "entityEspTracers", "blockEspTracers",
+				"entityEspOutlineThickness", "blockEspOutlineThickness",
+				"entityEspDistanceDecimals", "blockEspDistanceDecimals",
+				"entityEspFillOpacity", "blockEspFillOpacity"
 			}) {
 				require(exported.contains(key), "Export render key " + key);
 			}
@@ -74,11 +96,20 @@ public final class EspRenderSettingsSmoke {
 					&& imported.blockEspOutlineMode() == EspOutlineMode.OFF, "Profile restores outlines");
 			require(imported.entityEspTextStyle() == EspTextStyle.WHITE
 					&& imported.blockEspTextStyle() == EspTextStyle.PLAIN, "Profile restores text styles");
+			require(imported.entityEspTracers() && imported.blockEspTracers(), "Profile restores tracers");
+			require(imported.entityEspOutlineThickness() == 3 && imported.blockEspOutlineThickness() == 3,
+					"Profile restores outline thickness");
+			require(imported.entityEspDistanceDecimals() == 2 && imported.blockEspDistanceDecimals() == 2,
+					"Profile restores distance decimals");
+			require(imported.entityEspFillOpacity() == 40 && imported.blockEspFillOpacity() == 80,
+					"Profile restores fill opacity");
 
 			long revision = imported.revision();
 			imported.setEntityEspOutlineMode(EspOutlineMode.CORNERS);
 			imported.setBlockEspTextStyle(EspTextStyle.PLAIN);
-			require(imported.revision() == revision, "Unchanged render enums do not save");
+			imported.setEntityEspFillOpacity(40);
+			imported.setBlockEspFillOpacity(80);
+			require(imported.revision() == revision, "Unchanged render settings do not save");
 			imported.setEntityEspOutlineMode(null);
 			imported.setBlockEspOutlineMode(null);
 			imported.setEntityEspTextStyle(null);
@@ -87,6 +118,19 @@ public final class EspRenderSettingsSmoke {
 					&& imported.blockEspOutlineMode() == EspOutlineMode.FULL, "Null outlines reset to full");
 			require(imported.entityEspTextStyle() == EspTextStyle.TARGET
 					&& imported.blockEspTextStyle() == EspTextStyle.TARGET, "Null text styles reset to target");
+
+			Files.writeString(file, "{\"entityEspOutlineThickness\":99,\"blockEspOutlineThickness\":0,"
+					+ "\"entityEspDistanceDecimals\":99,\"blockEspDistanceDecimals\":-1,"
+					+ "\"entityEspFillOpacity\":999,\"blockEspFillOpacity\":-5}");
+			CheatConfig clamped = new CheatConfig(file, 4);
+			require(clamped.entityEspOutlineThickness() == 4 && clamped.blockEspOutlineThickness() == 1,
+					"Clamp persisted outline thickness");
+			require(clamped.entityEspDistanceDecimals() == 3 && clamped.blockEspDistanceDecimals() == 0,
+					"Clamp persisted distance decimals");
+			require(clamped.entityEspFillOpacity() == 100 && clamped.blockEspFillOpacity() == 0,
+					"Clamp persisted fill opacity");
+			require(clamped.setEntityEspFillOpacity(-1) == 0, "Clamp entity fill opacity setter minimum");
+			require(clamped.setBlockEspFillOpacity(101) == 100, "Clamp block fill opacity setter maximum");
 
 			Files.writeString(file, "{\"entityEspOutlineMode\":\"invalid\","
 					+ "\"blockEspOutlineMode\":\"invalid\",\"entityEspTextStyle\":\"invalid\","
@@ -111,6 +155,13 @@ public final class EspRenderSettingsSmoke {
 		require(!config.entityEspFill() && !config.blockEspFill(), "Default fill disabled");
 		require(config.entityEspTextStyle() == EspTextStyle.TARGET
 				&& config.blockEspTextStyle() == EspTextStyle.TARGET, "Default target text style");
+		require(!config.entityEspTracers() && !config.blockEspTracers(), "Default tracers disabled");
+		require(config.entityEspOutlineThickness() == 2 && config.blockEspOutlineThickness() == 2,
+				"Default outline thickness");
+		require(config.entityEspDistanceDecimals() == 1 && config.blockEspDistanceDecimals() == 1,
+				"Default distance decimals");
+		require(config.entityEspFillOpacity() == 19 && config.blockEspFillOpacity() == 19,
+				"Default fill opacity");
 	}
 
 	private static void require(boolean condition, String message) {

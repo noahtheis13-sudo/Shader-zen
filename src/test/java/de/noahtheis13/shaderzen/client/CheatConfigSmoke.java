@@ -413,20 +413,53 @@ public final class CheatConfigSmoke {
 					"Persist coords HUD palette color");
 
 			Files.writeString(file, "{}");
+			CheatConfig hudOptions = new CheatConfig(file, 4);
+			requireDefaults(hudOptions);
+			require(hudOptions.cycleCoordsHudDecimalPlaces() == 2, "Cycle coords decimal places");
+			require(hudOptions.cycleCoordsHudDecimalPlaces() == 3, "Maximum coords decimal places");
+			require(hudOptions.cycleCoordsHudDecimalPlaces() == 0, "Wrap coords decimal places");
+			require(hudOptions.cycleCoordsHudDecimalPlaces() == 1, "Cycle coords decimal places to one");
+			require(hudOptions.cycleCoordsHudDecimalPlaces() == 2, "Set persisted coords decimal places");
+			hudOptions.toggleCoordsHudTextShadow();
+			hudOptions.toggleHudTextShadow();
+			hudOptions.toggleHudShowTitle();
+			CheatConfig hudOptionsReloaded = new CheatConfig(file, 4);
+			require(hudOptionsReloaded.coordsHudDecimalPlaces() == 2, "Persist coords decimal places");
+			require(!hudOptionsReloaded.coordsHudTextShadow(), "Persist coords text shadow");
+			require(!hudOptionsReloaded.hudTextShadow(), "Persist HUD text shadow");
+			require(!hudOptionsReloaded.hudShowTitle(), "Persist HUD title visibility");
+			Files.writeString(file, "{\"coordsHudDecimalPlaces\":99}");
+			require(new CheatConfig(file, 4).coordsHudDecimalPlaces() == 3,
+					"Clamp coords decimal places maximum");
+			Files.writeString(file, "{\"coordsHudDecimalPlaces\":-99}");
+			require(new CheatConfig(file, 4).coordsHudDecimalPlaces() == 0,
+					"Clamp coords decimal places minimum");
+
+			Files.writeString(file, "{}");
 			CheatConfig exportConfig = new CheatConfig(file, 4);
 			exportConfig.setFreecamSpeed(24);
 			exportConfig.toggleCoordsHud();
 			exportConfig.cycleCoordsHudColor();
+			exportConfig.cycleCoordsHudDecimalPlaces();
+			exportConfig.toggleCoordsHudTextShadow();
+			exportConfig.toggleHudTextShadow();
+			exportConfig.toggleHudShowTitle();
 			String exported = exportConfig.exportJson();
 			require(exported.contains("\"freecamSpeed\": 24"), "Export contains freecam speed");
 			require(exported.contains("\"coordsHudEnabled\": true"), "Export contains coords HUD state");
 			require(exported.contains("\"coordsHudColorIndex\": 1"), "Export contains coords HUD palette");
+			require(exported.contains("\"coordsHudDecimalPlaces\": 2"), "Export contains coords decimal places");
+			require(exported.contains("\"hudShowTitle\": false"), "Export contains HUD title visibility");
 			Files.writeString(file, "{}");
 			CheatConfig importConfig = new CheatConfig(file, 4);
 			require(importConfig.importJson(exported), "Import valid profile");
 			require(importConfig.freecamSpeed() == 24, "Imported freecam speed");
 			require(importConfig.coordsHudEnabled(), "Imported coords HUD state");
 			require(importConfig.coordsHudPaletteIndex() == 1, "Imported coords HUD palette");
+			require(importConfig.coordsHudDecimalPlaces() == 2, "Imported coords decimal places");
+			require(!importConfig.coordsHudTextShadow(), "Imported coords text shadow");
+			require(!importConfig.hudTextShadow(), "Imported HUD text shadow");
+			require(!importConfig.hudShowTitle(), "Imported HUD title visibility");
 			require(!importConfig.importJson("not json"), "Reject invalid profile json");
 			require(importConfig.freecamSpeed() == 24, "Failed import preserves previous config");
 			require(!importConfig.importJson("{\"xrayBlocks\": [\"not a valid id\"]}"),
@@ -453,6 +486,37 @@ public final class CheatConfigSmoke {
 			require(menuPageReloaded.revision() == menuPageRevision, "Unchanged menu page does not save");
 			menuPageReloaded.setLastMenuPage("");
 			require(menuPageReloaded.lastMenuPage().equals("esp"), "Blank menu page ignored");
+
+			Files.writeString(file, "{}");
+			CheatConfig favorites = new CheatConfig(file, 4);
+			requireDefaults(favorites);
+			require(favorites.toggleFavoriteFeature("fly"), "Add favorite feature");
+			require(favorites.toggleFavoriteFeature("entity_esp"), "Add second favorite feature");
+			require(favorites.favoriteFeatures().equals(List.of("fly", "entity_esp")),
+					"Favorite insertion order");
+			require(favorites.isFavoriteFeature(" FLY "), "Favorite lookup normalizes feature ID");
+			require(!favorites.isFavoriteFeature("not valid"), "Invalid favorite lookup is false");
+			CheatConfig favoritesReloaded = new CheatConfig(file, 4);
+			require(favoritesReloaded.favoriteFeatures().equals(List.of("fly", "entity_esp")),
+					"Persist favorite features");
+			require(!favoritesReloaded.toggleFavoriteFeature("fly"), "Remove favorite feature");
+			require(favoritesReloaded.favoriteFeatures().equals(List.of("entity_esp")),
+					"Favorite removal preserves other entries");
+			require(favoritesReloaded.exportJson().contains("\"favoriteFeatures\""),
+					"Export contains favorite features");
+			Files.writeString(file, "{\"favoriteFeatures\":[\"Fly\",\"fly\",\"entity_esp\"]}");
+			CheatConfig deduplicatedFavorites = new CheatConfig(file, 4);
+			require(deduplicatedFavorites.favoriteFeatures().equals(List.of("fly", "entity_esp")),
+					"Loaded favorites are normalized and deduplicated");
+			require(CheatConfig.normalizeFeatureId(" Auto_Attack ").equals("auto_attack"),
+					"Normalize feature ID");
+			boolean invalidFavorite = false;
+			try {
+				favorites.toggleFavoriteFeature("../fly");
+			} catch (IllegalArgumentException exception) {
+				invalidFavorite = true;
+			}
+			require(invalidFavorite, "Reject invalid favorite feature ID");
 
 			Path protectedFile = directory.resolve("protected.json");
 			Path protectedBackup = backupPath(protectedFile);
@@ -521,10 +585,14 @@ public final class CheatConfigSmoke {
 		require(config.autoCraftRecipeHistory().equals(List.of(CheatConfig.AUTO_CRAFT_RECIPE_DEFAULT)),
 				"Default AutoCraft recipe history");
 		require(config.hudEnabled(), "Default HUD state");
+		require(config.hudShowTitle(), "Default HUD title visibility");
+		require(config.hudTextShadow(), "Default HUD text shadow");
 		require(!config.coordsHudEnabled(), "Default coords HUD state");
 		require(config.coordsHudShowDirection(), "Default coords HUD direction");
 		require(config.coordsHudShowFps(), "Default coords HUD FPS");
 		require(config.coordsHudShowDimension(), "Default coords HUD dimension");
+		require(config.coordsHudDecimalPlaces() == 1, "Default coords HUD decimal places");
+		require(config.coordsHudTextShadow(), "Default coords HUD text shadow");
 		require(config.hudBackgroundEnabled(), "Default HUD background state");
 		require(config.hudBackgroundOpacity() == 50, "Default HUD background opacity");
 		require(config.hudPosition() == HudLayout.Corner.TOP_LEFT, "Default HUD position");
@@ -532,6 +600,7 @@ public final class CheatConfigSmoke {
 		require(config.coordsHudPaletteIndex() == 0, "Default coords HUD palette index");
 		require(config.coordsHudColor() == 0xFF55FFFF, "Default coords HUD color");
 		require(config.lastMenuPage().equals("features"), "Default last menu page");
+		require(config.favoriteFeatures().isEmpty(), "Default favorite features");
 		require(config.xrayBlockIds().contains("minecraft:diamond_ore"), "Default XRay blocks");
 	}
 

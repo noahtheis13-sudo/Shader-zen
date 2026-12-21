@@ -74,6 +74,21 @@ public final class RecipeTransferSmoke {
 			CheatConfig historyReloaded = new CheatConfig(historyFile, 4);
 			require(historyReloaded.autoCraftRecipeHistory().equals(history.autoCraftRecipeHistory()),
 					"Persist recipe history");
+			Path clearFile = directory.resolve("clear-history.json");
+			CheatConfig clear = new CheatConfig(clearFile, 4);
+			clear.setAutoCraftRecipe("example:first");
+			clear.setAutoCraftRecipe("example:current");
+			long clearRevision = clear.revision();
+			require(clear.clearAutoCraftRecipeHistory() == 2, "Count cleared recipe history entries");
+			require(clear.autoCraftRecipeHistory().equals(List.of("example:current")),
+					"Clear history retains current recipe");
+			require(clear.revision() == clearRevision + 1, "Clear history saves once");
+			CheatConfig clearReloaded = new CheatConfig(clearFile, 4);
+			require(clearReloaded.autoCraftRecipeHistory().equals(List.of("example:current")),
+					"Persist cleared recipe history");
+			long clearedRevision = clearReloaded.revision();
+			require(clearReloaded.clearAutoCraftRecipeHistory() == 0, "Repeated history clear is a no-op");
+			require(clearReloaded.revision() == clearedRevision, "Repeated history clear does not save");
 			Files.writeString(historyFile, "{\"autoCraftRecipe\":\"stone_bricks\"}");
 			CheatConfig legacy = new CheatConfig(historyFile, 4);
 			require(legacy.autoCraftRecipeHistory().equals(List.of(
