@@ -25,6 +25,24 @@ public final class XrayTransferSmoke {
 			config.setXrayBlockIds(imported);
 			require(config.xrayBlockIds().equals(List.of("minecraft:diamond_ore", "minecraft:chest")),
 					"Import XRay clipboard roundtrip");
+			require(XrayTransfer.parse(clipboard, false).equals(config.xrayBlockIds()),
+					"Utility preserves plain ID text imports");
+			require(XrayTransfer.export(config.xrayBlockIds(), false).equals(clipboard),
+					"Utility preserves plain ID text exports");
+			String json = XrayTransfer.export(config.xrayBlockIds(), true);
+			require(com.google.gson.JsonParser.parseString(json).isJsonArray(), "Export XRay JSON array");
+			require(XrayTransfer.parse(json, true).equals(config.xrayBlockIds()), "Import XRay JSON roundtrip");
+			require(XrayTransfer.parse("[\" diamond_ore \",\"chest\",\"minecraft:diamond_ore\"]", true)
+					.equals(List.of("minecraft:diamond_ore", "minecraft:chest")),
+					"Normalize and deduplicate XRay JSON identifiers");
+			for (String invalid : new String[] {
+				"", "[]", "{}", "\"minecraft:chest\"", "[1]", "[true]", "[null]", "[{}]",
+				"[\"\"]", "[\"stone chest\"]", "[\"stone\\nchest\"]", "[\"invalid@id\"]",
+				"[\"minecraft:chest\""
+			}) {
+				rejectXrayJson(invalid);
+			}
+			rejectXrayJson(null);
 			CheatConfig reloaded = new CheatConfig(file, 4);
 			require(reloaded.xrayBlockIds().equals(config.xrayBlockIds()), "Persist imported XRay IDs");
 
@@ -59,6 +77,17 @@ public final class XrayTransferSmoke {
 			require(reloaded.revision() == appendRevision, "Repeated XRay append does not save");
 			require(new CheatConfig(file, 4).xrayBlockIds().equals(appended.identifiers()),
 					"Persist appended XRay IDs");
+			EspTargetBulk.Update jsonAppend = XrayTransfer.update(
+					reloaded.xrayBlockIds(),
+					"[\"gold_ore\",\"minecraft:chest\",\"minecraft:gold_ore\"]",
+					true,
+					true
+			);
+			require(jsonAppend.requested() == 2, "Deduplicate requested XRay JSON append IDs");
+			require(jsonAppend.changed() == 1, "Count only new XRay JSON append IDs");
+			require(jsonAppend.identifiers().equals(List.of(
+					"minecraft:chest", "minecraft:diamond_ore", "minecraft:emerald_ore", "minecraft:gold_ore")),
+					"Append normalized XRay JSON IDs");
 
 			long revision = reloaded.revision();
 			List<String> beforeInvalid = reloaded.xrayBlockIds();
@@ -79,6 +108,18 @@ public final class XrayTransferSmoke {
 			}
 			require(rejected, "Reject empty XRay clipboard input");
 			require(reloaded.xrayBlockIds().equals(beforeInvalid), "Empty XRay import preserves targets");
+			rejectXrayJson("[\"invalid@id\"]");
+			require(reloaded.xrayBlockIds().equals(beforeInvalid), "Invalid XRay JSON preserves targets");
+			require(reloaded.revision() == revision, "Invalid XRay JSON does not save");
+			require(!reloaded.xrayClipboardJson(), "Default XRay clipboard format is ID text");
+			reloaded.toggleXrayClipboardJson();
+			require(reloaded.xrayClipboardJson(), "Toggle XRay clipboard JSON format");
+			CheatConfig jsonFormat = new CheatConfig(file, 4);
+			require(jsonFormat.xrayClipboardJson(), "Persist XRay clipboard JSON format");
+			require(jsonFormat.exportJson().contains("\"xrayClipboardJson\": true"),
+					"Export XRay clipboard format");
+			jsonFormat.toggleXrayClipboardJson();
+			require(!new CheatConfig(file, 4).xrayClipboardJson(), "Persist XRay plain text format");
 		} finally {
 			try (var paths = Files.list(directory)) {
 				for (Path path : paths.toList()) {
@@ -88,6 +129,16 @@ public final class XrayTransferSmoke {
 			Files.deleteIfExists(directory);
 		}
 		System.out.println("XRay transfer smoke test passed.");
+	}
+
+	private static void rejectXrayJson(String value) {
+		boolean rejected = false;
+		try {
+			XrayTransfer.parse(value, true);
+		} catch (IllegalArgumentException exception) {
+			rejected = true;
+		}
+		require(rejected, "Reject invalid XRay JSON input: " + value);
 	}
 
 	private static void require(boolean condition, String message) {

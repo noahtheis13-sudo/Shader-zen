@@ -26,7 +26,10 @@ final class EspTargetBulk {
 	}
 
 	static Update update(Collection<String> currentIds, String value, boolean add) {
-		List<String> requested = parse(value);
+		return update(currentIds, parse(value), add);
+	}
+
+	static Update update(Collection<String> currentIds, List<String> requested, boolean add) {
 		Set<String> updated = new LinkedHashSet<>(currentIds);
 		int changed = 0;
 		for (String identifier : requested) {

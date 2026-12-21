@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 public final class EspTargetPresetStore {
 	private static final String EXTENSION = ".json";
+	private static final String BACKUP_EXTENSION = ".bak";
 
 	private final Path directory;
 
@@ -48,8 +50,12 @@ public final class EspTargetPresetStore {
 	}
 
 	public void savePreset(EspTargetPreset preset) throws IOException {
+		Path target = presetPath(preset.name());
 		Files.createDirectories(directory);
-		Files.writeString(presetPath(preset.name()), preset.toJson());
+		if (Files.exists(target)) {
+			Files.copy(target, backupPath(preset.name()), StandardCopyOption.REPLACE_EXISTING);
+		}
+		Files.writeString(target, preset.toJson());
 	}
 
 	public EspTargetPreset loadPreset(String name) throws IOException {
@@ -70,6 +76,37 @@ public final class EspTargetPresetStore {
 		return loadPreset(name).toJson();
 	}
 
+	public boolean hasPresetBackup(String name) {
+		return Files.isRegularFile(backupPath(name));
+	}
+
+	public EspTargetPreset loadPresetBackup(String name) throws IOException {
+		String normalized = ProfileStore.normalizeName(name);
+		try {
+			return EspTargetPreset.fromJson(Files.readString(backupPath(normalized)));
+		} catch (RuntimeException exception) {
+			throw new IOException("Invalid ESP target preset backup: " + normalized, exception);
+		}
+	}
+
+	public String exportPresetBackup(String name) throws IOException {
+		return loadPresetBackup(name).toJson();
+	}
+
+	public void restorePresetBackup(String name) throws IOException {
+		String normalized = ProfileStore.normalizeName(name);
+		EspTargetPreset backup = loadPresetBackup(normalized);
+		savePreset(new EspTargetPreset(normalized, backup.entityIds(), backup.blockIds()));
+	}
+
+	public boolean deletePresetBackup(String name) {
+		try {
+			return Files.deleteIfExists(backupPath(name));
+		} catch (IOException exception) {
+			return false;
+		}
+	}
+
 	public EspTargetPreset importPreset(String json) throws IOException {
 		EspTargetPreset preset;
 		try {
@@ -85,7 +122,7 @@ public final class EspTargetPresetStore {
 		String sourceNormalized = ProfileStore.normalizeName(sourceName);
 		String newNormalized = ProfileStore.normalizeName(newName);
 		EspTargetPreset source = loadPreset(sourceNormalized);
-		if (Files.exists(presetPath(newNormalized))) {
+		if (Files.exists(presetPath(newNormalized)) || Files.exists(backupPath(newNormalized))) {
 			throw new FileAlreadyExistsException(newNormalized);
 		}
 		EspTargetPreset duplicate = new EspTargetPreset(
@@ -104,16 +141,39 @@ public final class EspTargetPresetStore {
 		if (oldNormalized.equals(newNormalized)) {
 			return;
 		}
-		if (Files.exists(presetPath(newNormalized))) {
+		Path oldPreset = presetPath(oldNormalized);
+		Path newPreset = presetPath(newNormalized);
+		Path oldBackup = backupPath(oldNormalized);
+		Path newBackup = backupPath(newNormalized);
+		if (Files.exists(newPreset) || Files.exists(newBackup)) {
 			throw new FileAlreadyExistsException(newNormalized);
 		}
 		savePreset(new EspTargetPreset(newNormalized, preset.entityIds(), preset.blockIds()));
-		Files.deleteIfExists(presetPath(oldNormalized));
+		boolean backupMoved = false;
+		try {
+			if (Files.exists(oldBackup)) {
+				Files.move(oldBackup, newBackup);
+				backupMoved = true;
+			}
+			Files.deleteIfExists(oldPreset);
+		} catch (IOException exception) {
+			try {
+				if (backupMoved) {
+					Files.move(newBackup, oldBackup);
+				}
+				Files.deleteIfExists(newPreset);
+			} catch (IOException rollbackException) {
+				exception.addSuppressed(rollbackException);
+			}
+			throw exception;
+		}
 	}
 
 	public boolean deletePreset(String name) {
 		try {
-			return Files.deleteIfExists(presetPath(name));
+			boolean deleted = Files.deleteIfExists(presetPath(name));
+			Files.deleteIfExists(backupPath(name));
+			return deleted;
 		} catch (IOException exception) {
 			return false;
 		}
@@ -121,5 +181,10 @@ public final class EspTargetPresetStore {
 
 	private Path presetPath(String name) {
 		return directory.resolve(ProfileStore.normalizeName(name) + EXTENSION);
+	}
+
+	private Path backupPath(String name) {
+		Path preset = presetPath(name);
+		return preset.resolveSibling(preset.getFileName() + BACKUP_EXTENSION);
 	}
 }

@@ -54,8 +54,9 @@ public final class CoordsHud implements HudElement {
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line)).max().orElse(0);
 		int height = lines.size() * minecraft.font.lineHeight;
-		int boxWidth = width + 2 * HudLayout.PADDING;
-		int boxHeight = height + 2 * HudLayout.PADDING;
+		int padding = config.coordsHudPadding();
+		int boxWidth = width + 2 * padding;
+		int boxHeight = height + 2 * padding;
 		int boxX = HudLayout.boxX(
 				config.coordsHudPosition(),
 				minecraft.getWindow().getGuiScaledWidth(),
@@ -66,21 +67,21 @@ public final class CoordsHud implements HudElement {
 				minecraft.getWindow().getGuiScaledHeight(),
 				boxHeight
 		);
-		if (config.hudBackgroundEnabled()) {
+		if (config.coordsHudBackgroundEnabled()) {
 			graphics.fill(
 					boxX,
 					boxY,
 					boxX + boxWidth,
 					boxY + boxHeight,
-					HudLayout.backgroundColor(config.hudBackgroundOpacity())
+					HudLayout.backgroundColor(config.coordsHudBackgroundOpacity())
 			);
 		}
-		int y = boxY + HudLayout.PADDING;
+		int y = boxY + padding;
 		for (Component line : lines) {
 			graphics.text(
 					minecraft.font,
 					line,
-					boxX + HudLayout.PADDING,
+					boxX + padding,
 					y,
 					config.coordsHudColor(),
 					config.coordsHudTextShadow()

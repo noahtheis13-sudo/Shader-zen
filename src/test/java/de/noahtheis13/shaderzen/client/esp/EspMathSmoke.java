@@ -181,6 +181,12 @@ public final class EspMathSmoke {
 		require(EspHud.hasTextBackground(EspTextStyle.TARGET)
 				&& EspHud.hasTextBackground(EspTextStyle.WHITE)
 				&& !EspHud.hasTextBackground(EspTextStyle.PLAIN), "Text background follows text style");
+		require(!EspHud.hasTextBackground(EspTextStyle.TARGET, 0), "Zero text background opacity disables background");
+		require(!EspHud.hasTextBackground(EspTextStyle.PLAIN, 100), "Plain text never adds a background");
+		require(EspHud.hasTextBackground(EspTextStyle.TARGET, 100), "Custom text background opacity");
+		require(EspHud.textBackgroundColor(0) == 0, "Transparent ESP text background");
+		require(EspHud.textBackgroundColor(50) == 0x80000000, "Legacy ESP text background opacity");
+		require(EspHud.textBackgroundColor(100) == 0xFF000000, "Opaque ESP text background");
 		require(EspHud.fillColor(0xFF123ABC) == 0x30123ABC, "Fill preserves RGB and applies translucent alpha");
 		require(EspHud.fillColor(0xFF123ABC, 0) == 0x00123ABC, "Zero fill opacity is transparent");
 		require(EspHud.fillColor(0xFF123ABC, 50) == 0x80123ABC, "Custom fill opacity converts to alpha");
@@ -190,6 +196,11 @@ public final class EspMathSmoke {
 		require(EspHud.cornerLength(1) == 1 && EspHud.cornerLength(2) == 1
 				&& EspHud.cornerLength(16) == 8 && EspHud.cornerLength(100) == 8,
 				"Corner length adapts to box size and caps at eight pixels");
+		require(EspHud.cornerLength(100, 4) == 4, "Custom maximum corner length");
+		require(EspHud.cornerLength(100, 32) == 32, "Large custom corner length");
+		require(EspHud.cornerLength(4, 32) == 2, "Custom corner length still adapts to small boxes");
+		require(EspHud.cornerLength(100, 0) == 1, "Clamp custom corner length minimum");
+		require(EspHud.cornerLength(100, 99) == 32, "Clamp custom corner length maximum");
 		Set<String> identifiers = Set.of("minecraft:zombie");
 		require(EspHud.isListed(identifiers, Identifier.parse("zombie")), "Accept listed ESP target");
 		require(!EspHud.isListed(identifiers, Identifier.parse("stone")), "Reject unlisted ESP target");

@@ -65,6 +65,13 @@ public final class CheatConfig {
 	public static final int ESP_FILL_OPACITY_MIN = 0;
 	public static final int ESP_FILL_OPACITY_MAX = 100;
 	public static final int ESP_FILL_OPACITY_DEFAULT = 19;
+	public static final int ESP_TEXT_BACKGROUND_OPACITY_MIN = 0;
+	public static final int ESP_TEXT_BACKGROUND_OPACITY_MAX = 100;
+	public static final int ESP_TEXT_BACKGROUND_OPACITY_DEFAULT = 50;
+	public static final int ESP_CORNER_LENGTH_MIN = 1;
+	public static final int ESP_CORNER_LENGTH_MAX = 32;
+	public static final int ESP_CORNER_LENGTH_DEFAULT = 8;
+	private static final int[] ESP_CORNER_LENGTH_LEVELS = {1, 2, 4, 6, 8, 12, 16, 24, 32};
 	private static final int ENTITY_ESP_SCAN_INTERVAL_DEFAULT = 0;
 	private static final int BLOCK_ESP_SCAN_INTERVAL_DEFAULT = 10;
 	private static final int ENTITY_ESP_MAX_TARGETS_DEFAULT = 0;
@@ -93,6 +100,13 @@ public final class CheatConfig {
 	public static final int HUD_BACKGROUND_OPACITY_MIN = 0;
 	public static final int HUD_BACKGROUND_OPACITY_MAX = 100;
 	public static final int HUD_BACKGROUND_OPACITY_DEFAULT = 50;
+	public static final int HUD_MAX_LINES_MIN = 0;
+	public static final int HUD_MAX_LINES_MAX = 64;
+	public static final int COORDS_HUD_PADDING_MIN = 0;
+	public static final int COORDS_HUD_PADDING_MAX = 20;
+	public static final int COORDS_HUD_PADDING_DEFAULT = HudLayout.PADDING;
+	private static final int[] HUD_MAX_LINE_LEVELS = {0, 5, 10, 15, 20, 30, 40, 64};
+	private static final int[] COORDS_HUD_PADDING_LEVELS = {0, 3, 6, 10, 16, 20};
 
 	private final Path path;
 	private final int speedLevelCount;
@@ -131,6 +145,12 @@ public final class CheatConfig {
 	private int blockEspFillOpacity;
 	private EspTextStyle entityEspTextStyle;
 	private EspTextStyle blockEspTextStyle;
+	private boolean entityEspTextShadow;
+	private boolean blockEspTextShadow;
+	private int entityEspTextBackgroundOpacity;
+	private int blockEspTextBackgroundOpacity;
+	private int entityEspCornerLength;
+	private int blockEspCornerLength;
 	private int entityEspScanInterval;
 	private int blockEspScanInterval;
 	private int entityEspMaxTargets;
@@ -163,12 +183,16 @@ public final class CheatConfig {
 	private boolean hudEnabled;
 	private boolean hudShowTitle;
 	private boolean hudTextShadow;
+	private int hudMaxLines;
 	private boolean coordsHudEnabled;
 	private boolean coordsHudShowDirection;
 	private boolean coordsHudShowFps;
 	private boolean coordsHudShowDimension;
 	private int coordsHudDecimalPlaces;
 	private boolean coordsHudTextShadow;
+	private boolean coordsHudBackgroundEnabled;
+	private int coordsHudBackgroundOpacity;
+	private int coordsHudPadding;
 	private boolean hudBackgroundEnabled;
 	private int hudBackgroundOpacity;
 	private int hudPositionIndex;
@@ -177,6 +201,7 @@ public final class CheatConfig {
 	private String lastMenuPage;
 	private List<String> favoriteFeatures;
 	private List<String> xrayBlockIds;
+	private boolean xrayClipboardJson;
 	private List<String> entityEspEntityIds;
 	private List<String> blockEspBlockIds;
 	private Map<String, EspTargetOverride> entityEspTargetOverrides;
@@ -622,6 +647,96 @@ public final class CheatConfig {
 		}
 		blockEspTextStyle = normalized;
 		save();
+	}
+
+	public boolean entityEspTextShadow() {
+		return entityEspTextShadow;
+	}
+
+	public void toggleEntityEspTextShadow() {
+		entityEspTextShadow = !entityEspTextShadow;
+		save();
+	}
+
+	public boolean blockEspTextShadow() {
+		return blockEspTextShadow;
+	}
+
+	public void toggleBlockEspTextShadow() {
+		blockEspTextShadow = !blockEspTextShadow;
+		save();
+	}
+
+	public int entityEspTextBackgroundOpacity() {
+		return entityEspTextBackgroundOpacity;
+	}
+
+	public int setEntityEspTextBackgroundOpacity(int opacity) {
+		int newValue = clampValue(
+				opacity,
+				ESP_TEXT_BACKGROUND_OPACITY_MIN,
+				ESP_TEXT_BACKGROUND_OPACITY_MAX
+		);
+		if (newValue == entityEspTextBackgroundOpacity) {
+			return entityEspTextBackgroundOpacity;
+		}
+		entityEspTextBackgroundOpacity = newValue;
+		save();
+		return entityEspTextBackgroundOpacity;
+	}
+
+	public int blockEspTextBackgroundOpacity() {
+		return blockEspTextBackgroundOpacity;
+	}
+
+	public int setBlockEspTextBackgroundOpacity(int opacity) {
+		int newValue = clampValue(
+				opacity,
+				ESP_TEXT_BACKGROUND_OPACITY_MIN,
+				ESP_TEXT_BACKGROUND_OPACITY_MAX
+		);
+		if (newValue == blockEspTextBackgroundOpacity) {
+			return blockEspTextBackgroundOpacity;
+		}
+		blockEspTextBackgroundOpacity = newValue;
+		save();
+		return blockEspTextBackgroundOpacity;
+	}
+
+	public int entityEspCornerLength() {
+		return entityEspCornerLength;
+	}
+
+	public int setEntityEspCornerLength(int length) {
+		int newValue = clampValue(length, ESP_CORNER_LENGTH_MIN, ESP_CORNER_LENGTH_MAX);
+		if (newValue == entityEspCornerLength) {
+			return entityEspCornerLength;
+		}
+		entityEspCornerLength = newValue;
+		save();
+		return entityEspCornerLength;
+	}
+
+	public int cycleEntityEspCornerLength() {
+		return setEntityEspCornerLength(nextLevel(entityEspCornerLength, ESP_CORNER_LENGTH_LEVELS));
+	}
+
+	public int blockEspCornerLength() {
+		return blockEspCornerLength;
+	}
+
+	public int setBlockEspCornerLength(int length) {
+		int newValue = clampValue(length, ESP_CORNER_LENGTH_MIN, ESP_CORNER_LENGTH_MAX);
+		if (newValue == blockEspCornerLength) {
+			return blockEspCornerLength;
+		}
+		blockEspCornerLength = newValue;
+		save();
+		return blockEspCornerLength;
+	}
+
+	public int cycleBlockEspCornerLength() {
+		return setBlockEspCornerLength(nextLevel(blockEspCornerLength, ESP_CORNER_LENGTH_LEVELS));
 	}
 
 	public boolean entityEspTracers() {
@@ -1075,6 +1190,24 @@ public final class CheatConfig {
 		save();
 	}
 
+	public int hudMaxLines() {
+		return hudMaxLines;
+	}
+
+	public int setHudMaxLines(int maxLines) {
+		int newValue = clampValue(maxLines, HUD_MAX_LINES_MIN, HUD_MAX_LINES_MAX);
+		if (newValue == hudMaxLines) {
+			return hudMaxLines;
+		}
+		hudMaxLines = newValue;
+		save();
+		return hudMaxLines;
+	}
+
+	public int cycleHudMaxLines() {
+		return setHudMaxLines(nextLevel(hudMaxLines, HUD_MAX_LINE_LEVELS));
+	}
+
 	public boolean coordsHudEnabled() {
 		return coordsHudEnabled;
 	}
@@ -1128,6 +1261,47 @@ public final class CheatConfig {
 	public void toggleCoordsHudTextShadow() {
 		coordsHudTextShadow = !coordsHudTextShadow;
 		save();
+	}
+
+	public boolean coordsHudBackgroundEnabled() {
+		return coordsHudBackgroundEnabled;
+	}
+
+	public void toggleCoordsHudBackground() {
+		coordsHudBackgroundEnabled = !coordsHudBackgroundEnabled;
+		save();
+	}
+
+	public int coordsHudBackgroundOpacity() {
+		return coordsHudBackgroundOpacity;
+	}
+
+	public int setCoordsHudBackgroundOpacity(int opacity) {
+		int newValue = clampValue(opacity, HUD_BACKGROUND_OPACITY_MIN, HUD_BACKGROUND_OPACITY_MAX);
+		if (newValue == coordsHudBackgroundOpacity) {
+			return coordsHudBackgroundOpacity;
+		}
+		coordsHudBackgroundOpacity = newValue;
+		save();
+		return coordsHudBackgroundOpacity;
+	}
+
+	public int coordsHudPadding() {
+		return coordsHudPadding;
+	}
+
+	public int setCoordsHudPadding(int padding) {
+		int newValue = clampValue(padding, COORDS_HUD_PADDING_MIN, COORDS_HUD_PADDING_MAX);
+		if (newValue == coordsHudPadding) {
+			return coordsHudPadding;
+		}
+		coordsHudPadding = newValue;
+		save();
+		return coordsHudPadding;
+	}
+
+	public int cycleCoordsHudPadding() {
+		return setCoordsHudPadding(nextLevel(coordsHudPadding, COORDS_HUD_PADDING_LEVELS));
 	}
 
 	public boolean hudBackgroundEnabled() {
@@ -1190,6 +1364,15 @@ public final class CheatConfig {
 		coordsHudColorIndex = (coordsHudColorIndex + 1) % ESP_COLORS.length;
 		save();
 		return coordsHudColorIndex;
+	}
+
+	public boolean xrayClipboardJson() {
+		return xrayClipboardJson;
+	}
+
+	public void toggleXrayClipboardJson() {
+		xrayClipboardJson = !xrayClipboardJson;
+		save();
 	}
 
 	public List<String> xrayBlockIds() {
@@ -1475,6 +1658,36 @@ public final class CheatConfig {
 		if (json.has("blockEspTextStyle")) {
 			blockEspTextStyle = EspTextStyle.fromString(json.get("blockEspTextStyle").getAsString());
 		}
+		entityEspTextShadow = !json.has("entityEspTextShadow") || json.get("entityEspTextShadow").getAsBoolean();
+		blockEspTextShadow = !json.has("blockEspTextShadow") || json.get("blockEspTextShadow").getAsBoolean();
+		entityEspTextBackgroundOpacity = loadedValue(
+				json,
+				"entityEspTextBackgroundOpacity",
+				ESP_TEXT_BACKGROUND_OPACITY_DEFAULT,
+				ESP_TEXT_BACKGROUND_OPACITY_MIN,
+				ESP_TEXT_BACKGROUND_OPACITY_MAX
+		);
+		blockEspTextBackgroundOpacity = loadedValue(
+				json,
+				"blockEspTextBackgroundOpacity",
+				ESP_TEXT_BACKGROUND_OPACITY_DEFAULT,
+				ESP_TEXT_BACKGROUND_OPACITY_MIN,
+				ESP_TEXT_BACKGROUND_OPACITY_MAX
+		);
+		entityEspCornerLength = loadedValue(
+				json,
+				"entityEspCornerLength",
+				ESP_CORNER_LENGTH_DEFAULT,
+				ESP_CORNER_LENGTH_MIN,
+				ESP_CORNER_LENGTH_MAX
+		);
+		blockEspCornerLength = loadedValue(
+				json,
+				"blockEspCornerLength",
+				ESP_CORNER_LENGTH_DEFAULT,
+				ESP_CORNER_LENGTH_MIN,
+				ESP_CORNER_LENGTH_MAX
+		);
 		entityEspScanInterval = loadedValue(
 				json, "entityEspScanInterval", ENTITY_ESP_SCAN_INTERVAL_DEFAULT, 0, ESP_SCAN_INTERVAL_MAX);
 		blockEspScanInterval = loadedValue(
@@ -1565,6 +1778,16 @@ public final class CheatConfig {
 		hudEnabled = !json.has("hudEnabled") || json.get("hudEnabled").getAsBoolean();
 		hudShowTitle = !json.has("hudShowTitle") || json.get("hudShowTitle").getAsBoolean();
 		hudTextShadow = !json.has("hudTextShadow") || json.get("hudTextShadow").getAsBoolean();
+		hudMaxLines = loadedValue(json, "hudMaxLines", 0, HUD_MAX_LINES_MIN, HUD_MAX_LINES_MAX);
+		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
+				|| json.get("hudBackgroundEnabled").getAsBoolean();
+		hudBackgroundOpacity = loadedValue(
+				json,
+				"hudBackgroundOpacity",
+				HUD_BACKGROUND_OPACITY_DEFAULT,
+				HUD_BACKGROUND_OPACITY_MIN,
+				HUD_BACKGROUND_OPACITY_MAX
+		);
 		coordsHudEnabled = json.has("coordsHudEnabled") && json.get("coordsHudEnabled").getAsBoolean();
 		coordsHudShowDirection = !json.has("coordsHudShowDirection")
 				|| json.get("coordsHudShowDirection").getAsBoolean();
@@ -1574,14 +1797,22 @@ public final class CheatConfig {
 		coordsHudDecimalPlaces = loadedValue(json, "coordsHudDecimalPlaces", 1, 0, 3);
 		coordsHudTextShadow = !json.has("coordsHudTextShadow")
 				|| json.get("coordsHudTextShadow").getAsBoolean();
-		hudBackgroundEnabled = !json.has("hudBackgroundEnabled")
-				|| json.get("hudBackgroundEnabled").getAsBoolean();
-		hudBackgroundOpacity = loadedValue(
+		coordsHudBackgroundEnabled = json.has("coordsHudBackgroundEnabled")
+				? json.get("coordsHudBackgroundEnabled").getAsBoolean()
+				: hudBackgroundEnabled;
+		coordsHudBackgroundOpacity = loadedValue(
 				json,
-				"hudBackgroundOpacity",
-				HUD_BACKGROUND_OPACITY_DEFAULT,
+				"coordsHudBackgroundOpacity",
+				hudBackgroundOpacity,
 				HUD_BACKGROUND_OPACITY_MIN,
 				HUD_BACKGROUND_OPACITY_MAX
+		);
+		coordsHudPadding = loadedValue(
+				json,
+				"coordsHudPadding",
+				COORDS_HUD_PADDING_DEFAULT,
+				COORDS_HUD_PADDING_MIN,
+				COORDS_HUD_PADDING_MAX
 		);
 		hudPositionIndex = loadedIndex(json, "hudPosition", 0, HudLayout.Corner.values().length);
 		coordsHudPositionIndex = loadedIndex(json, "coordsHudPosition", 1, HudLayout.Corner.values().length);
@@ -1601,6 +1832,7 @@ public final class CheatConfig {
 				lastMenuPage = loadedPage;
 			}
 		}
+		xrayClipboardJson = json.has("xrayClipboardJson") && json.get("xrayClipboardJson").getAsBoolean();
 		if (json.has("xrayBlocks")) {
 			List<String> identifiers = readIdentifiers(json, "xrayBlocks");
 			if (!identifiers.isEmpty()) {
@@ -1659,6 +1891,12 @@ public final class CheatConfig {
 		json.addProperty("blockEspFillOpacity", blockEspFillOpacity);
 		json.addProperty("entityEspTextStyle", entityEspTextStyle.name());
 		json.addProperty("blockEspTextStyle", blockEspTextStyle.name());
+		json.addProperty("entityEspTextShadow", entityEspTextShadow);
+		json.addProperty("blockEspTextShadow", blockEspTextShadow);
+		json.addProperty("entityEspTextBackgroundOpacity", entityEspTextBackgroundOpacity);
+		json.addProperty("blockEspTextBackgroundOpacity", blockEspTextBackgroundOpacity);
+		json.addProperty("entityEspCornerLength", entityEspCornerLength);
+		json.addProperty("blockEspCornerLength", blockEspCornerLength);
 		json.addProperty("entityEspScanInterval", entityEspScanInterval);
 		json.addProperty("blockEspScanInterval", blockEspScanInterval);
 		json.addProperty("entityEspMaxTargets", entityEspMaxTargets);
@@ -1691,12 +1929,16 @@ public final class CheatConfig {
 		json.addProperty("hudEnabled", hudEnabled);
 		json.addProperty("hudShowTitle", hudShowTitle);
 		json.addProperty("hudTextShadow", hudTextShadow);
+		json.addProperty("hudMaxLines", hudMaxLines);
 		json.addProperty("coordsHudEnabled", coordsHudEnabled);
 		json.addProperty("coordsHudShowDirection", coordsHudShowDirection);
 		json.addProperty("coordsHudShowFps", coordsHudShowFps);
 		json.addProperty("coordsHudShowDimension", coordsHudShowDimension);
 		json.addProperty("coordsHudDecimalPlaces", coordsHudDecimalPlaces);
 		json.addProperty("coordsHudTextShadow", coordsHudTextShadow);
+		json.addProperty("coordsHudBackgroundEnabled", coordsHudBackgroundEnabled);
+		json.addProperty("coordsHudBackgroundOpacity", coordsHudBackgroundOpacity);
+		json.addProperty("coordsHudPadding", coordsHudPadding);
 		json.addProperty("hudBackgroundEnabled", hudBackgroundEnabled);
 		json.addProperty("hudBackgroundOpacity", hudBackgroundOpacity);
 		json.addProperty("hudPosition", hudPositionIndex);
@@ -1704,6 +1946,7 @@ public final class CheatConfig {
 		json.addProperty("coordsHudColorIndex", coordsHudColorIndex);
 		json.addProperty("lastMenuPage", lastMenuPage);
 		writeIdentifiers(json, "favoriteFeatures", favoriteFeatures);
+		json.addProperty("xrayClipboardJson", xrayClipboardJson);
 		writeIdentifiers(json, "xrayBlocks", xrayBlockIds);
 		writeIdentifiers(json, "entityEspEntities", entityEspEntityIds);
 		writeIdentifiers(json, "blockEspBlocks", blockEspBlockIds);
@@ -1831,6 +2074,12 @@ public final class CheatConfig {
 		blockEspFillOpacity = ESP_FILL_OPACITY_DEFAULT;
 		entityEspTextStyle = EspTextStyle.TARGET;
 		blockEspTextStyle = EspTextStyle.TARGET;
+		entityEspTextShadow = true;
+		blockEspTextShadow = true;
+		entityEspTextBackgroundOpacity = ESP_TEXT_BACKGROUND_OPACITY_DEFAULT;
+		blockEspTextBackgroundOpacity = ESP_TEXT_BACKGROUND_OPACITY_DEFAULT;
+		entityEspCornerLength = ESP_CORNER_LENGTH_DEFAULT;
+		blockEspCornerLength = ESP_CORNER_LENGTH_DEFAULT;
 		entityEspScanInterval = ENTITY_ESP_SCAN_INTERVAL_DEFAULT;
 		blockEspScanInterval = BLOCK_ESP_SCAN_INTERVAL_DEFAULT;
 		entityEspMaxTargets = ENTITY_ESP_MAX_TARGETS_DEFAULT;
@@ -1864,6 +2113,7 @@ public final class CheatConfig {
 		hudEnabled = true;
 		hudShowTitle = true;
 		hudTextShadow = true;
+		hudMaxLines = 0;
 		coordsHudEnabled = false;
 		coordsHudShowDirection = true;
 		coordsHudShowFps = true;
@@ -1872,12 +2122,16 @@ public final class CheatConfig {
 		coordsHudTextShadow = true;
 		hudBackgroundEnabled = true;
 		hudBackgroundOpacity = HUD_BACKGROUND_OPACITY_DEFAULT;
+		coordsHudBackgroundEnabled = hudBackgroundEnabled;
+		coordsHudBackgroundOpacity = hudBackgroundOpacity;
+		coordsHudPadding = COORDS_HUD_PADDING_DEFAULT;
 		hudPositionIndex = 0;
 		coordsHudPositionIndex = 1;
 		coordsHudColorIndex = 0;
 		lastMenuPage = "features";
 		favoriteFeatures = new ArrayList<>();
 		xrayBlockIds = defaultXrayBlockIds();
+		xrayClipboardJson = false;
 		entityEspEntityIds = List.of();
 		blockEspBlockIds = List.of();
 		entityEspTargetOverrides = Map.of();

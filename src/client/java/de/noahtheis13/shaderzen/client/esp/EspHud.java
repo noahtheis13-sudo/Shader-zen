@@ -447,7 +447,10 @@ public final class EspHud implements HudElement {
 				entity ? config.entityEspDistanceDecimals() : config.blockEspDistanceDecimals(),
 				entity ? config.entityEspFill() : config.blockEspFill(),
 				entity ? config.entityEspFillOpacity() : config.blockEspFillOpacity(),
-				entity ? config.entityEspTextStyle() : config.blockEspTextStyle()
+				entity ? config.entityEspTextStyle() : config.blockEspTextStyle(),
+				entity ? config.entityEspTextShadow() : config.blockEspTextShadow(),
+				entity ? config.entityEspTextBackgroundOpacity() : config.blockEspTextBackgroundOpacity(),
+				entity ? config.entityEspCornerLength() : config.blockEspCornerLength()
 		);
 	}
 
@@ -481,7 +484,7 @@ public final class EspHud implements HudElement {
 		}
 		switch (style.outlineMode()) {
 			case FULL -> drawOutline(graphics, outline, color, style.outlineThickness());
-			case CORNERS -> drawCorners(graphics, outline, color, style.outlineThickness());
+			case CORNERS -> drawCorners(graphics, outline, color, style.outlineThickness(), style.cornerLength());
 			case OFF -> { }
 		}
 		if (!style.showNames() && !style.showDistance()) {
@@ -507,16 +510,23 @@ public final class EspHud implements HudElement {
 				2,
 				Math.min(textY, minecraft.getWindow().getGuiScaledHeight() - minecraft.font.lineHeight - 2)
 		);
-		if (hasTextBackground(style.textStyle())) {
+		if (hasTextBackground(style.textStyle(), style.textBackgroundOpacity())) {
 			graphics.fill(
 					textX - 2,
 					textY - 2,
 					textX + textWidth + 2,
 					textY + minecraft.font.lineHeight + 2,
-					0x80000000
+					textBackgroundColor(style.textBackgroundOpacity())
 			);
 		}
-		graphics.text(minecraft.font, text, textX, textY, textColor(color, style.textStyle()), true);
+		graphics.text(
+				minecraft.font,
+				text,
+				textX,
+				textY,
+				textColor(color, style.textStyle()),
+				style.textShadow()
+		);
 	}
 
 	static Component targetText(Component name, double distanceSq, boolean showNames, boolean showDistance) {
@@ -548,7 +558,19 @@ public final class EspHud implements HudElement {
 	}
 
 	static boolean hasTextBackground(EspTextStyle style) {
-		return style != EspTextStyle.PLAIN;
+		return hasTextBackground(style, CheatConfig.ESP_TEXT_BACKGROUND_OPACITY_DEFAULT);
+	}
+
+	static boolean hasTextBackground(EspTextStyle style, int opacity) {
+		return style != EspTextStyle.PLAIN && opacity > CheatConfig.ESP_TEXT_BACKGROUND_OPACITY_MIN;
+	}
+
+	static int textBackgroundColor(int opacity) {
+		if (opacity < CheatConfig.ESP_TEXT_BACKGROUND_OPACITY_MIN
+				|| opacity > CheatConfig.ESP_TEXT_BACKGROUND_OPACITY_MAX) {
+			throw new IllegalArgumentException("ESP text background opacity must be between 0 and 100");
+		}
+		return Math.round(opacity * 255 / 100.0F) << 24;
 	}
 
 	static int fillColor(int color) {
@@ -564,7 +586,15 @@ public final class EspHud implements HudElement {
 	}
 
 	static int cornerLength(int size) {
-		return size <= 1 ? 1 : Math.min(8, size / 2);
+		return cornerLength(size, CheatConfig.ESP_CORNER_LENGTH_DEFAULT);
+	}
+
+	static int cornerLength(int size, int maximumLength) {
+		int safeMaximum = Math.max(
+				CheatConfig.ESP_CORNER_LENGTH_MIN,
+				Math.min(maximumLength, CheatConfig.ESP_CORNER_LENGTH_MAX)
+		);
+		return size <= 1 ? 1 : Math.min(safeMaximum, size / 2);
 	}
 
 	private static void drawTracer(
@@ -616,14 +646,15 @@ public final class EspHud implements HudElement {
 			GuiGraphicsExtractor graphics,
 			EspMath.ScreenBox box,
 			int color,
-			int thickness
+			int thickness,
+			int maximumLength
 	) {
 		int right = box.right() + 1;
 		int bottom = box.bottom() + 1;
 		int width = right - box.left();
 		int height = bottom - box.top();
-		int lengthX = cornerLength(width);
-		int lengthY = cornerLength(height);
+		int lengthX = cornerLength(width, maximumLength);
+		int lengthY = cornerLength(height, maximumLength);
 		int thicknessX = Math.min(thickness, width);
 		int thicknessY = Math.min(thickness, height);
 		graphics.fill(box.left(), box.top(), box.left() + lengthX, box.top() + thicknessY, color);
@@ -650,7 +681,10 @@ public final class EspHud implements HudElement {
 			int distanceDecimals,
 			boolean fill,
 			int fillOpacity,
-			EspTextStyle textStyle
+			EspTextStyle textStyle,
+			boolean textShadow,
+			int textBackgroundOpacity,
+			int cornerLength
 	) {
 	}
 

@@ -178,6 +178,12 @@ public final class CheatHud implements HudElement {
 			), 0xFF55FFFF));
 		}
 		lines.add(new HudLine(Component.translatable("hud.shaderzen.panic"), 0xFFAAAAAA));
+		int omittedLines = omittedLineCount(lines.size(), config.hudMaxLines());
+		if (omittedLines > 0) {
+			int retainedLines = Math.max(0, config.hudMaxLines() - 1);
+			lines = new ArrayList<>(lines.subList(0, retainedLines));
+			lines.add(new HudLine(Component.translatable("hud.shaderzen.more", omittedLines), 0xFFAAAAAA));
+		}
 
 		int width = lines.stream().mapToInt(line -> minecraft.font.width(line.text())).max().orElse(0);
 		int height = lines.size() * minecraft.font.lineHeight;
@@ -214,6 +220,18 @@ public final class CheatHud implements HudElement {
 			);
 			y += minecraft.font.lineHeight;
 		}
+	}
+
+	static int omittedLineCount(int totalLines, int maxLines) {
+		if (totalLines <= 0 || maxLines <= 0 || totalLines <= maxLines) {
+			return 0;
+		}
+		return totalLines - Math.max(0, maxLines - 1);
+	}
+
+	static int limitedLineCount(int totalLines, int maxLines) {
+		int omittedLines = omittedLineCount(totalLines, maxLines);
+		return omittedLines == 0 ? Math.max(0, totalLines) : totalLines - omittedLines + 1;
 	}
 
 	private static String format(float value) {

@@ -105,8 +105,14 @@ public final class EspTargetPresetSmoke {
 		);
 		store.savePreset(overwritten);
 		require(store.loadPreset("standard").equals(overwritten), "Overwrite existing preset");
+		require(store.hasPresetBackup("standard"), "Overwrite creates preset backup");
+		require(store.loadPresetBackup("standard").equals(standard), "Backup preserves previous preset");
+		require(store.listPresets().equals(List.of("Alpha", "standard", "zweites profil")),
+				"Preset backups are excluded from preset lists");
 		store.renamePreset("standard", "Renamed");
 		require(Files.notExists(directory.resolve("standard.json")), "Rename removes old file");
+		require(Files.notExists(directory.resolve("standard.json.bak")), "Rename removes old backup");
+		require(store.loadPresetBackup("Renamed").equals(standard), "Rename preserves previous backup");
 		require(store.loadPreset("Renamed").equals(
 				new EspTargetPreset("Renamed", overwritten.entityIds(), overwritten.blockIds())),
 				"Rename updates embedded name");
@@ -143,6 +149,31 @@ public final class EspTargetPresetSmoke {
 				"Duplicate does not overwrite target");
 		expectThrows(FileAlreadyExistsException.class, () -> store.duplicatePreset("Renamed", "Renamed"),
 				"Duplicate rejects source as target");
+
+		EspTargetPreset backupOriginal = new EspTargetPreset(
+				"Backup", List.of("zombie"), List.of("chest"));
+		EspTargetPreset backupCurrent = new EspTargetPreset(
+				"Backup", List.of("player"), List.of("diamond_ore"));
+		store.savePreset(backupOriginal);
+		store.savePreset(backupCurrent);
+		require(store.exportPresetBackup("Backup").equals(backupOriginal.toJson()),
+				"Export raw preset backup JSON");
+		store.renamePreset("Backup", "RenamedBackup");
+		require(store.loadPresetBackup("RenamedBackup").name().equals("Backup"),
+				"Renamed backup retains original embedded name");
+		store.restorePresetBackup("RenamedBackup");
+		require(store.loadPreset("RenamedBackup").equals(
+				new EspTargetPreset("RenamedBackup", backupOriginal.entityIds(), backupOriginal.blockIds())),
+				"Restore renamed backup using current filename");
+		require(store.loadPresetBackup("RenamedBackup").equals(
+				new EspTargetPreset("RenamedBackup", backupCurrent.entityIds(), backupCurrent.blockIds())),
+				"Restore backs up replaced preset");
+		require(store.deletePresetBackup("RenamedBackup"), "Delete existing preset backup");
+		require(!store.hasPresetBackup("RenamedBackup"), "Deleted preset backup is no longer reported");
+		require(store.loadPreset("RenamedBackup").name().equals("RenamedBackup"),
+				"Backup deletion preserves current preset");
+		require(!store.deletePresetBackup("RenamedBackup"), "Repeated preset backup deletion returns false");
+
 		require(store.deletePreset("Alpha"), "Delete existing preset");
 		require(!store.deletePreset("Alpha"), "Delete missing preset returns false");
 		expectThrows(IllegalArgumentException.class, () -> store.deletePreset("../escape"),
@@ -152,7 +183,15 @@ public final class EspTargetPresetSmoke {
 		EspTargetPresetStore invalidStore = new EspTargetPresetStore(invalidDirectory);
 		Files.createDirectories(invalidDirectory);
 		Files.writeString(invalidDirectory.resolve("Broken.json"), "{");
+		Files.writeString(invalidDirectory.resolve("Broken.json.bak"), "{");
 		expectThrows(IOException.class, () -> invalidStore.loadPreset("Broken"), "Store rejects malformed JSON");
+		expectThrows(IOException.class, () -> invalidStore.loadPresetBackup("Broken"),
+				"Store rejects malformed backup JSON");
+		expectThrows(IOException.class, () -> invalidStore.exportPresetBackup("Broken"),
+				"Backup export rejects malformed JSON");
+		expectThrows(IOException.class, () -> invalidStore.restorePresetBackup("Broken"),
+				"Backup restore rejects malformed JSON");
+		require(invalidStore.deletePresetBackup("Broken"), "Delete malformed backup explicitly");
 		Files.writeString(invalidDirectory.resolve("Missing.json"),
 				"{\"name\":\"Missing\",\"entityEspEntities\":[]}");
 		expectThrows(IOException.class, () -> invalidStore.loadPreset("Missing"),
